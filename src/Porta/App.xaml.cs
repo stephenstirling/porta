@@ -2,6 +2,7 @@ using H.NotifyIcon;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.Windows.AppLifecycle;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Porta.Interop;
 using Porta.Services;
