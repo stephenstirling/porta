@@ -19,10 +19,11 @@ internal static class PortaSearchProtocol
         if (string.IsNullOrWhiteSpace(executable)) return;
 
         using var protocol = Registry.CurrentUser.CreateSubKey(@"Software\Classes\" + Scheme);
+        if (protocol is null) return;
         protocol.SetValue("", "URL:Porta search protocol");
         protocol.SetValue("URL Protocol", "");
         using var command = protocol.CreateSubKey(@"shell\open\command");
-        command.SetValue("", "\"" + executable + "\" \"%1\"");
+        command?.SetValue("", "\"" + executable + "\" \"%1\"");
     }
 
     public static string? QueryFromArguments(string[] args)
