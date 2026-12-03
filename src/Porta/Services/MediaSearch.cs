@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 
 namespace Porta.Services;
 
@@ -48,7 +49,6 @@ public static class MediaSearch
         response.EnsureSuccessStatusCode();
         var xml = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         var feed = XDocument.Parse(xml);
-        XNamespace atom = "http://www.w3.org/2005/Atom";
         var items = feed.Descendants("item").Take(8).Select(item =>
         {
             var title = WebUtility.HtmlDecode((string?)item.Element("title") ?? "").Trim();
@@ -81,7 +81,12 @@ public static class MediaSearch
         Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
         uri.Scheme == Uri.UriSchemeHttps &&
         (uri.Host.Equals(allowedHost, StringComparison.OrdinalIgnoreCase) ||
-         uri.Host.EndsWith("." + allowedHost, StringComparison.OrdinalIgnoreCase));
+         uri.Host.EndsWith("." + allowedHost, StringComparison.OrdinalIgnoreCase)) &&
+        (allowedHost == "imdb.com"
+            ? uri.AbsolutePath.StartsWith("/title/", StringComparison.OrdinalIgnoreCase)
+            : uri.AbsolutePath.Contains("/dp/", StringComparison.OrdinalIgnoreCase) ||
+              uri.AbsolutePath.Contains("/gp/product/", StringComparison.OrdinalIgnoreCase) ||
+              uri.AbsolutePath.Contains("/gp/aw/d/", StringComparison.OrdinalIgnoreCase));
 
     private static async Task<(string? Title, string? Description, string? Image, string? Price)> ReadMetadataAsync(string url, CancellationToken ct)
     {
@@ -122,7 +127,7 @@ public static class MediaSearch
 
     private static string? Attribute(string tag, string name)
     {
-        var match = Regex.Match(tag, @"\b" + Regex.Escape(name) + @"\s*=\\s*(['""])(.*?)\\1", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        var match = Regex.Match(tag, @"\b" + Regex.Escape(name) + @"\s*=\s*(['""])(.*?)\1", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         return match.Success ? match.Groups[2].Value : null;
     }
 
@@ -131,8 +136,8 @@ public static class MediaSearch
 
     private static string? ExtractMovieDetail(string value)
     {
-        var year = Regex.Match(value, @"\b(?:19|20)\\d{2}\\b");
-        var rating = Regex.Match(value, @"\b([0-9]\\.[0-9])\\s*/\\s*10\\b");
+        var year = Regex.Match(value, @"\b(?:19|20)\d{2}\b");
+        var rating = Regex.Match(value, @"\b([0-9]\.[0-9])\s*/\s*10\b");
         if (year.Success && rating.Success) return year.Value + " · IMDb " + rating.Groups[1].Value + "/10";
         if (year.Success) return year.Value;
         return rating.Success ? "IMDb " + rating.Groups[1].Value + "/10" : "IMDb title";
