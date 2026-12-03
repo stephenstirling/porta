@@ -669,6 +669,9 @@
                                               Toggled="WikipediaToggle_Toggled" />
                                 <ToggleSwitch x:Name="IMDbToggle" Header="Search IMDb movies and TV" Toggled="IMDbToggle_Toggled" />
                                 <ToggleSwitch x:Name="AmazonToggle" Header="Search Amazon products" Toggled="AmazonToggle_Toggled" />
+                                <TextBlock Text="When enabled, search words are sent to web search to find IMDb titles and Amazon product previews. Selecting a result opens its website."
+                                           FontSize="12" TextWrapping="Wrap" Margin="0,-2,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ToggleSwitch x:Name="WikipediaPicturesToggle" Header="Wikipedia pictures"
                                               Toggled="WikipediaPicturesToggle_Toggled" />
                                 <ToggleSwitch x:Name="EpicLibraryToggle" Header="Epic library"
