@@ -47,7 +47,6 @@ public sealed partial class MenuWindow : Window
     private bool _loadingQuickSettings; // filling the pop-up from saved settings must not count as the user picking
     private readonly ObservableCollection<PathEntry> _paths = []; // recent files and folders, below apps, games and tools
     private ContentDialog? _excludeDialog;
-    private readonly ObservableCollection<PersonEntry> _people = []; // people from Ocula, below apps, games and tools
     private DateTime _pictureStamp;
     private bool _isOpen;
     private bool _dragging; // a pinned app is being dragged to a new place
@@ -111,7 +110,6 @@ public sealed partial class MenuWindow : Window
         StartButtonToggle.IsOn = App.Settings.Current.OpenFromStartButton;
         SyncLayoutSwitches();
         BattleNetGamesToggle.IsOn = App.Settings.Current.SearchBattleNetGames;
-        PeopleList.ItemsSource = _people;
         PathsList.ItemsSource = _paths;
         RecentFilesToggle.IsOn = App.Settings.Current.SearchRecentFiles;
         ExcludeFoldersButton.IsEnabled = RecentFilesToggle.IsOn;
@@ -125,7 +123,6 @@ public sealed partial class MenuWindow : Window
         EpicCoversToggle.IsOn = App.Settings.Current.EpicCoverImages;
         WikipediaPicturesToggle.IsOn = App.Settings.Current.WikipediaPictures;
         WikipediaPicturesToggle.IsEnabled = WikipediaToggle.IsOn; // pictures only matter while Wikipedia search is on
-        OculaPeopleToggle.IsOn = App.Settings.Current.SearchOculaPeople;
 
         var name = Native.GetDisplayName();
         SetUserName(name);
@@ -155,8 +152,6 @@ public sealed partial class MenuWindow : Window
             WikipediaPicturesToggle.IsEnabled = WikipediaToggle.IsOn;
             if (!App.Settings.Current.WikipediaPictures) DropWikiPictures();
             else if (!App.Settings.Current.SearchWikipedia) { _battleNetPictures?.Cancel(); BattleNetCatalog.ForgetPictures(); }
-            OculaPeopleToggle.IsOn = App.Settings.Current.SearchOculaPeople;
-            if (!OculaPeopleToggle.IsOn) ClearPeople();
             LoadQuickSettings();
         });
         GlassSlider.Value = App.Settings.Current.GlassStrength;
@@ -417,8 +412,6 @@ public sealed partial class MenuWindow : Window
         _wikiSearch?.Cancel();
         _wiki.Clear();
         WikiSection.Visibility = Visibility.Collapsed;
-        _people.Clear();
-        PeopleSection.Visibility = Visibility.Collapsed;
         _currencySearch?.Cancel();
         _battleNetPictures?.Cancel();
         _quick.Clear();
@@ -496,18 +489,6 @@ public sealed partial class MenuWindow : Window
         if (query.Length >= 2 && App.Settings.Current.SearchBattleNetGames)
             foreach (var g in BattleNetCatalog.Search(query, App.Games.Games, _games)) _battleNet.Add(g);
 
-        // People named in Ocula: only when switched on; read from Ocula's own file on this PC, never online.
-        if (query.Length >= 2 && App.Settings.Current.SearchOculaPeople)
-        {
-            var oculaInstalled = OculaPeople.IsInstalled();
-            foreach (var person in OculaPeople.Search(query))
-            {
-                person.CanOpen = oculaInstalled;
-                if (person.Icon is null && person.ThumbnailPath is not null) LoadPersonPicture(person);
-                _people.Add(person);
-            }
-        }
-
         AddQuickAnswer(query);
         AddWebRow(query);
 
@@ -527,7 +508,6 @@ public sealed partial class MenuWindow : Window
         GamesSection.Visibility = _games.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         SystemSection.Visibility = _system.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        PeopleSection.Visibility = _people.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         PathsSection.Visibility = _paths.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         StoreSection.Visibility = _store.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         BattleNetSection.Visibility = _battleNet.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -535,7 +515,7 @@ public sealed partial class MenuWindow : Window
         WikiSection.Visibility = _wiki.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // "Nothing matches" only when every section is empty.
-        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _people.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0;
+        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0;
         NoResultsText.Text = $"Nothing matches “{query}”";
         // The quick answer and web rows sit at the top when nothing else matched; keep the message below them.
         NoResultsText.Margin = new Thickness(0, 40 + 56 * (_quick.Count + _web.Count), 0, 0);
@@ -1310,56 +1290,6 @@ public sealed partial class MenuWindow : Window
         RefreshQuickRows();
     }
 
-    /// <summary>Face thumbnail from the local file; if it can't be decoded the letter tile comes back.</summary>
-    private static void LoadPersonPicture(PersonEntry person)
-    {
-        try
-        {
-            var bitmap = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage { DecodePixelWidth = 80 };
-            bitmap.ImageFailed += (_, _) => person.Icon = null;
-            bitmap.UriSource = new Uri(person.ThumbnailPath!);
-            person.Icon = bitmap;
-        }
-        catch (Exception ex) when (ex is UriFormatException or ArgumentException)
-        {
-            // Odd path: keep the letter tile.
-        }
-    }
-
-    private void Person_ItemClick(object sender, ItemClickEventArgs e)
-    {
-        if (e.ClickedItem is PersonEntry person) OpenPerson(person);
-    }
-
-    private void OpenPerson(PersonEntry person)
-    {
-        if (!person.CanOpen) return; // no Ocula, no action
-        HideMenu();
-        try
-        {
-            Launcher.Open(OculaPeople.OpenLink(person));
-        }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
-        {
-            System.Diagnostics.Debug.WriteLine("Porta: couldn't open Ocula: " + ex.Message);
-        }
-    }
-
-    private void ClearPeople()
-    {
-        OculaPeople.Clear();
-        _people.Clear();
-        PeopleSection.Visibility = Visibility.Collapsed;
-    }
-
-    private void OculaPeopleToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.SearchOculaPeople == OculaPeopleToggle.IsOn) return;
-        App.Settings.Current.SearchOculaPeople = OculaPeopleToggle.IsOn;
-        App.Settings.Save();
-        if (!OculaPeopleToggle.IsOn) ClearPeople(); // the file is not read again and nothing is kept
-    }
-
     private void WikipediaToggle_Toggled(object sender, RoutedEventArgs e)
     {
         if (App.Settings.Current.SearchWikipedia == WikipediaToggle.IsOn) return;
@@ -1547,7 +1477,7 @@ public sealed partial class MenuWindow : Window
     private bool _navigated; // the arrow keys or the mouse chose a row since the last typing
 
     private IEnumerable<ListView> SearchLists =>
-        [QuickList, GamesList, ResultsList, SystemList, PathsList, PeopleList, StoreList, BattleNetList, WikiList, WebList];
+        [QuickList, GamesList, ResultsList, SystemList, PathsList, StoreList, BattleNetList, WikiList, WebList];
 
     /// <summary>Every row the keyboard can reach, top to bottom as they appear. Rows that only show a message are left out.</summary>
     private List<(ListView List, object Item)> NavRows()
@@ -1564,7 +1494,6 @@ public sealed partial class MenuWindow : Window
         Add(ResultsList, _results);
         Add(SystemList, _system);
         Add(PathsList, _paths);
-        Add(PeopleList, _people, p => p is PersonEntry { CanOpen: true });
         Add(StoreList, _store);
         Add(BattleNetList, _battleNet);
         Add(WikiList, _wiki);
@@ -1665,7 +1594,6 @@ public sealed partial class MenuWindow : Window
             case SystemEntry entry: _ = OpenSystemAsync(entry); break;
             case PathEntry path when secondary: ShowInFolder(path); break;
             case PathEntry path: OpenPath(path); break;
-            case PersonEntry person: OpenPerson(person); break;
             case WikiEntry article: OpenWiki(article); break;
             case QuickRow { CopyText: not null } answer: CopyAnswer(answer); break;
             case QuickRow web: OpenWeb(web); break;
