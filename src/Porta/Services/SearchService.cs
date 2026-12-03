@@ -31,7 +31,7 @@ public static class SearchService
         ["screenshot"] = ["Capta", "Snipping Tool"],
         ["browser"] = ["Google Chrome", "Microsoft Edge", "Firefox"],
         ["text editor"] = ["Notepad", "Visual Studio Code"],
-        ["photo viewer"] = ["Ocula", "Photos"],
+        ["photo viewer"] = ["Photos"],
         ["email"] = ["Outlook", "Mail"],
         ["calc"] = ["Calculator"],
         ["vscode"] = ["Visual Studio Code"],
