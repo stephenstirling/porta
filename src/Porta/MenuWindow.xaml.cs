@@ -157,6 +157,7 @@ public sealed partial class MenuWindow : Window
             if (!App.Settings.Current.WikipediaPictures) DropWikiPictures();
             else if (!App.Settings.Current.SearchWikipedia) { _battleNetPictures?.Cancel(); BattleNetCatalog.ForgetPictures(); }
             LoadQuickSettings();
+            RefreshArchiveRows();
         });
         GlassSlider.Value = App.Settings.Current.GlassStrength;
     }
@@ -727,11 +728,21 @@ public sealed partial class MenuWindow : Window
         if (App.Settings.Current.SearchArchiveContents == SearchArchivesToggle.IsOn) return;
         App.Settings.Current.SearchArchiveContents = SearchArchivesToggle.IsOn;
         App.Settings.Save();
+        RefreshArchiveRows();
+    }
+
+    private void RefreshArchiveRows()
+    {
         _archiveSearch?.Cancel();
         _archives.Clear();
         var query = SearchBox.Text.Trim();
-        if (SearchArchivesToggle.IsOn && query.Length >= 2) _ = AddArchiveRowsAsync(query);
-        else UpdateSearchSections(query);
+        if (SearchPanel.Visibility == Visibility.Visible && query.Length >= 2 &&
+            App.Settings.Current.SearchArchiveContents)
+            _ = AddArchiveRowsAsync(query);
+        else if (SearchPanel.Visibility == Visibility.Visible)
+            UpdateSearchSections(query);
+        else
+            ArchiveSection.Visibility = Visibility.Collapsed;
     }
 
     private void Archive_ItemClick(object sender, ItemClickEventArgs e)
