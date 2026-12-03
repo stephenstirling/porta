@@ -1544,7 +1544,7 @@ public sealed partial class MenuWindow : Window
         App.Settings.Current.SearchIMDb = IMDbToggle.IsOn;
         App.Settings.Save();
         if (!IMDbToggle.IsOn) { _movieSearch?.Cancel(); _movies.Clear(); MoviesSection.Visibility = Visibility.Collapsed; }
-        else if (SearchBox.Text.Trim().Length >= 3) _ = AddMediaResultsAsync(SearchBox.Text.Trim(), movies: true);
+        else if (SearchBox.Text.Trim().Length >= 3) _ = AddMediaResultsAsync(SearchBox.Text.Trim(), MediaSearchProvider.Imdb);
     }
 
     private void AmazonToggle_Toggled(object sender, RoutedEventArgs e)
@@ -1553,7 +1553,7 @@ public sealed partial class MenuWindow : Window
         App.Settings.Current.SearchAmazon = AmazonToggle.IsOn;
         App.Settings.Save();
         if (!AmazonToggle.IsOn) { _productSearch?.Cancel(); _products.Clear(); ProductsSection.Visibility = Visibility.Collapsed; }
-        else if (SearchBox.Text.Trim().Length >= 3) _ = AddMediaResultsAsync(SearchBox.Text.Trim(), movies: false);
+        else if (SearchBox.Text.Trim().Length >= 3) _ = AddMediaResultsAsync(SearchBox.Text.Trim(), MediaSearchProvider.Amazon);
     }
 
     private void EbayToggle_Toggled(object sender, RoutedEventArgs e)
