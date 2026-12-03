@@ -1463,6 +1463,7 @@ public sealed partial class MenuWindow : Window
         App.Settings.Current.SearchIMDb = IMDbToggle.IsOn;
         App.Settings.Save();
         if (!IMDbToggle.IsOn) { _movieSearch?.Cancel(); _movies.Clear(); MoviesSection.Visibility = Visibility.Collapsed; }
+        else if (SearchBox.Text.Trim().Length >= 3) _ = AddMediaResultsAsync(SearchBox.Text.Trim(), movies: true);
     }
 
     private void AmazonToggle_Toggled(object sender, RoutedEventArgs e)
@@ -1471,6 +1472,7 @@ public sealed partial class MenuWindow : Window
         App.Settings.Current.SearchAmazon = AmazonToggle.IsOn;
         App.Settings.Save();
         if (!AmazonToggle.IsOn) { _productSearch?.Cancel(); _products.Clear(); ProductsSection.Visibility = Visibility.Collapsed; }
+        else if (SearchBox.Text.Trim().Length >= 3) _ = AddMediaResultsAsync(SearchBox.Text.Trim(), movies: false);
     }
 
     private void System_ItemClick(object sender, ItemClickEventArgs e)
