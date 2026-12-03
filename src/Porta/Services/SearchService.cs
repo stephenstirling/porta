@@ -58,9 +58,7 @@ public static class SearchService
             query,
             app => app.Name,
             max,
-            aliases: app => synonymTargets is not null && synonymTargets.Contains(app.Name, StringComparer.OrdinalIgnoreCase)
-                ? synonymTargets
-                : [],
+            additionalScore: app => SynonymScore(app.Name, synonymTargets),
             identity: app => app.Id,
             usageBoost: usageBoost is null ? null : app => usageBoost(app.Id));
     }
