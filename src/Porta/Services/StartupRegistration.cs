@@ -43,7 +43,7 @@ public static class StartupRegistration
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
         {
-            Debug.WriteLine("Porta: couldn't change the sign-in entry: " + ex.Message);
+            Log.Write("couldn't change the sign-in entry: " + ex.Message);
         }
     }
 
@@ -93,7 +93,7 @@ public static class StartupRegistration
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException or InvalidOperationException)
         {
-            Debug.WriteLine("Porta: couldn't read Integra's list: " + ex.Message);
+            Log.Write("couldn't read Integra's list: " + ex.Message);
         }
         return null;
     }

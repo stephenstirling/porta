@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
@@ -189,7 +188,7 @@ public static partial class BattleNetLibrary
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Debug.WriteLine($"Porta: couldn't read Battle.net product.db: {ex.Message}");
+            Log.Write($"couldn't read Battle.net product.db: {ex.Message}");
             data = null;
         }
         if (data is null) yield break;
