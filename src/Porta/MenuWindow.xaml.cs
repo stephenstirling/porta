@@ -502,6 +502,7 @@ public sealed partial class MenuWindow : Window
 
         AddQuickAnswer(query);
         AddWebRow(query);
+        AddLinkedInRows(query);
 
         UpdateSearchSections(query); // also puts the highlight on the top row
         _ = AddArchiveRowsAsync(query);
@@ -1048,6 +1049,23 @@ public sealed partial class MenuWindow : Window
         });
     }
 
+    /// <summary>LinkedIn is a browser handoff, not a profile scraper or an authenticated API integration.</summary>
+    private void AddLinkedInRows(string query)
+    {
+        if (!App.Settings.Current.SearchLinkedIn || query.Length < 2) return;
+        foreach (var scope in LinkedInSearch.Scopes)
+        {
+            _web.Add(new QuickRow
+            {
+                Glyph = GlobeGlyph,
+                Title = $"Search LinkedIn {scope.Label.ToLowerInvariant()} for “{query}”",
+                Subtitle = "Opens LinkedIn in your browser",
+                ActionText = "Search",
+                WebUrl = LinkedInSearch.UrlFor(scope.Scope, query),
+            });
+        }
+    }
+
     /// <summary>Redoes the quick and web rows for what is typed (after a switch or the engine changed).</summary>
     private void RefreshQuickRows()
     {
@@ -1082,7 +1100,7 @@ public sealed partial class MenuWindow : Window
     private void OpenWeb(QuickRow row)
     {
         if (row.WebQuery is null) return;
-        var url = WebSearch.UrlFor(App.Settings.Current.WebSearchEngine, row.WebQuery);
+        var url = row.WebUrl ?? WebSearch.UrlFor(App.Settings.Current.WebSearchEngine, row.WebQuery);
         HideMenu();
         try
         {
@@ -1113,6 +1131,7 @@ public sealed partial class MenuWindow : Window
         CurrencyRatesToggle.IsOn = s.OnlineCurrencyRates;
         CurrencyRatesToggle.IsEnabled = QuickAnswersToggle.IsOn; // rates only matter while quick answers are on
         WebSearchToggle.IsOn = s.SearchTheWeb;
+        LinkedInSearchToggle.IsOn = s.SearchLinkedIn;
         WebEngineBox.SelectedIndex = Array.IndexOf(WebSearch.Engines, WebSearch.Normalize(s.WebSearchEngine));
         WebEngineBox.IsEnabled = WebSearchToggle.IsOn;
         SearchArchivesToggle.IsOn = s.SearchArchiveContents;
@@ -1355,6 +1374,14 @@ public sealed partial class MenuWindow : Window
         App.Settings.Current.SearchTheWeb = WebSearchToggle.IsOn;
         App.Settings.Save();
         WebEngineBox.IsEnabled = WebSearchToggle.IsOn;
+        RefreshQuickRows();
+    }
+
+    private void LinkedInSearchToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.SearchLinkedIn == LinkedInSearchToggle.IsOn) return;
+        App.Settings.Current.SearchLinkedIn = LinkedInSearchToggle.IsOn;
+        App.Settings.Save();
         RefreshQuickRows();
     }
 
