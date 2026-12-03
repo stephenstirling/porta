@@ -6,7 +6,7 @@ namespace Porta;
 
 /// <summary>
 /// A local URI entry point so other Stirling apps can hand a query to Porta without knowing its install path.
-/// The query uses Porta's normal search pipeline: apps, games, tools, recent files, Ocula people, Wikipedia
+/// The query uses Porta's normal search pipeline: apps, games, tools, recent files, Wikipedia
 /// and the configured web-search row.
 /// </summary>
 internal static class PortaSearchProtocol

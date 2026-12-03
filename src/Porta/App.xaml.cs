@@ -43,9 +43,10 @@ public partial class App : Application
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
+        Log.Write($"Porta {typeof(App).Assembly.GetName().Version?.ToString(3)} started from {AppContext.BaseDirectory}");
         try { PortaSearchProtocol.Register(); }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
-        { System.Diagnostics.Debug.WriteLine("Porta: couldn't register its search URI: " + ex.Message); }
+        { Log.Write("couldn't register its search URI: " + ex.Message); }
 
         Settings.Load();
         if (Settings.Current.StartAtSignIn is null && Settings.LoadedExistingFile)
