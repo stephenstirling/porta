@@ -46,6 +46,8 @@ public sealed partial class MenuWindow : Window
     private List<GameEntry> _battleNetLoading = []; // rows showing the transparent "picture loading" placeholder
     private bool _loadingQuickSettings; // filling the pop-up from saved settings must not count as the user picking
     private readonly ObservableCollection<PathEntry> _paths = []; // recent files and folders, below apps, games and tools
+    private readonly ObservableCollection<ArchiveEntry> _archives = [];
+    private CancellationTokenSource? _archiveSearch;
     private ContentDialog? _excludeDialog;
     private DateTime _pictureStamp;
     private bool _isOpen;
@@ -111,6 +113,8 @@ public sealed partial class MenuWindow : Window
         SyncLayoutSwitches();
         BattleNetGamesToggle.IsOn = App.Settings.Current.SearchBattleNetGames;
         PathsList.ItemsSource = _paths;
+        ArchiveList.ItemsSource = _archives;
+        SearchArchivesToggle.IsOn = App.Settings.Current.SearchArchiveContents;
         RecentFilesToggle.IsOn = App.Settings.Current.SearchRecentFiles;
         ExcludeFoldersButton.IsEnabled = RecentFilesToggle.IsOn;
         if (App.Settings.Current.SearchRecentFiles) RecentItems.Enable();
@@ -153,6 +157,7 @@ public sealed partial class MenuWindow : Window
             if (!App.Settings.Current.WikipediaPictures) DropWikiPictures();
             else if (!App.Settings.Current.SearchWikipedia) { _battleNetPictures?.Cancel(); BattleNetCatalog.ForgetPictures(); }
             LoadQuickSettings();
+            RefreshArchiveRows();
         });
         GlassSlider.Value = App.Settings.Current.GlassStrength;
     }
@@ -404,6 +409,9 @@ public sealed partial class MenuWindow : Window
         _navigated = false; // typing starts the highlight over at the top row
         SetSelected(null, null);
         _storeSearch?.Cancel();
+        _archiveSearch?.Cancel();
+        _archives.Clear();
+        ArchiveSection.Visibility = Visibility.Collapsed;
         _store.Clear();
         StoreSection.Visibility = Visibility.Collapsed;
         _battleNet.Clear();
@@ -433,6 +441,8 @@ public sealed partial class MenuWindow : Window
             _games.Clear();
             _results.Clear();
             _system.Clear();
+            _archives.Clear();
+            ArchiveSection.Visibility = Visibility.Collapsed;
             SystemSection.Visibility = Visibility.Collapsed;
             var command = CommandRunner.CommandText(query);
             GamesSection.Visibility = Visibility.Collapsed;
@@ -494,6 +504,7 @@ public sealed partial class MenuWindow : Window
         AddWebRow(query);
 
         UpdateSearchSections(query); // also puts the highlight on the top row
+        _ = AddArchiveRowsAsync(query);
         _ = LoadBattleNetPicturesAsync(); // after the text is up
 
         if (query.Length >= 3 && App.Settings.Current.SearchSteamStore && App.Games.Launchers.Contains(GameLauncher.Steam))
@@ -510,13 +521,14 @@ public sealed partial class MenuWindow : Window
 
         SystemSection.Visibility = _system.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         PathsSection.Visibility = _paths.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ArchiveSection.Visibility = _archives.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         StoreSection.Visibility = _store.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         BattleNetSection.Visibility = _battleNet.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         WikiSection.Visibility = _wiki.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // "Nothing matches" only when every section is empty.
-        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0;
+        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0 && _archives.Count == 0;
         NoResultsText.Text = $"Nothing matches “{query}”";
         // The quick answer and web rows sit at the top when nothing else matched; keep the message below them.
         NoResultsText.Margin = new Thickness(0, 40 + 56 * (_quick.Count + _web.Count), 0, 0);
@@ -680,6 +692,70 @@ public sealed partial class MenuWindow : Window
         _paths.Clear();
         AddPathRows(query);
         if (!before.SequenceEqual(_paths.Select(p => p.FullPath))) UpdateSearchSections(query);
+    }
+
+    private async Task AddArchiveRowsAsync(string query)
+    {
+        if (query.Length < 2 || !App.Settings.Current.SearchArchiveContents) return;
+        var cancellation = new CancellationTokenSource();
+        _archiveSearch = cancellation;
+        try
+        {
+            await Task.Delay(140, cancellation.Token);
+            var matches = await ArchiveCatalogSearch.SearchAsync(
+                ArchiveCatalogSearch.DefaultCatalogPath, query, cancellation.Token);
+            if (cancellation.IsCancellationRequested || SearchBox.Text.Trim() != query ||
+                !App.Settings.Current.SearchArchiveContents) return;
+
+            _archives.Clear();
+            foreach (var match in matches) _archives.Add(match);
+            UpdateSearchSections(query);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            Log.Write("couldn't search Arca's archive catalog: " + ex.Message);
+        }
+        finally
+        {
+            if (ReferenceEquals(_archiveSearch, cancellation)) _archiveSearch = null;
+            cancellation.Dispose();
+        }
+    }
+
+    private void SearchArchivesToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.SearchArchiveContents == SearchArchivesToggle.IsOn) return;
+        App.Settings.Current.SearchArchiveContents = SearchArchivesToggle.IsOn;
+        App.Settings.Save();
+        RefreshArchiveRows();
+    }
+
+    private void RefreshArchiveRows()
+    {
+        _archiveSearch?.Cancel();
+        _archives.Clear();
+        var query = SearchBox.Text.Trim();
+        if (SearchPanel.Visibility == Visibility.Visible && query.Length >= 2 &&
+            App.Settings.Current.SearchArchiveContents)
+            _ = AddArchiveRowsAsync(query);
+        else if (SearchPanel.Visibility == Visibility.Visible)
+            UpdateSearchSections(query);
+        else
+            ArchiveSection.Visibility = Visibility.Collapsed;
+    }
+
+    private void Archive_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is ArchiveEntry entry) OpenArchive(entry);
+    }
+
+    private void OpenArchive(ArchiveEntry entry)
+    {
+        HideMenu();
+        try { Launcher.Open(entry.ArchivePath); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        { Log.Write("couldn't open archive " + entry.ArchivePath + ": " + ex.Message); }
     }
 
     private void StopRecentFiles()
@@ -1039,6 +1115,7 @@ public sealed partial class MenuWindow : Window
         WebSearchToggle.IsOn = s.SearchTheWeb;
         WebEngineBox.SelectedIndex = Array.IndexOf(WebSearch.Engines, WebSearch.Normalize(s.WebSearchEngine));
         WebEngineBox.IsEnabled = WebSearchToggle.IsOn;
+        SearchArchivesToggle.IsOn = s.SearchArchiveContents;
         _loadingQuickSettings = false;
         if (!s.OnlineCurrencyRates || !s.ShowQuickAnswers) CurrencyRates.Clear();
     }
@@ -1478,7 +1555,7 @@ public sealed partial class MenuWindow : Window
     private bool _navigated; // the arrow keys or the mouse chose a row since the last typing
 
     private IEnumerable<ListView> SearchLists =>
-        [QuickList, GamesList, ResultsList, SystemList, PathsList, StoreList, BattleNetList, WikiList, WebList];
+        [QuickList, GamesList, ResultsList, SystemList, PathsList, ArchiveList, StoreList, BattleNetList, WikiList, WebList];
 
     /// <summary>Every row the keyboard can reach, top to bottom as they appear. Rows that only show a message are left out.</summary>
     private List<(ListView List, object Item)> NavRows()
@@ -1495,6 +1572,7 @@ public sealed partial class MenuWindow : Window
         Add(ResultsList, _results);
         Add(SystemList, _system);
         Add(PathsList, _paths);
+        Add(ArchiveList, _archives);
         Add(StoreList, _store);
         Add(BattleNetList, _battleNet);
         Add(WikiList, _wiki);
@@ -1595,6 +1673,7 @@ public sealed partial class MenuWindow : Window
             case SystemEntry entry: _ = OpenSystemAsync(entry); break;
             case PathEntry path when secondary: ShowInFolder(path); break;
             case PathEntry path: OpenPath(path); break;
+            case ArchiveEntry archive: OpenArchive(archive); break;
             case WikiEntry article: OpenWiki(article); break;
             case QuickRow { CopyText: not null } answer: CopyAnswer(answer); break;
             case QuickRow web: OpenWeb(web); break;
