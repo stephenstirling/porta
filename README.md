@@ -1,6 +1,6 @@
 # Porta
 
-A modern Start menu for Windows 11. WinUI 3, .NET 8.
+A modern Start menu for Windows 11. WinUI 3, .NET 10.
 © 2026 Stephen Stirling
 
 Porta is free. If it saves you time, you can support it at [buymeacoffee.com/stephenstirling](https://buymeacoffee.com/stephenstirling) ☕
@@ -109,8 +109,8 @@ the user's existing settings for app, game, Windows tool, recent-file, Wikipedia
 
 ## Build and run from source
 
-You need Visual Studio 2022 (17.10 or newer) with the **Windows application development** workload,
-or the .NET 8 SDK on its own.
+You need Visual Studio 2026 with the **Windows application development** workload,
+or the .NET 10 SDK on its own.
 
 - **Visual Studio:** open `src/Porta/Porta.csproj`, set the platform to **x64**, and press F5.
 - **Command line:** `cd src/Porta` then `dotnet run`
