@@ -277,6 +277,10 @@ another) then receives the words you typed**, under that company's own privacy p
 
 ## Things to check on a real PC
 
+- **When something online doesn't show** (Epic covers, Wikipedia rows, Steam store results) or a click on the Start
+  button doesn't open Porta, look in `%LocalAppData%\Porta\porta.log`. It says which Porta version started and from
+  where, whether the Start button was found on each taskbar, and why a lookup or a picture failed. It stays on this PC,
+  never holds what you typed, and is capped at 1 MB.
 - **Battle.net:** games are found from their uninstall entries and launched with
   `Battle.net.exe --exec="launch <product code>"`. Product codes differ per game; if one doesn't start, note the
   code shown in the uninstall entry and adjust `BattleNetLibrary`.

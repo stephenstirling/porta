@@ -119,7 +119,7 @@ public static class EpicCatalogCache
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or JsonException or InvalidOperationException)
         {
             // Mid-write by the launcher, or a format change: keep the previous list and try again later.
-            System.Diagnostics.Debug.WriteLine("Porta: couldn't read the Epic catalog cache: " + ex.Message);
+            Log.Write("couldn't read the Epic catalog cache: " + ex.Message);
         }
     }
 

@@ -83,7 +83,7 @@ public static class UpdateStatus
         }
         catch (Exception ex) when (ex is COMException or TargetInvocationException or InvalidCastException or MissingMethodException)
         {
-            System.Diagnostics.Debug.WriteLine("Porta: couldn't ask Windows Update: " + ex.Message);
+            Log.Write("couldn't ask Windows Update: " + ex.Message);
             return false;
         }
         finally
