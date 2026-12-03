@@ -66,7 +66,9 @@ public static class MediaSearch
             var metadata = await ReadMetadataAsync(item.link, ct).ConfigureAwait(false);
             var title = string.IsNullOrWhiteSpace(metadata.Title) ? item.title : metadata.Title!;
             var description = string.IsNullOrWhiteSpace(metadata.Description) ? item.description : metadata.Description!;
-            var detail = allowedHost == "imdb.com" ? ExtractMovieDetail(item.title + " " + item.description + " " + description) : metadata.Price;
+            var detail = allowedHost == "imdb.com"
+                ? ExtractMovieDetail(item.title + " " + item.description + " " + description)
+                : metadata.Price ?? ExtractPrice(item.title + " " + item.description + " " + description);
             return new MediaSearchResult(title, Limit(description, 180), item.link, metadata.Image, detail);
         })).ConfigureAwait(false);
 
@@ -111,7 +113,7 @@ public static class MediaSearch
             }
             var image = Find("og:image", "twitter:image");
             if (!Uri.TryCreate(image, UriKind.Absolute, out var imageUri) || imageUri.Scheme != Uri.UriSchemeHttps) image = null;
-            var price = Find("product:price:amount", "og:price:amount", "twitter:data1");
+            var price = Find("product:price:amount", "og:price:amount", "price");
             var currency = Find("product:price:currency", "og:price:currency");
             if (decimal.TryParse(price, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var amount))
                 price = (currency is null ? "" : currency + " ") + amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
@@ -133,6 +135,12 @@ public static class MediaSearch
 
     private static string StripTags(string value) => Regex.Replace(value, "<[^>]+>", " ");
     private static string Limit(string value, int max) => value.Length <= max ? value : value[..(max - 1)].TrimEnd() + "…";
+
+    private static string? ExtractPrice(string value)
+    {
+        var match = Regex.Match(value, @"(?:USD\\s*)?\\$\\s?([0-9,]+(?:\\.[0-9]{2})?)", RegexOptions.IgnoreCase);
+        return match.Success ? "$" + match.Groups[1].Value : null;
+    }
 
     private static string? ExtractMovieDetail(string value)
     {
