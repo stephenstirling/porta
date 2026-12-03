@@ -123,14 +123,14 @@ public static class SystemCatalog
     {
         query = query.Trim();
         if (query.Length < 2) return [];
-        return All
-            .Where(e => updatesPending || !e.IsUpdateAction)
-            .Select(e => (Entry: e, Score: e.Aliases.Select(a => SearchService.Score(a, query)).Prepend(SearchService.Score(e.Name, query)).Max()))
-            .Where(x => x.Score > 0)
-            .OrderByDescending(x => x.Score)
-            .ThenBy(x => x.Entry.Name.Length)
-            .Take(max)
-            .Select(x => x.Entry)
-            .ToList();
+        return SearchCoordinator.Rank(
+            All.Where(e => updatesPending || !e.IsUpdateAction),
+            query,
+            entry => entry.Name,
+            max,
+            aliases: entry => entry.Aliases,
+            identity: entry => entry.Power is not null
+                ? $"power:{entry.Power}"
+                : $"{entry.Kind}:{entry.Target}");
     }
 }
