@@ -69,6 +69,9 @@ public sealed class PortaSettings
     /// </summary>
     public bool SearchRecentFiles { get; set; } = false;
 
+    /// <summary>Search file names and paths inside archives indexed by Arca (local SQLite catalog only).</summary>
+    public bool SearchArchiveContents { get; set; } = false;
+
     /// <summary>Folders hidden from recent files and folders search, together with everything inside them.</summary>
     public List<string> ExcludedFolders { get; set; } = [];
 

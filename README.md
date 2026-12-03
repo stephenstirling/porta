@@ -105,7 +105,21 @@ which Windows may handle before Porta sees them.
 
 Porta registers the per-user `stirling-porta://search?q=...` URI when it starts. Other Stirling apps can open this
 URI to bring up Porta with a pre-filled query. Porta routes that query through its regular search pipeline, preserving
-the user's existing settings for app, game, Windows tool, recent-file, Wikipedia and web results.
+the user's existing settings for app, game, Windows tool, recent-file, archive, Wikipedia and web results.
+
+### Search inside archives
+
+Porta can search file names and internal paths in Arca's local SQLite catalog. Turn on **Search inside archives** in the
+palette pop-up, then index one or more folders with Arca:
+
+```powershell
+New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Arca" | Out-Null
+& "C:\Path\To\Arca\Arca.exe" --index-archives "$env:LOCALAPPDATA\Arca\catalog.db" "D:\Archives"
+```
+
+Run the Arca command again after archives change. Porta reads the catalog read-only, shows matching entries under
+**Inside archives**, and opens the containing archive when a result is selected. Search is local; Porta does not parse
+archives, extract files, or send archive names or queries over the network. See [the setup guide](docs/arca-archive-search.md).
 
 ## Build and run from source
 
