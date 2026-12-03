@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net.Http;
 using System.Text.Json;
 using Microsoft.UI.Xaml.Media.Imaging;
@@ -50,7 +49,7 @@ public static class EpicArtworkService
                                        UnauthorizedAccessException or JsonException or InvalidOperationException or
                                        UriFormatException)
             {
-                Debug.WriteLine($"Porta: Epic artwork unavailable for {game.Name}: {ex.Message}");
+                Log.Write($"Epic artwork unavailable for {game.Name}: {ex.Message}");
             }
         });
     }

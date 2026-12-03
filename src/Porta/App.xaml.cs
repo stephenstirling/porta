@@ -39,6 +39,7 @@ public partial class App : Application
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
+        Log.Write($"Porta {typeof(App).Assembly.GetName().Version?.ToString(3)} started from {AppContext.BaseDirectory}");
         Settings.Load();
         if (Settings.Current.StartAtSignIn is null && Settings.LoadedExistingFile)
         {

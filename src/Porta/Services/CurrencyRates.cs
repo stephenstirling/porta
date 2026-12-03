@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http;
 using System.Text.Json;
@@ -115,7 +114,7 @@ public static class CurrencyRates
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or
                                        InvalidOperationException or KeyNotFoundException or NotSupportedException)
             {
-                Debug.WriteLine("Porta: couldn't get exchange rates: " + ex.Message);
+                Log.Write("couldn't get exchange rates: " + ex.Message);
                 lock (Gate) { _failedAt = DateTime.UtcNow; return _table; }
             }
         }

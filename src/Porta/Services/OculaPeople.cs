@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.Win32;
 using Porta.Models;
@@ -180,7 +179,7 @@ public static class OculaPeople
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
         {
             // Mid-write by Ocula, or not what we expect: keep the previous list and try again at the next change.
-            Debug.WriteLine("Porta: couldn't read Ocula's people index: " + ex.Message);
+            Log.Write("couldn't read Ocula's people index: " + ex.Message);
         }
     }
 

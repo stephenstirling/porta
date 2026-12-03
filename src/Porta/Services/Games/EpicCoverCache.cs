@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Diagnostics;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
@@ -25,7 +24,9 @@ public static class EpicCoverCache
 
     private static readonly HttpClient Http = CreateClient();
     private static readonly ConcurrentDictionary<string, byte> Busy = new();
-    private static readonly ConcurrentDictionary<string, byte> Failed = new(); // not retried until Porta restarts
+    private static readonly ConcurrentDictionary<string, DateTime> Failed = new(); // when each link last failed
+    private static readonly TimeSpan RetryAfter = TimeSpan.FromMinutes(10);
+    private static readonly ConcurrentDictionary<string, byte> NoCoverLogged = new();
     private static readonly SemaphoreSlim OneAtATime = new(2);
     private static int _pruned;
 
@@ -34,6 +35,8 @@ public static class EpicCoverCache
         var http = new HttpClient { Timeout = TimeSpan.FromSeconds(6) };
         var version = typeof(EpicCoverCache).Assembly.GetName().Version?.ToString(3) ?? "0";
         http.DefaultRequestHeaders.UserAgent.ParseAdd($"Porta/{version} (https://github.com/stephenstirling/porta)");
+        // Without an Accept header Epic's image server may answer in a format Windows can't draw (AVIF); ask for the plain ones.
+        http.DefaultRequestHeaders.Accept.ParseAdd("image/jpeg, image/png;q=0.9, image/*;q=0.5");
         return http;
     }
 
@@ -42,7 +45,12 @@ public static class EpicCoverCache
     {
         if (game.Launcher != GameLauncher.Epic || !App.Settings.Current.EpicCoverImages) return;
         var url = game.CoverUrl ??= EpicCatalogCache.CoverUrlFor(game.CatalogItemId);
-        if (url is null || game.CoverPath is not null || Failed.ContainsKey(url) || !Busy.TryAdd(url, 0)) return;
+        if (url is null)
+        {
+            if (NoCoverLogged.TryAdd(game.Name, 0)) Log.Write($"no Epic cover link for {game.Name} (catalog item {game.CatalogItemId ?? "unknown"})");
+            return;
+        }
+        if (game.CoverPath is not null || (Failed.TryGetValue(url, out var at) && DateTime.UtcNow - at < RetryAfter) || !Busy.TryAdd(url, 0)) return;
 
         _ = Task.Run(async () =>
         {
@@ -64,8 +72,8 @@ public static class EpicCoverCache
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or
                                        UnauthorizedAccessException or InvalidOperationException)
             {
-                Failed[url] = 0;
-                Debug.WriteLine($"Porta: no Epic cover for {game.Name}: {ex.Message}");
+                Failed[url] = DateTime.UtcNow;
+                Log.Write($"no Epic cover for {game.Name} from {url}: {ex.Message}");
             }
             finally { Busy.TryRemove(url, out _); }
         });
@@ -93,9 +101,11 @@ public static class EpicCoverCache
         Directory.CreateDirectory(Folder);
         using var response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
         response.EnsureSuccessStatusCode();
-        if (response.Content.Headers.ContentType?.MediaType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) != true ||
-            response.Content.Headers.ContentLength > MaxFileBytes)
-            throw new InvalidOperationException("not a small picture");
+        var type = response.Content.Headers.ContentType?.MediaType;
+        if (type is null || !type.StartsWith("image/", StringComparison.OrdinalIgnoreCase) || type.Contains("avif", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"not a picture Windows can show ({type ?? "no type"})");
+        if (response.Content.Headers.ContentLength > MaxFileBytes)
+            throw new InvalidOperationException($"picture too large ({response.Content.Headers.ContentLength} bytes)");
 
         // Read at most the limit, in case the length header was missing or wrong.
         await using var body = await response.Content.ReadAsStreamAsync();
