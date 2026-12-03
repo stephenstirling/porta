@@ -101,6 +101,12 @@ It also starts again by itself at your next sign-in. (Windows' own Start search 
 Not covered: a taskbar drawn by another program (for example DisplayFusion's own taskbar), and taps with a finger or pen,
 which Windows may handle before Porta sees them.
 
+## Search integration
+
+Porta registers the per-user `stirling-porta://search?q=...` URI when it starts. Other Stirling apps can open this
+URI to bring up Porta with a pre-filled query. Porta routes that query through its regular search pipeline, preserving
+the user's existing settings for app, game, Windows tool, recent-file, Wikipedia and web results.
+
 ## Build and run from source
 
 You need Visual Studio 2022 (17.10 or newer) with the **Windows application development** workload,

@@ -2,6 +2,7 @@ using H.NotifyIcon;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.Windows.AppLifecycle;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Porta.Interop;
 using Porta.Services;
@@ -15,6 +16,9 @@ public partial class App : Application
     public static IconLoader Icons { get; private set; } = null!;
     public static DispatcherQueue UiDispatcher { get; private set; } = null!;
     public static Services.Games.GameLibrary Games { get; } = new();
+
+    /// <summary>Optional query supplied by another Stirling app through the local search URI.</summary>
+    public static string? InitialSearchQuery { get; set; }
 
     /// <summary>Where "Buy me a coffee" links go, in the tray menu and (from milestone 2) Settings › About.</summary>
     public const string DonateUrl = "https://buymeacoffee.com/stephenstirling";
@@ -40,6 +44,10 @@ public partial class App : Application
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
         Log.Write($"Porta {typeof(App).Assembly.GetName().Version?.ToString(3)} started from {AppContext.BaseDirectory}");
+        try { PortaSearchProtocol.Register(); }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        { Log.Write("couldn't register its search URI: " + ex.Message); }
+
         Settings.Load();
         if (Settings.Current.StartAtSignIn is null && Settings.LoadedExistingFile)
         {
@@ -78,6 +86,11 @@ public partial class App : Application
 
         await Catalog.LoadAsync();
         Games.RefreshIfStale(Catalog.Apps);
+        if (InitialSearchQuery is { Length: > 0 } query)
+        {
+            InitialSearchQuery = null;
+            _menu.ShowMenu(query);
+        }
     }
 
     /// <summary>
@@ -98,8 +111,11 @@ public partial class App : Application
     }
 
     /// <summary>Called when the user starts Porta again while it is already running.</summary>
-    public static void ShowMenuFromAnotherLaunch() =>
-        _current?._menu?.DispatcherQueue.TryEnqueue(() => _current._menu.ShowMenu());
+    public static void ShowMenuFromAnotherLaunch(AppActivationArguments activation)
+    {
+        var query = PortaSearchProtocol.QueryFromActivation(activation);
+        _current?._menu?.DispatcherQueue.TryEnqueue(() => _current._menu?.ShowMenu(query));
+    }
 
     private void CreateTrayIcon()
     {

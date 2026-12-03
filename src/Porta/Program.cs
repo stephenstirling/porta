@@ -21,6 +21,8 @@ public static class Program
         // --version, --status and --quit answer and exit before any UI or WinRT start-up.
         if (Cli.TryRun(args) is int exitCode) return exitCode;
 
+        App.InitialSearchQuery = PortaSearchProtocol.QueryFromArguments(args);
+
         // Hidden test switch: the update options show as if Windows had updates waiting, but only say what they would do.
         // (A copy already running ignores it, so close that one first.)
         Services.UpdateStatus.Simulated = args.Any(a => a.Equals("--simulate-pending-update", StringComparison.OrdinalIgnoreCase));
@@ -40,6 +42,7 @@ public static class Program
         }
 
         var instance = AppInstance.FindOrRegisterForKey("Porta.Main");
+        App.InitialSearchQuery ??= PortaSearchProtocol.QueryFromActivation(AppInstance.GetCurrent().GetActivatedEventArgs());
         if (!instance.IsCurrent)
         {
             if (atSignIn) return 0; // already running: a sign-in start must not open the menu
@@ -49,7 +52,7 @@ public static class Program
             return 0;
         }
 
-        instance.Activated += (_, _) => App.ShowMenuFromAnotherLaunch();
+        instance.Activated += (_, activation) => App.ShowMenuFromAnotherLaunch(activation);
 
         // From here on `Porta.exe --status` sees Porta as running and `--quit` can reach it. The UI queue is
         // created a moment later; a quit that arrives first waits for it.

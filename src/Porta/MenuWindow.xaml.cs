@@ -169,9 +169,10 @@ public sealed partial class MenuWindow : Window
         else ShowMenu();
     }
 
-    public void ShowMenu()
+    public void ShowMenu(string? initialQuery = null)
     {
         ResetView();
+        if (!string.IsNullOrWhiteSpace(initialQuery)) SearchBox.Text = initialQuery.Trim();
         RefreshRecent();
         RefreshPictureIfChanged();
         if (App.Catalog.IsLoaded) App.Games.RefreshIfStale(App.Catalog.Apps);
