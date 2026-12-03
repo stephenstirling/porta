@@ -124,7 +124,7 @@ public static class MediaSearch
             if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength is > 1_500_000) return default;
             var html = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             if (html.Length > 1_500_000) html = html[..1_500_000];
-            var tags = Regex.Matches(html, "<meta\\\\b[^>]*>", RegexOptions.IgnoreCase);
+            var tags = Regex.Matches(html, "<meta\\b[^>]*>", RegexOptions.IgnoreCase);
             string? Find(params string[] keys)
             {
                 foreach (Match tag in tags)
@@ -157,7 +157,7 @@ public static class MediaSearch
 
     private static string? Attribute(string tag, string name)
     {
-        var match = Regex.Match(tag, @"\\b" + Regex.Escape(name) + @"\\s*=\\s*(['""])(.*?)\\1",
+        var match = Regex.Match(tag, @"\b" + Regex.Escape(name) + @"\s*=\s*(['""])(.*?)\1",
             RegexOptions.IgnoreCase | RegexOptions.Singleline);
         return match.Success ? match.Groups[2].Value : null;
     }
@@ -167,14 +167,14 @@ public static class MediaSearch
 
     private static string? ExtractPrice(string value)
     {
-        var match = Regex.Match(value, @"(?:USD\\s*)?\\$\\s?([0-9,]+(?:\\.[0-9]{2})?)", RegexOptions.IgnoreCase);
+        var match = Regex.Match(value, @"(?:USD\s*)?\$\s?([0-9,]+(?:\.[0-9]{2})?)", RegexOptions.IgnoreCase);
         return match.Success ? "$" + match.Groups[1].Value : null;
     }
 
     private static string? ExtractMovieDetail(string value)
     {
-        var year = Regex.Match(value, @"\\b(?:19|20)\\d{2}\\b");
-        var rating = Regex.Match(value, @"\\b([0-9]\\.[0-9])\\s*/\\s*10\\b");
+        var year = Regex.Match(value, @"\b(?:19|20)\d{2}\b");
+        var rating = Regex.Match(value, @"\b([0-9]\.[0-9])\s*/\s*10\b");
         if (year.Success && rating.Success) return year.Value + " · IMDb " + rating.Groups[1].Value + "/10";
         if (year.Success) return year.Value;
         return rating.Success ? "IMDb " + rating.Groups[1].Value + "/10" : "IMDb title";
