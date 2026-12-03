@@ -75,15 +75,15 @@ internal sealed class PanelBackdrop : SystemBackdrop
         if (IsLight)
         {
             _controller.TintColor = Color.FromArgb(255, 0xF7, 0xF7, 0xFA);
-            _controller.TintOpacity = 0.06f + 0.55f * s;
-            _controller.LuminosityOpacity = 0.20f + 0.60f * s;
+            _controller.TintOpacity = 0.03f + 0.50f * s;
+            _controller.LuminosityOpacity = 0.10f + 0.60f * s;
             _controller.FallbackColor = Color.FromArgb(255, 0xF3, 0xF3, 0xF6);
         }
         else
         {
             _controller.TintColor = Color.FromArgb(255, 0x12, 0x14, 0x1C);
-            _controller.TintOpacity = 0.03f + 0.55f * s;
-            _controller.LuminosityOpacity = 0.10f + 0.60f * s;
+            _controller.TintOpacity = 0.01f + 0.48f * s;
+            _controller.LuminosityOpacity = 0.04f + 0.56f * s;
             _controller.FallbackColor = Color.FromArgb(255, 0x17, 0x19, 0x22);
         }
     }

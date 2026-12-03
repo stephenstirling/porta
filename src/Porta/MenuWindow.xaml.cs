@@ -3,6 +3,7 @@ using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -195,11 +196,30 @@ public sealed partial class MenuWindow : Window
         {
             System.Diagnostics.Debug.WriteLine("Porta: couldn't draw the shadow: " + ex.Message); // the menu works without it
         }
+        PlayOpenAnimation();
         SearchBox.Focus(FocusState.Programmatic);
         _isOpen = true;
         _shownAt = Environment.TickCount64;
         _dragging = false;
         UpdateOutsideClickWatch();
+    }
+
+    /// <summary>Content fades in and rises 10 px over 150 ms. The acrylic behind it belongs to the window and appears at once.</summary>
+    private void PlayOpenAnimation()
+    {
+        var visual = ElementCompositionPreview.GetElementVisual(Root);
+        var compositor = visual.Compositor;
+        var ease = compositor.CreateCubicBezierEasingFunction(new(0.2f, 0f), new(0f, 1f));
+        var fade = compositor.CreateScalarKeyFrameAnimation();
+        fade.InsertKeyFrame(0f, 0f);
+        fade.InsertKeyFrame(1f, 1f, ease);
+        fade.Duration = TimeSpan.FromMilliseconds(150);
+        var rise = compositor.CreateScalarKeyFrameAnimation();
+        rise.InsertKeyFrame(0f, 10f);
+        rise.InsertKeyFrame(1f, 0f, ease);
+        rise.Duration = TimeSpan.FromMilliseconds(150);
+        visual.StartAnimation("Opacity", fade);
+        visual.StartAnimation("Offset.Y", rise);
     }
 
     public void HideMenu()
@@ -306,7 +326,7 @@ public sealed partial class MenuWindow : Window
         int dx = origin.X - window.Left, dy = origin.Y - window.Top; // region is relative to the window, content to the client
 
         int overhang = (int)Math.Round(AvatarOverhang * scale);
-        int corner = (int)Math.Round(16 * scale); // 8 px radius, like Windows' own corners
+        int corner = (int)Math.Round(24 * scale); // 12 px radius
         var panel = Native.CreateRoundRectRgn(dx, dy + overhang, dx + client.Right + 1, dy + client.Bottom + 1, corner, corner);
 
         int radius = (int)Math.Round(32 * scale);
