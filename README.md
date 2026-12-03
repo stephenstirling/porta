@@ -128,7 +128,9 @@ The app icon is the Keyhole (`Assets/Porta.ico`, with the source in `Assets/Port
 - Frosted Acrylic menu, centred above the taskbar on whichever screen your pointer is on, in light or dark to match Windows.
 - Pinned apps (drag to reorder; right-click to pin, unpin, or run as administrator). A starter set is pinned on first run.
 - All apps, grouped A–Z, with real icons for both desktop and Store apps.
-- Search that forgives: initials ("vsc"), letters in order ("phts"), and one typo all match. Arrow keys and Enter work.
+- Search that forgives: initials ("vsc"), letters in order ("phts"), words in any order ("code visual"), letters without
+  their accents ("pokemon" finds Pokémon) and one typo all match. Apps you open often from Porta rank higher (counted in
+  `%LOCALAPPDATA%\Porta\usage.json`, on this PC only). Arrow keys and Enter work.
 - Recent files, folder shortcuts, Windows Settings, Run, Lock, and a power menu (Sleep, Sign out, Restart, Shut down).
 - **Update and restart / Update and shut down** (`ShowUpdateOptions`, on by default, "Show update options in the power
   menu" switch in the palette pop-up, saved and included in settings backups): while Windows has updates waiting, the

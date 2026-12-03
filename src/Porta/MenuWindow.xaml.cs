@@ -470,7 +470,7 @@ public sealed partial class MenuWindow : Window
 
         // App results, minus the shortcuts for games already shown above.
         _results.Clear();
-        foreach (var app in SearchService.Rank(App.Catalog.Apps, query))
+        foreach (var app in SearchService.Rank(App.Catalog.Apps, query, usageBoost: AppUsage.Boost))
         {
             if (games.Any(g => g.Name.Equals(app.Name, StringComparison.OrdinalIgnoreCase) || g.Target == app.ShellPath)) continue;
             _results.Add(app);
@@ -1659,6 +1659,7 @@ public sealed partial class MenuWindow : Window
     {
         HideMenu();
         Launcher.OpenApp(app, asAdmin);
+        AppUsage.Record(app.Id);
     }
 
     private void App_ItemClick(object sender, ItemClickEventArgs e)
