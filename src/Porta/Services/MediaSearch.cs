@@ -185,7 +185,7 @@ public static class MediaSearch
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(author)) parts.Add(author.Trim());
         if (int.TryParse(duration, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds) && seconds > 0)
-            parts.Add(TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\\:mm\\:ss" : @"m\\:ss", CultureInfo.InvariantCulture));
+            parts.Add(TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss", CultureInfo.InvariantCulture));
         return parts.Count == 0 ? "YouTube video" : string.Join(" · ", parts);
     }
 }
