@@ -1,15 +1,15 @@
 # Porta
 
 Free Windows 11 Start menu replacement by Stephen Stirling. WinUI 3 on the Windows App SDK,
-.NET 8, runs unpackaged (plain .exe, no MSIX yet).
+.NET 10, runs unpackaged (plain .exe, no MSIX yet).
 
 ## Build and run
 
-Needs only the .NET 8 SDK (`winget install Microsoft.DotNet.SDK.8`). Visual Studio is not required.
+Needs only the .NET 10 SDK (`winget install Microsoft.DotNet.SDK.10`). Visual Studio is not required.
 
 ```
 dotnet build src/Porta -c Debug
-src\Porta\bin\Debug\net8.0-windows10.0.19041.0\win-x64\Porta.exe
+src\Porta\bin\Debug\net10.0-windows10.0.19041.0\win-x64\Porta.exe
 ```
 
 Porta takes over the Win key while running. To get the normal Start menu back, use the tray
