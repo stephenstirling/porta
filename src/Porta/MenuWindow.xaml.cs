@@ -1076,6 +1076,7 @@ public sealed partial class MenuWindow : Window
         _web.Clear();
         AddQuickAnswer(query);
         AddWebRow(query);
+        AddLinkedInRows(query);
         UpdateSearchSections(query);
     }
 
@@ -1099,8 +1100,8 @@ public sealed partial class MenuWindow : Window
 
     private void OpenWeb(QuickRow row)
     {
-        if (row.WebQuery is null) return;
-        var url = row.WebUrl ?? WebSearch.UrlFor(App.Settings.Current.WebSearchEngine, row.WebQuery);
+        if (row.WebUrl is null && row.WebQuery is null) return;
+        var url = row.WebUrl ?? WebSearch.UrlFor(App.Settings.Current.WebSearchEngine, row.WebQuery!);
         HideMenu();
         try
         {
