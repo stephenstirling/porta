@@ -1,10 +1,13 @@
+using System.Globalization;
+using System.Text;
 using Porta.Models;
 
 namespace Porta.Services;
 
 /// <summary>
 /// Ranks apps against what the user typed. Forgiving on purpose: "vsc" finds Visual Studio Code,
-/// "calc" finds Calculator, and one typo ("calculater") still matches.
+/// "calc" finds Calculator, "code visual" finds Visual Studio Code, "pokemon" finds Pokémon, and one typo
+/// ("calculater") still matches.
 /// </summary>
 public static class SearchService
 {
@@ -41,7 +44,11 @@ public static class SearchService
         ["store"] = ["Microsoft Store"],
     };
 
-    public static List<AppEntry> Rank(IEnumerable<AppEntry> apps, string query, int max = 8)
+    /// <summary>
+    /// Best matches first. <paramref name="usageBoost"/> (an app id to points, see <see cref="AppUsage"/>) lifts apps
+    /// the person opens often among the real matches; it is not added to weak ones (letters picked out, a typo).
+    /// </summary>
+    public static List<AppEntry> Rank(IEnumerable<AppEntry> apps, string query, int max = 8, Func<string, int>? usageBoost = null)
     {
         query = query.Trim();
         if (query.Length == 0) return [];
@@ -49,6 +56,7 @@ public static class SearchService
 
         return apps
             .Select(a => (App: a, Score: Math.Max(Score(a.Name, query), SynonymScore(a.Name, synonymTargets))))
+            .Select(x => (x.App, Score: x.Score >= StrongMatch && usageBoost is not null ? x.Score + usageBoost(x.App.Id) : x.Score))
             .Where(x => x.Score > 0)
             .OrderByDescending(x => x.Score)
             .ThenBy(x => x.App.Name.Length)
@@ -56,6 +64,9 @@ public static class SearchService
             .Select(x => x.App)
             .ToList();
     }
+
+    /// <summary>The weakest score that is a real match: a part of the name, not letters picked out or a typo.</summary>
+    public const int StrongMatch = 400;
 
     private static int SynonymScore(string name, string[]? targets)
     {
@@ -66,8 +77,9 @@ public static class SearchService
 
     public static int Score(string name, string query)
     {
-        var n = name.ToLowerInvariant();
-        var q = query.ToLowerInvariant();
+        var n = Fold(name);
+        var q = Fold(query.Trim());
+        if (q.Length == 0) return 0;
 
         if (n == q) return 1000;
         if (n.StartsWith(q)) return 900 - Math.Min(n.Length - q.Length, 100);
@@ -80,6 +92,10 @@ public static class SearchService
             var initials = string.Concat(words.Select(w => w[0]));
             if (initials.StartsWith(q)) return 650;
         }
+
+        // Every typed word starts a different word of the name, in any order: "vis code", "code visual".
+        var queryWords = q.Split(WordBreaks, StringSplitOptions.RemoveEmptyEntries);
+        if (queryWords.Length > 1 && EachStartsAWord(queryWords, words)) return 600;
 
         int index = n.IndexOf(q, StringComparison.Ordinal);
         if (index >= 0) return 500 - index;
@@ -100,6 +116,47 @@ public static class SearchService
         }
 
         return 0;
+    }
+
+    /// <summary>
+    /// Lower case without accents, so "pokemon" matches "Pokémon" and "cafe" matches "Café". Letters with no accent to
+    /// strip that people type as plain letters (ø, æ, ß, ł) are spelled out.
+    /// </summary>
+    public static string Fold(string text)
+    {
+        var decomposed = text.ToLowerInvariant().Normalize(NormalizationForm.FormD);
+        var folded = new StringBuilder(decomposed.Length);
+        foreach (var c in decomposed)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
+            folded.Append(c switch
+            {
+                'ø' => "o",
+                'æ' => "ae",
+                'œ' => "oe",
+                'ß' => "ss",
+                'ł' => "l",
+                'đ' => "d",
+                _ => c.ToString(),
+            });
+        }
+        return folded.ToString().Normalize(NormalizationForm.FormC);
+    }
+
+    /// <summary>Each query word is the start of its own name word; one name word can't answer two query words.</summary>
+    private static bool EachStartsAWord(string[] queryWords, string[] nameWords)
+    {
+        var used = new bool[nameWords.Length];
+        // Longest first, so a short word can't take the name word a longer one needs.
+        foreach (var qw in queryWords.OrderByDescending(w => w.Length))
+        {
+            var at = -1;
+            for (var i = 0; i < nameWords.Length && at < 0; i++)
+                if (!used[i] && nameWords[i].StartsWith(qw, StringComparison.Ordinal)) at = i;
+            if (at < 0) return false;
+            used[at] = true;
+        }
+        return true;
     }
 
     /// <summary>
