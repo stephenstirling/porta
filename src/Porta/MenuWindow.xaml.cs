@@ -188,7 +188,7 @@ public sealed partial class MenuWindow : Window
         try { _shadow.Show(_hwnd, _shape, _scale, Root.ActualTheme == ElementTheme.Light); }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException or OutOfMemoryException)
         {
-            System.Diagnostics.Debug.WriteLine("Porta: couldn't draw the shadow: " + ex.Message); // the menu works without it
+            Log.Write("couldn't draw the shadow: " + ex.Message); // the menu works without it
         }
         SearchBox.Focus(FocusState.Programmatic);
         _isOpen = true;
@@ -220,7 +220,7 @@ public sealed partial class MenuWindow : Window
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine("Porta: couldn't watch clicks: " + ex.Message); // focus loss still closes it
+            Log.Write("couldn't watch clicks: " + ex.Message); // focus loss still closes it
         }
     }
 
@@ -712,7 +712,7 @@ public sealed partial class MenuWindow : Window
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            System.Diagnostics.Debug.WriteLine("Porta: couldn't open " + entry.FullPath + ": " + ex.Message);
+            Log.Write("couldn't open " + entry.FullPath + ": " + ex.Message);
         }
     }
 
@@ -731,7 +731,7 @@ public sealed partial class MenuWindow : Window
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            System.Diagnostics.Debug.WriteLine("Porta: couldn't show " + entry.FullPath + ": " + ex.Message);
+            Log.Write("couldn't show " + entry.FullPath + ": " + ex.Message);
         }
     }
 
@@ -996,7 +996,7 @@ public sealed partial class MenuWindow : Window
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
         {
-            System.Diagnostics.Debug.WriteLine("Porta: couldn't copy: " + ex.Message); // clipboard busy
+            Log.Write("couldn't copy: " + ex.Message); // clipboard busy
             return;
         }
         HideMenu();
@@ -1013,7 +1013,7 @@ public sealed partial class MenuWindow : Window
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            System.Diagnostics.Debug.WriteLine("Porta: couldn't open the browser: " + ex.Message);
+            Log.Write("couldn't open the browser: " + ex.Message);
         }
     }
 

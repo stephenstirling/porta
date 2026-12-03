@@ -102,7 +102,7 @@ public static class SystemCatalog
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException)
         {
-            System.Diagnostics.Debug.WriteLine("Porta: couldn't read settings-pages.json: " + ex.Message);
+            Log.Write("couldn't read settings-pages.json: " + ex.Message);
         }
         return pages;
     }

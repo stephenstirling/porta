@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Diagnostics;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
@@ -80,7 +79,7 @@ public static class WikiPictureCache
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or
                                    UnauthorizedAccessException or InvalidOperationException)
         {
-            Debug.WriteLine("Porta: no Wikipedia picture: " + ex.Message);
+            Log.Write("no Wikipedia picture: " + ex.Message);
             return null;
         }
     }
@@ -92,7 +91,7 @@ public static class WikiPictureCache
         try { if (Directory.Exists(Folder)) Directory.Delete(Folder, recursive: true); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Debug.WriteLine("Porta: couldn't clear Wikipedia pictures: " + ex.Message); // a picture in use; gone at the next clear
+            Log.Write("couldn't clear Wikipedia pictures: " + ex.Message); // a picture in use; gone at the next clear
         }
     }
 

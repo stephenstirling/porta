@@ -40,7 +40,7 @@ public sealed class GameLibrary
             catch (Exception ex)
             {
                 // One launcher's odd files must never break search.
-                Debug.WriteLine($"Porta: {launcher} scan failed: {ex.Message}");
+                Log.Write($"{launcher} scan failed: {ex.Message}");
             }
         }
 

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -63,8 +62,12 @@ public static class WikipediaSearch
 
         try
         {
-            var url = $"https://{lang}.wikipedia.org/w/rest.php/v1/search/title?q={Uri.EscapeDataString(query)}&limit=3";
-            var response = await Http.GetFromJsonAsync<SearchResponse>(url, ct).ConfigureAwait(false);
+            // Title search matches the start of article titles, so "wardogs" finds nothing for "War Dogs (2016 film)".
+            // When it comes back empty, Wikipedia's full-text search (spelling, spacing and word order forgiven) is asked.
+            var q = Uri.EscapeDataString(query);
+            var response = await Http.GetFromJsonAsync<SearchResponse>($"https://{lang}.wikipedia.org/w/rest.php/v1/search/title?q={q}&limit=3", ct).ConfigureAwait(false);
+            if (response?.Pages is not { Count: > 0 })
+                response = await Http.GetFromJsonAsync<SearchResponse>($"https://{lang}.wikipedia.org/w/rest.php/v1/search/page?q={q}&limit=3", ct).ConfigureAwait(false);
             var results = (response?.Pages ?? [])
                 .Where(p => !string.IsNullOrWhiteSpace(p.Title) && !string.IsNullOrWhiteSpace(p.Key))
                 .Select(p => new WikiResult(
@@ -99,7 +102,7 @@ public static class WikipediaSearch
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or NotSupportedException)
         {
             LastError = $"{lang}.wikipedia.org: {ex.GetType().Name}: {ex.Message}";
-            Debug.WriteLine("Porta: Wikipedia search failed: " + LastError);
+            Log.Write("Wikipedia search failed: " + LastError);
             return null;
         }
     }
@@ -200,7 +203,7 @@ public static class WikipediaSearch
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or UriFormatException)
         {
-            Debug.WriteLine("Porta: no fallback Wikipedia picture: " + ex.Message);
+            Log.Write("no fallback Wikipedia picture: " + ex.Message);
             return null; // not remembered, so a later search can try again
         }
     }
@@ -302,7 +305,7 @@ public static class WikipediaSearch
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException or NotSupportedException)
         {
             LastError = $"en.wikipedia.org: {ex.GetType().Name}: {ex.Message}";
-            Debug.WriteLine("Porta: Wikipedia pictures for Battle.net failed: " + LastError);
+            Log.Write("Wikipedia pictures for Battle.net failed: " + LastError);
             return null;
         }
     }
