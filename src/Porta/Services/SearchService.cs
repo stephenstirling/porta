@@ -51,18 +51,18 @@ public static class SearchService
     public static List<AppEntry> Rank(IEnumerable<AppEntry> apps, string query, int max = 8, Func<string, int>? usageBoost = null)
     {
         query = query.Trim();
-        if (query.Length == 0) return [];
         Synonyms.TryGetValue(query, out var synonymTargets);
 
-        return apps
-            .Select(a => (App: a, Score: Math.Max(Score(a.Name, query), SynonymScore(a.Name, synonymTargets))))
-            .Select(x => (x.App, Score: x.Score >= StrongMatch && usageBoost is not null ? x.Score + usageBoost(x.App.Id) : x.Score))
-            .Where(x => x.Score > 0)
-            .OrderByDescending(x => x.Score)
-            .ThenBy(x => x.App.Name.Length)
-            .Take(max)
-            .Select(x => x.App)
-            .ToList();
+        return SearchCoordinator.Rank(
+            apps,
+            query,
+            app => app.Name,
+            max,
+            aliases: app => synonymTargets is not null && synonymTargets.Contains(app.Name, StringComparer.OrdinalIgnoreCase)
+                ? synonymTargets
+                : [],
+            identity: app => app.Id,
+            usageBoost: usageBoost is null ? null : app => usageBoost(app.Id));
     }
 
     /// <summary>The weakest score that is a real match: a part of the name, not letters picked out or a typo.</summary>
