@@ -138,7 +138,7 @@ public static class MediaSearch
 
     private static string? ExtractPrice(string value)
     {
-        var match = Regex.Match(value, @"(?:USD\\s*)?\\$\\s?([0-9,]+(?:\\.[0-9]{2})?)", RegexOptions.IgnoreCase);
+        var match = Regex.Match(value, @"(?:USD\s*)?\$\s?([0-9,]+(?:\.[0-9]{2})?)", RegexOptions.IgnoreCase);
         return match.Success ? "$" + match.Groups[1].Value : null;
     }
 
