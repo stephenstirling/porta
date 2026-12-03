@@ -538,6 +538,28 @@
                                           ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                             </StackPanel>
 
+                            <StackPanel x:Name="EbaySection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="Products · eBay" FontSize="12" FontWeight="SemiBold" Margin="4,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="EbayList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Media_ItemClick"
+                                          ItemTemplate="{StaticResource MediaRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+                            <StackPanel x:Name="YouTubeSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="Videos · YouTube" FontSize="12" FontWeight="SemiBold" Margin="4,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="YouTubeList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Media_ItemClick"
+                                          ItemTemplate="{StaticResource MediaRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+                            <StackPanel x:Name="DiscordSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="Discord · Installed app" FontSize="12" FontWeight="SemiBold" Margin="4,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="DiscordList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Media_ItemClick"
+                                          ItemTemplate="{StaticResource MediaRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+
                             <!-- Always the last row: opens the browser on your search engine. Nothing is sent until it is used. -->
                             <ListView x:Name="WebList" Visibility="Collapsed" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Web_ItemClick"
                                       ItemTemplate="{StaticResource QuickRowTemplate}"
@@ -669,6 +691,12 @@
                                               Toggled="WikipediaToggle_Toggled" />
                                 <ToggleSwitch x:Name="IMDbToggle" Header="Search IMDb movies and TV" Toggled="IMDbToggle_Toggled" />
                                 <ToggleSwitch x:Name="AmazonToggle" Header="Search Amazon products" Toggled="AmazonToggle_Toggled" />
+                                <ToggleSwitch x:Name="EbayToggle" Header="Search eBay products" Toggled="EbayToggle_Toggled" />
+                                <ToggleSwitch x:Name="YouTubeToggle" Header="Search YouTube videos" Toggled="YouTubeToggle_Toggled" />
+                                <ToggleSwitch x:Name="DiscordToggle" Header="Search Discord when installed" Toggled="DiscordToggle_Toggled" />
+                                <TextBlock Text="Web providers send your query to web search. Discord opens its installed desktop app with the query; message results remain subject to Discord's current server or DM search scope."
+                                           FontSize="12" TextWrapping="Wrap" Margin="0,-2,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <TextBlock Text="When enabled, search words are sent to web search to find IMDb titles and Amazon product previews. Selecting a result opens its website."
                                            FontSize="12" TextWrapping="Wrap" Margin="0,-2,0,4"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

@@ -1,9 +1,12 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace Porta.Services;
+
+public enum MediaSearchProvider { Imdb, Amazon, Ebay, YouTube }
 
 public sealed record MediaSearchResult(
     string Title,
@@ -13,9 +16,8 @@ public sealed record MediaSearchResult(
     string? Detail);
 
 /// <summary>
-/// Lightweight IMDb and Amazon previews from public web search results. Search is performed through
-/// Bing's RSS endpoint; result-page metadata is optional enrichment, never required for a result.
-/// No account, API key, browser automation, or page scraping is required for the search itself.
+/// Public web-search previews for IMDb, Amazon, eBay and YouTube. Search uses Bing's RSS endpoint;
+/// result-page Open Graph metadata is optional enrichment. No provider API keys are required.
 /// </summary>
 public static class MediaSearch
 {
@@ -30,17 +32,25 @@ public static class MediaSearch
         return client;
     }
 
-    public static Task<List<MediaSearchResult>> SearchMoviesAsync(string query, CancellationToken ct) =>
-        SearchAsync(query, "site:imdb.com/title", "imdb.com", ct);
+    public static Task<List<MediaSearchResult>> SearchAsync(string query, MediaSearchProvider provider, CancellationToken ct)
+    {
+        var (qualifier, host) = provider switch
+        {
+            MediaSearchProvider.Imdb => ("site:imdb.com/title", "imdb.com"),
+            MediaSearchProvider.Amazon => ("site:amazon.com", "amazon.com"),
+            MediaSearchProvider.Ebay => ("site:ebay.com/itm", "ebay.com"),
+            MediaSearchProvider.YouTube => ("site:youtube.com/watch", "youtube.com"),
+            _ => throw new ArgumentOutOfRangeException(nameof(provider))
+        };
+        return SearchAsync(query, qualifier, host, provider, ct);
+    }
 
-    public static Task<List<MediaSearchResult>> SearchProductsAsync(string query, CancellationToken ct) =>
-        SearchAsync(query, "site:amazon.com", "amazon.com", ct);
-
-    private static async Task<List<MediaSearchResult>> SearchAsync(string query, string qualifier, string allowedHost, CancellationToken ct)
+    private static async Task<List<MediaSearchResult>> SearchAsync(
+        string query, string qualifier, string allowedHost, MediaSearchProvider provider, CancellationToken ct)
     {
         query = query.Trim();
         if (query.Length < 3) return [];
-        var cacheKey = allowedHost + "|" + query.ToLowerInvariant();
+        var cacheKey = provider + "|" + query.ToLowerInvariant();
         if (Cache.TryGetValue(cacheKey, out var cached) && DateTime.UtcNow - cached.At < CacheDuration)
             return cached.Results;
 
@@ -49,14 +59,14 @@ public static class MediaSearch
         response.EnsureSuccessStatusCode();
         var xml = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         var feed = XDocument.Parse(xml);
-        var items = feed.Descendants("item").Take(8).Select(item =>
+        var items = feed.Descendants("item").Take(12).Select(item =>
         {
             var title = WebUtility.HtmlDecode((string?)item.Element("title") ?? "").Trim();
             var description = WebUtility.HtmlDecode(StripTags((string?)item.Element("description") ?? "")).Trim();
             var link = ((string?)item.Element("link") ?? "").Trim();
             return (title, description, link);
         })
-        .Where(x => !string.IsNullOrWhiteSpace(x.title) && IsAllowedResultUrl(x.link, allowedHost))
+        .Where(x => !string.IsNullOrWhiteSpace(x.title) && IsAllowedResultUrl(x.link, allowedHost, provider))
         .DistinctBy(x => x.link, StringComparer.OrdinalIgnoreCase)
         .Take(4)
         .ToList();
@@ -66,31 +76,46 @@ public static class MediaSearch
             var metadata = await ReadMetadataAsync(item.link, ct).ConfigureAwait(false);
             var title = string.IsNullOrWhiteSpace(metadata.Title) ? item.title : metadata.Title!;
             var description = string.IsNullOrWhiteSpace(metadata.Description) ? item.description : metadata.Description!;
-            var detail = allowedHost == "imdb.com"
-                ? ExtractMovieDetail(item.title + " " + item.description + " " + description)
-                : metadata.Price ?? ExtractPrice(item.title + " " + item.description + " " + description);
+            var detail = provider switch
+            {
+                MediaSearchProvider.Imdb => ExtractMovieDetail(item.title + " " + item.description + " " + description),
+                MediaSearchProvider.Amazon or MediaSearchProvider.Ebay =>
+                    metadata.Price ?? ExtractPrice(item.title + " " + item.description + " " + description),
+                MediaSearchProvider.YouTube => ExtractVideoDetail(metadata.Author, metadata.Duration),
+                _ => null
+            };
             return new MediaSearchResult(title, Limit(description, 180), item.link, metadata.Image, detail);
         })).ConfigureAwait(false);
 
         var final = results.ToList();
         Cache[cacheKey] = (DateTime.UtcNow, final);
-        if (Cache.Count > 150)
-            foreach (var key in Cache.Keys.Take(30)) Cache.TryRemove(key, out _);
+        if (Cache.Count > 200)
+            foreach (var key in Cache.Keys.Take(40)) Cache.TryRemove(key, out _);
         return final;
     }
 
-    private static bool IsAllowedResultUrl(string value, string allowedHost) =>
-        Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
-        uri.Scheme == Uri.UriSchemeHttps &&
-        (uri.Host.Equals(allowedHost, StringComparison.OrdinalIgnoreCase) ||
-         uri.Host.EndsWith("." + allowedHost, StringComparison.OrdinalIgnoreCase)) &&
-        (allowedHost == "imdb.com"
-            ? uri.AbsolutePath.StartsWith("/title/", StringComparison.OrdinalIgnoreCase)
-            : uri.AbsolutePath.Contains("/dp/", StringComparison.OrdinalIgnoreCase) ||
-              uri.AbsolutePath.Contains("/gp/product/", StringComparison.OrdinalIgnoreCase) ||
-              uri.AbsolutePath.Contains("/gp/aw/d/", StringComparison.OrdinalIgnoreCase));
+    private static bool IsAllowedResultUrl(string value, string allowedHost, MediaSearchProvider provider)
+    {
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
+            !(uri.Host.Equals(allowedHost, StringComparison.OrdinalIgnoreCase) ||
+              uri.Host.EndsWith("." + allowedHost, StringComparison.OrdinalIgnoreCase)))
+            return false;
 
-    private static async Task<(string? Title, string? Description, string? Image, string? Price)> ReadMetadataAsync(string url, CancellationToken ct)
+        return provider switch
+        {
+            MediaSearchProvider.Imdb => uri.AbsolutePath.StartsWith("/title/", StringComparison.OrdinalIgnoreCase),
+            MediaSearchProvider.Amazon => uri.AbsolutePath.Contains("/dp/", StringComparison.OrdinalIgnoreCase) ||
+                                          uri.AbsolutePath.Contains("/gp/product/", StringComparison.OrdinalIgnoreCase) ||
+                                          uri.AbsolutePath.Contains("/gp/aw/d/", StringComparison.OrdinalIgnoreCase),
+            MediaSearchProvider.Ebay => uri.AbsolutePath.Contains("/itm/", StringComparison.OrdinalIgnoreCase),
+            MediaSearchProvider.YouTube => uri.AbsolutePath.Equals("/watch", StringComparison.OrdinalIgnoreCase) ||
+                                           uri.AbsolutePath.StartsWith("/shorts/", StringComparison.OrdinalIgnoreCase),
+            _ => false
+        };
+    }
+
+    private static async Task<(string? Title, string? Description, string? Image, string? Price, string? Author, string? Duration)>
+        ReadMetadataAsync(string url, CancellationToken ct)
     {
         try
         {
@@ -115,10 +140,13 @@ public static class MediaSearch
             if (!Uri.TryCreate(image, UriKind.Absolute, out var imageUri) || imageUri.Scheme != Uri.UriSchemeHttps) image = null;
             var price = Find("product:price:amount", "og:price:amount", "price");
             var currency = Find("product:price:currency", "og:price:currency");
-            if (decimal.TryParse(price, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var amount))
-                price = (currency is null ? "" : currency + " ") + amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            if (decimal.TryParse(price, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount))
+                price = (currency is null ? "" : currency + " ") + amount.ToString("0.00", CultureInfo.InvariantCulture);
             else price = null;
-            return (Find("og:title", "twitter:title"), Find("og:description", "description", "twitter:description"), image, price);
+            return (Find("og:title", "twitter:title"),
+                Find("og:description", "description", "twitter:description"),
+                image, price, Find("author", "og:video:author"),
+                Find("og:video:duration", "video:duration", "duration"));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or RegexMatchTimeoutException or UriFormatException)
@@ -129,7 +157,8 @@ public static class MediaSearch
 
     private static string? Attribute(string tag, string name)
     {
-        var match = Regex.Match(tag, @"\b" + Regex.Escape(name) + @"\s*=\s*(['""])(.*?)\1", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        var match = Regex.Match(tag, @"\b" + Regex.Escape(name) + @"\s*=\s*(['""])(.*?)\1",
+            RegexOptions.IgnoreCase | RegexOptions.Singleline);
         return match.Success ? match.Groups[2].Value : null;
     }
 
@@ -149,5 +178,14 @@ public static class MediaSearch
         if (year.Success && rating.Success) return year.Value + " · IMDb " + rating.Groups[1].Value + "/10";
         if (year.Success) return year.Value;
         return rating.Success ? "IMDb " + rating.Groups[1].Value + "/10" : "IMDb title";
+    }
+
+    private static string? ExtractVideoDetail(string? author, string? duration)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(author)) parts.Add(author.Trim());
+        if (int.TryParse(duration, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds) && seconds > 0)
+            parts.Add(TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss", CultureInfo.InvariantCulture));
+        return parts.Count == 0 ? "YouTube video" : string.Join(" · ", parts);
     }
 }
