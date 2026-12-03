@@ -39,6 +39,10 @@ public sealed partial class MenuWindow : Window
     private readonly ObservableCollection<GameEntry> _battleNet = []; // Battle.net games from Porta's list, between the Steam store rows and Wikipedia
     private readonly ObservableCollection<WikiEntry> _wiki = []; // Wikipedia articles, below the store results
     private CancellationTokenSource? _wikiSearch;
+    private readonly ObservableCollection<MediaEntry> _movies = [];
+    private readonly ObservableCollection<MediaEntry> _products = [];
+    private CancellationTokenSource? _movieSearch;
+    private CancellationTokenSource? _productSearch;
     private readonly ObservableCollection<QuickRow> _quick = []; // the calculation/conversion answer, on top
     private readonly ObservableCollection<QuickRow> _web = []; // "Search the web", at the bottom
     private CancellationTokenSource? _currencySearch;
@@ -107,6 +111,8 @@ public sealed partial class MenuWindow : Window
         StoreList.ItemsSource = _store;
         SystemList.ItemsSource = _system;
         WikiList.ItemsSource = _wiki;
+        MoviesList.ItemsSource = _movies;
+        ProductsList.ItemsSource = _products;
         BattleNetList.ItemsSource = _battleNet;
         CloseElsewhereToggle.IsOn = App.Settings.Current.CloseWhenClickedElsewhere;
         StartButtonToggle.IsOn = App.Settings.Current.OpenFromStartButton;
@@ -123,6 +129,8 @@ public sealed partial class MenuWindow : Window
         WebList.ItemsSource = _web;
         LoadQuickSettings();
         WikipediaToggle.IsOn = App.Settings.Current.SearchWikipedia;
+        IMDbToggle.IsOn = App.Settings.Current.SearchIMDb;
+        AmazonToggle.IsOn = App.Settings.Current.SearchAmazon;
         EpicLibraryToggle.IsOn = App.Settings.Current.SearchEpicLibrary;
         EpicCoversToggle.IsOn = App.Settings.Current.EpicCoverImages;
         WikipediaPicturesToggle.IsOn = App.Settings.Current.WikipediaPictures;
@@ -143,6 +151,8 @@ public sealed partial class MenuWindow : Window
             StartButtonToggle.IsOn = App.Settings.Current.OpenFromStartButton;
         SyncLayoutSwitches();
             WikipediaToggle.IsOn = App.Settings.Current.SearchWikipedia;
+            IMDbToggle.IsOn = App.Settings.Current.SearchIMDb;
+            AmazonToggle.IsOn = App.Settings.Current.SearchAmazon;
             EpicLibraryToggle.IsOn = App.Settings.Current.SearchEpicLibrary;
             EpicCoversToggle.IsOn = App.Settings.Current.EpicCoverImages;
             RecentFilesToggle.IsOn = App.Settings.Current.SearchRecentFiles;
@@ -421,6 +431,12 @@ public sealed partial class MenuWindow : Window
         _wikiSearch?.Cancel();
         _wiki.Clear();
         WikiSection.Visibility = Visibility.Collapsed;
+        _movieSearch?.Cancel();
+        _productSearch?.Cancel();
+        _movies.Clear();
+        _products.Clear();
+        MoviesSection.Visibility = Visibility.Collapsed;
+        ProductsSection.Visibility = Visibility.Collapsed;
         _currencySearch?.Cancel();
         _battleNetPictures?.Cancel();
         _quick.Clear();
@@ -511,6 +527,10 @@ public sealed partial class MenuWindow : Window
             _ = AddSteamStoreResultsAsync(query);
         if (query.Length >= 3 && App.Settings.Current.SearchWikipedia)
             _ = AddWikipediaResultsAsync(query);
+        if (query.Length >= 3 && App.Settings.Current.SearchIMDb)
+            _ = AddMediaResultsAsync(query, movies: true);
+        if (query.Length >= 3 && App.Settings.Current.SearchAmazon)
+            _ = AddMediaResultsAsync(query, movies: false);
     }
 
     private void UpdateSearchSections(string query)
@@ -526,9 +546,11 @@ public sealed partial class MenuWindow : Window
         BattleNetSection.Visibility = _battleNet.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         WikiSection.Visibility = _wiki.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        MoviesSection.Visibility = _movies.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ProductsSection.Visibility = _products.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // "Nothing matches" only when every section is empty.
-        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0 && _archives.Count == 0;
+        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _movies.Count == 0 && _products.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0 && _archives.Count == 0;
         NoResultsText.Text = $"Nothing matches “{query}”";
         // The quick answer and web rows sit at the top when nothing else matched; keep the message below them.
         NoResultsText.Margin = new Thickness(0, 40 + 56 * (_quick.Count + _web.Count), 0, 0);
@@ -575,6 +597,56 @@ public sealed partial class MenuWindow : Window
         catch (Exception)
         {
             // Offline or Steam is slow: installed results are already showing, so stay quiet.
+        }
+    }
+
+    /// <summary>IMDb titles and Amazon product previews, searched independently so neither delays local results or the other provider.</summary>
+    private async Task AddMediaResultsAsync(string query, bool movies)
+    {
+        var cts = new CancellationTokenSource();
+        if (movies) _movieSearch = cts; else _productSearch = cts;
+        try
+        {
+            await Task.Delay(350, cts.Token);
+            var results = movies
+                ? await MediaSearch.SearchMoviesAsync(query, cts.Token)
+                : await MediaSearch.SearchProductsAsync(query, cts.Token);
+            if (cts.IsCancellationRequested || SearchBox.Text.Trim() != query ||
+                (movies ? !App.Settings.Current.SearchIMDb : !App.Settings.Current.SearchAmazon)) return;
+
+            var target = movies ? _movies : _products;
+            target.Clear();
+            foreach (var result in results)
+            {
+                var entry = new MediaEntry { Title = result.Title, Description = result.Description, Url = result.Url, ImageUrl = result.ImageUrl, Detail = result.Detail };
+                target.Add(entry);
+                if (entry.ImageUrl is not null)
+                {
+                    try
+                    {
+                        var bitmap = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage { DecodePixelWidth = 80 };
+                        bitmap.ImageFailed += (_, _) => entry.Icon = null;
+                        bitmap.UriSource = new Uri(entry.ImageUrl);
+                        entry.Icon = bitmap;
+                    }
+                    catch (Exception ex) when (ex is UriFormatException or ArgumentException) { }
+                }
+            }
+            UpdateSearchSections(query);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is HttpRequestException or System.Xml.XmlException or InvalidOperationException)
+        {
+            Log.Write((movies ? "IMDb" : "Amazon") + " search failed: " + ex.Message);
+        }
+    }
+
+    private void Media_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is MediaEntry entry)
+        {
+            HideMenu();
+            Launcher.Open(entry.Url);
         }
     }
 
@@ -1383,6 +1455,24 @@ public sealed partial class MenuWindow : Window
             BattleNetCatalog.ForgetPictures();
         }
         else _ = LoadBattleNetPicturesAsync();
+    }
+
+    private void IMDbToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.SearchIMDb == IMDbToggle.IsOn) return;
+        App.Settings.Current.SearchIMDb = IMDbToggle.IsOn;
+        App.Settings.Save();
+        if (!IMDbToggle.IsOn) { _movieSearch?.Cancel(); _movies.Clear(); MoviesSection.Visibility = Visibility.Collapsed; }
+        else if (SearchBox.Text.Trim().Length >= 3) _ = AddMediaResultsAsync(SearchBox.Text.Trim(), movies: true);
+    }
+
+    private void AmazonToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.SearchAmazon == AmazonToggle.IsOn) return;
+        App.Settings.Current.SearchAmazon = AmazonToggle.IsOn;
+        App.Settings.Save();
+        if (!AmazonToggle.IsOn) { _productSearch?.Cancel(); _products.Clear(); ProductsSection.Visibility = Visibility.Collapsed; }
+        else if (SearchBox.Text.Trim().Length >= 3) _ = AddMediaResultsAsync(SearchBox.Text.Trim(), movies: false);
     }
 
     private void System_ItemClick(object sender, ItemClickEventArgs e)

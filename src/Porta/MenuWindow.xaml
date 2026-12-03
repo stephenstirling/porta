@@ -91,6 +91,30 @@
                 </Grid>
             </DataTemplate>
 
+            <!-- A movie or product preview from web search -->
+            <DataTemplate x:Key="MediaRowTemplate" x:DataType="m:MediaEntry">
+                <Grid ColumnSpacing="12" Height="58">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="48" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="44" Height="52">
+                        <Border CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
+                            <TextBlock Text="{x:Bind Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Image Source="{x:Bind Icon, Mode=OneWay}" Stretch="UniformToFill" />
+                    </Grid>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis" MaxLines="2"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="Open" VerticalAlignment="Center" FontWeight="SemiBold"
+                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                </Grid>
+            </DataTemplate>
+
             <!-- The quick answer (top of search) and the "Search the web" row (bottom) -->
             <DataTemplate x:Key="QuickRowTemplate" x:DataType="m:QuickRow">
                 <Grid ColumnSpacing="12" Height="52">
@@ -499,6 +523,21 @@
                                           ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                             </StackPanel>
 
+                            <StackPanel x:Name="MoviesSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="Movies and TV · IMDb" FontSize="12" FontWeight="SemiBold" Margin="4,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="MoviesList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Media_ItemClick"
+                                          ItemTemplate="{StaticResource MediaRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+                            <StackPanel x:Name="ProductsSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="Products · Amazon" FontSize="12" FontWeight="SemiBold" Margin="4,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="ProductsList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Media_ItemClick"
+                                          ItemTemplate="{StaticResource MediaRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+
                             <!-- Always the last row: opens the browser on your search engine. Nothing is sent until it is used. -->
                             <ListView x:Name="WebList" Visibility="Collapsed" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Web_ItemClick"
                                       ItemTemplate="{StaticResource QuickRowTemplate}"
@@ -628,6 +667,11 @@
                                               Toggled="ShowUpdateOptionsToggle_Toggled" />
                                 <ToggleSwitch x:Name="WikipediaToggle" Header="Search Wikipedia"
                                               Toggled="WikipediaToggle_Toggled" />
+                                <ToggleSwitch x:Name="IMDbToggle" Header="Search IMDb movies and TV" Toggled="IMDbToggle_Toggled" />
+                                <ToggleSwitch x:Name="AmazonToggle" Header="Search Amazon products" Toggled="AmazonToggle_Toggled" />
+                                <TextBlock Text="When enabled, search words are sent to web search to find IMDb titles and Amazon product previews. Selecting a result opens its website."
+                                           FontSize="12" TextWrapping="Wrap" Margin="0,-2,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ToggleSwitch x:Name="WikipediaPicturesToggle" Header="Wikipedia pictures"
                                               Toggled="WikipediaPicturesToggle_Toggled" />
                                 <ToggleSwitch x:Name="EpicLibraryToggle" Header="Epic library"
