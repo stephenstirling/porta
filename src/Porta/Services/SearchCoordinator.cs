@@ -16,6 +16,7 @@ public static class SearchCoordinator
         Func<T, string> name,
         int max = 8,
         Func<T, IEnumerable<string>>? aliases = null,
+        Func<T, int>? additionalScore = null,
         Func<T, string?>? identity = null,
         Func<T, int>? usageBoost = null)
     {
@@ -30,7 +31,7 @@ public static class SearchCoordinator
                     ? 0
                     : aliases(item).Where(a => !string.IsNullOrWhiteSpace(a))
                         .Select(a => SearchService.Score(a, query)).DefaultIfEmpty().Max();
-                var score = Math.Max(labelScore, aliasScore);
+                var score = Math.Max(Math.Max(labelScore, aliasScore), additionalScore?.Invoke(item) ?? 0);
                 if (score >= SearchService.StrongMatch && usageBoost is not null)
                     score += usageBoost(item);
                 return (Item: item, Name: name(item), Score: score, Index: index, Identity: identity?.Invoke(item));
