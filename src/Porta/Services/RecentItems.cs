@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Porta.Models;
 
@@ -60,7 +59,7 @@ public static class RecentItems
         }
         catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException)
         {
-            Debug.WriteLine("Porta: can't watch the Recent folder: " + ex.Message); // still works, refreshed on each switch-on
+            Log.Write("can't watch the Recent folder: " + ex.Message); // still works, refreshed on each switch-on
         }
         _timer = new Timer(_ => StartLoad(), null, Timeout.Infinite, Timeout.Infinite);
         StartLoad();
@@ -108,7 +107,7 @@ public static class RecentItems
                 _loadAgain = false;
                 if (_enabled && t.IsCompletedSuccessfully) _entries = t.Result;
             }
-            if (t.IsFaulted) Debug.WriteLine("Porta: couldn't read recent files: " + t.Exception?.GetBaseException().Message);
+            if (t.IsFaulted) Log.Write("couldn't read recent files: " + t.Exception?.GetBaseException().Message);
             else if (_enabled) Loaded?.Invoke();
             if (again) StartLoad();
         });
@@ -361,7 +360,7 @@ public static class RecentItems
         }
         catch (Exception ex) when (ex is COMException or InvalidOperationException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException or UnauthorizedAccessException)
         {
-            Debug.WriteLine("Porta: couldn't read Quick access: " + ex.Message);
+            Log.Write("couldn't read Quick access: " + ex.Message);
         }
         return pinned;
     }

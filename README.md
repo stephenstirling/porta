@@ -105,7 +105,7 @@ which Windows may handle before Porta sees them.
 
 Porta registers the per-user `stirling-porta://search?q=...` URI when it starts. Other Stirling apps can open this
 URI to bring up Porta with a pre-filled query. Porta routes that query through its regular search pipeline, preserving
-the user's existing settings for app, game, Windows tool, recent-file, Ocula people, Wikipedia and web results.
+the user's existing settings for app, game, Windows tool, recent-file, Wikipedia and web results.
 
 ## Build and run from source
 
@@ -252,17 +252,6 @@ or DuckDuckGo or Bing, chosen in the same pop-up; a saved choice is always kept)
 open) does your default browser open the search page of the engine, and **that engine (Google unless you picked
 another) then receives the words you typed**, under that company's own privacy policy. Until you click, nothing is sent.
 
-**People in Ocula** (`SearchOculaPeople`, **on** by default, "Search people in Ocula" switch in the glass-strength
-pop-up, saved and included in settings backups; a choice already saved is kept): while switched on, Porta reads the names Ocula keeps in
-`%LocalAppData%\Stirling\Ocula\people-index.json` (format version 1) so you can find a person from search. A packaged
-Ocula (Store or sideloaded) has its writes there redirected by Windows into its own package folder, so Porta also looks in
-`%LocalAppData%\Packages\StephenStirling.Ocula_*\LocalCache\Local\Stirling\Ocula\` and reads whichever of the places has
-the most recently written file. Only the fields `id`, `name`, `aliases`, `description`, `photoCount` and `thumbnail` are read. The file is only read, never
-written, and is read again only when its timestamp changes. Face thumbnails are loaded from the local picture
-files the index points to (network paths are ignored). Nothing about people is ever sent online. "Open" starts
-Ocula with an `ocula:person?id=...` link; if Ocula isn't installed the row shows without it. Turning the switch
-off forgets the list and the file isn't read again.
-
 ## Roadmap
 
 | Milestone | Contents |
@@ -271,7 +260,7 @@ off forgets the list and the file isn't read again.
 | 2 | Start button replacement (overlay), Porta Settings window, accent colour, start with Windows |
 | 3 | Folders in Pinned, Profiles |
 | 4 | Smart search: maths, unit conversion, Everything file search, Windows settings pages |
-| 5 | Ocula photo strip, open animation, compact mode, MSIX packaging for the Store |
+| 5 | Open animation, compact mode, MSIX packaging for the Store |
 | 1.1 | Pinned tabs (your profiles as tabs, switching by time of day) and a classic single-column style; designs on the canvas |
 
 ## Code map
@@ -294,6 +283,10 @@ off forgets the list and the file isn't read again.
 
 ## Things to check on a real PC
 
+- **When something online doesn't show** (Epic covers, Wikipedia rows, Steam store results) or a click on the Start
+  button doesn't open Porta, look in `%LocalAppData%\Porta\porta.log`. It says which Porta version started and from
+  where, whether the Start button was found on each taskbar, and why a lookup or a picture failed. It stays on this PC,
+  never holds what you typed, and is capped at 1 MB.
 - **Battle.net:** games are found from their uninstall entries and launched with
   `Battle.net.exe --exec="launch <product code>"`. Product codes differ per game; if one doesn't start, note the
   code shown in the uninstall entry and adjust `BattleNetLibrary`.

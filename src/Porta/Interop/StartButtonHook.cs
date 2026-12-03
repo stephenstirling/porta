@@ -67,6 +67,7 @@ internal sealed class StartButtonHook : IDisposable
     {
         if (IsRunning) return;
         _stopFinder.Reset();
+        _loggedCount = -1;
         var ready = new ManualResetEventSlim();
         _hookThread = new Thread(() => HookLoop(ready)) { IsBackground = true, Name = "Porta Start button hook" };
         _hookThread.Start();
@@ -97,7 +98,11 @@ internal sealed class StartButtonHook : IDisposable
         _hookThreadId = GetCurrentThreadId();
         _hook = SetWindowsHookEx(WH_MOUSE_LL, _callback, Native.GetModuleHandle(null), 0);
         ready.Set();
-        if (_hook == IntPtr.Zero) return;
+        if (_hook == IntPtr.Zero)
+        {
+            Porta.Services.Log.Write($"Start button hook: Windows refused the mouse hook (error {Marshal.GetLastWin32Error()})");
+            return;
+        }
         while (GetMessage(out _, IntPtr.Zero, 0, 0) > 0) { } // the hook is called from inside this wait
         UnhookWindowsHookEx(_hook);
         _hook = IntPtr.Zero;
@@ -179,6 +184,7 @@ internal sealed class StartButtonHook : IDisposable
                 try { Refresh(automation, found); }
                 catch (Exception ex) when (ex is COMException or InvalidOperationException)
                 {
+                    if (_buttons.Length > 0) Porta.Services.Log.Write("Start button hook: lost the taskbar (" + ex.Message + "), looking again");
                     // Explorer is busy or restarting: know nothing for now, so clicks go through, and look again.
                     found.Clear();
                     _buttons = [];
@@ -188,7 +194,7 @@ internal sealed class StartButtonHook : IDisposable
         }
         catch (Exception ex) when (ex is COMException or InvalidCastException)
         {
-            System.Diagnostics.Debug.WriteLine("Porta: UI Automation isn't available: " + ex.Message);
+            Porta.Services.Log.Write("UI Automation isn't available: " + ex.Message);
         }
         finally
         {
@@ -213,7 +219,15 @@ internal sealed class StartButtonHook : IDisposable
             if (TryReadRect(f)) found.Add(f);
         }
         _buttons = found.Select(f => f.Rect).ToArray();
+        if (found.Count != _loggedCount)
+        {
+            _loggedCount = found.Count;
+            Porta.Services.Log.Write($"Start button hook: {found.Count} of {taskbars.Count} taskbar Start buttons found" +
+                string.Concat(found.Select(f => $" [{f.Rect.Left},{f.Rect.Top} {f.Rect.Right - f.Rect.Left}x{f.Rect.Bottom - f.Rect.Top}]")));
+        }
     }
+
+    private int _loggedCount = -1; // the finder thread only
 
     private static List<IntPtr> FindTaskbars()
     {
