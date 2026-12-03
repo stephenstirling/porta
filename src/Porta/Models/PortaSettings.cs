@@ -58,6 +58,15 @@ public sealed class PortaSettings
     /// <summary>Show Amazon product previews from web search results.</summary>
     public bool SearchAmazon { get; set; } = true;
 
+    /// <summary>Show eBay product previews from web search results.</summary>
+    public bool SearchEbay { get; set; } = true;
+
+    /// <summary>Show YouTube video previews from web search results.</summary>
+    public bool SearchYouTube { get; set; } = true;
+
+    /// <summary>Offer native Discord search when the desktop app is installed.</summary>
+    public bool SearchDiscord { get; set; } = true;
+
     /// <summary>Show games from the Epic launcher's local catalog cache (read on this PC only, never online).</summary>
     public bool SearchEpicLibrary { get; set; } = true;
 
