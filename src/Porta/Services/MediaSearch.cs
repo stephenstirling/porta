@@ -16,9 +16,9 @@ public sealed record MediaSearchResult(
     string? Detail);
 
 /// <summary>
-Public web-search previews for IMDb, Amazon, eBay and YouTube. Search uses Bing's RSS endpoint;
+/// Public web-search previews for IMDb, Amazon, eBay and YouTube. Search uses Bing's RSS endpoint;
 /// result-page Open Graph metadata is optional enrichment. No provider API keys are required.
-</summary>
+/// </summary>
 public static class MediaSearch
 {
     private static readonly HttpClient Http = CreateClient();
