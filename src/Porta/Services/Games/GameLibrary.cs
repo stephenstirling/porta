@@ -66,13 +66,13 @@ public sealed class GameLibrary
 
     /// <summary>Best matches by name or initials ("rdr2"); also used for Epic's catalog cache.</summary>
     public static List<GameEntry> Rank(IEnumerable<GameEntry> games, string query, int max = 3) =>
-        games
-            .Select(g => (Game: g, Score: Math.Max(SearchService.Score(g.Name, query), SearchService.Score(Acronym(g.Name), query))))
-            .Where(x => x.Score > 0)
-            .OrderByDescending(x => x.Score)
-            .Take(max)
-            .Select(x => x.Game)
-            .ToList();
+        SearchCoordinator.Rank(
+            games,
+            query,
+            game => game.Name,
+            max,
+            aliases: game => [Acronym(game.Name)],
+            identity: game => $"{game.Launcher}:{game.Target}");
 
     /// <summary>"Red Dead Redemption 2" → "rdr2", so short names people actually type still match.</summary>
     internal static string Acronym(string name)
