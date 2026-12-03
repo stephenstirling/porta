@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Text.RegularExpressions;
-using System.Xml.Linq;
 
 namespace Porta.Services;
 
@@ -123,7 +122,7 @@ public static class MediaSearch
 
     private static string? Attribute(string tag, string name)
     {
-        var match = Regex.Match(tag, @"\\b" + Regex.Escape(name) + @"\\s*=\\s*(['""])(.*?)\\1", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        var match = Regex.Match(tag, @"\b" + Regex.Escape(name) + @"\s*=\\s*(['""])(.*?)\\1", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         return match.Success ? match.Groups[2].Value : null;
     }
 
@@ -132,8 +131,8 @@ public static class MediaSearch
 
     private static string? ExtractMovieDetail(string value)
     {
-        var year = Regex.Match(value, @"\\b(?:19|20)\\d{2}\\b");
-        var rating = Regex.Match(value, @"\\b([0-9]\\.[0-9])\\s*/\\s*10\\b");
+        var year = Regex.Match(value, @"\b(?:19|20)\\d{2}\\b");
+        var rating = Regex.Match(value, @"\b([0-9]\\.[0-9])\\s*/\\s*10\\b");
         if (year.Success && rating.Success) return year.Value + " · IMDb " + rating.Groups[1].Value + "/10";
         if (year.Success) return year.Value;
         return rating.Success ? "IMDb " + rating.Groups[1].Value + "/10" : "IMDb title";
