@@ -47,8 +47,9 @@ public sealed partial class MenuWindow : Window
     private List<GameEntry> _battleNetLoading = []; // rows showing the transparent "picture loading" placeholder
     private bool _loadingQuickSettings; // filling the pop-up from saved settings must not count as the user picking
     private readonly ObservableCollection<PathEntry> _paths = []; // recent files and folders, below apps, games and tools
+    private readonly ObservableCollection<ArchiveEntry> _archives = [];
+    private CancellationTokenSource? _archiveSearch;
     private ContentDialog? _excludeDialog;
-    private readonly ObservableCollection<PersonEntry> _people = []; // people from Ocula, below apps, games and tools
     private DateTime _pictureStamp;
     private bool _isOpen;
     private bool _dragging; // a pinned app is being dragged to a new place
@@ -112,8 +113,9 @@ public sealed partial class MenuWindow : Window
         StartButtonToggle.IsOn = App.Settings.Current.OpenFromStartButton;
         SyncLayoutSwitches();
         BattleNetGamesToggle.IsOn = App.Settings.Current.SearchBattleNetGames;
-        PeopleList.ItemsSource = _people;
         PathsList.ItemsSource = _paths;
+        ArchiveList.ItemsSource = _archives;
+        SearchArchivesToggle.IsOn = App.Settings.Current.SearchArchiveContents;
         RecentFilesToggle.IsOn = App.Settings.Current.SearchRecentFiles;
         ExcludeFoldersButton.IsEnabled = RecentFilesToggle.IsOn;
         if (App.Settings.Current.SearchRecentFiles) RecentItems.Enable();
@@ -126,7 +128,6 @@ public sealed partial class MenuWindow : Window
         EpicCoversToggle.IsOn = App.Settings.Current.EpicCoverImages;
         WikipediaPicturesToggle.IsOn = App.Settings.Current.WikipediaPictures;
         WikipediaPicturesToggle.IsEnabled = WikipediaToggle.IsOn; // pictures only matter while Wikipedia search is on
-        OculaPeopleToggle.IsOn = App.Settings.Current.SearchOculaPeople;
 
         var name = Native.GetDisplayName();
         SetUserName(name);
@@ -156,9 +157,8 @@ public sealed partial class MenuWindow : Window
             WikipediaPicturesToggle.IsEnabled = WikipediaToggle.IsOn;
             if (!App.Settings.Current.WikipediaPictures) DropWikiPictures();
             else if (!App.Settings.Current.SearchWikipedia) { _battleNetPictures?.Cancel(); BattleNetCatalog.ForgetPictures(); }
-            OculaPeopleToggle.IsOn = App.Settings.Current.SearchOculaPeople;
-            if (!OculaPeopleToggle.IsOn) ClearPeople();
             LoadQuickSettings();
+            RefreshArchiveRows();
         });
         GlassSlider.Value = App.Settings.Current.GlassStrength;
     }
@@ -175,9 +175,10 @@ public sealed partial class MenuWindow : Window
         else ShowMenu();
     }
 
-    public void ShowMenu()
+    public void ShowMenu(string? initialQuery = null)
     {
         ResetView();
+        if (!string.IsNullOrWhiteSpace(initialQuery)) SearchBox.Text = initialQuery.Trim();
         RefreshRecent();
         RefreshPictureIfChanged();
         if (App.Catalog.IsLoaded) App.Games.RefreshIfStale(App.Catalog.Apps);
@@ -194,7 +195,7 @@ public sealed partial class MenuWindow : Window
         try { _shadow.Show(_hwnd, _shape, _scale, Root.ActualTheme == ElementTheme.Light); }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException or OutOfMemoryException)
         {
-            System.Diagnostics.Debug.WriteLine("Porta: couldn't draw the shadow: " + ex.Message); // the menu works without it
+            Log.Write("couldn't draw the shadow: " + ex.Message); // the menu works without it
         }
         PlayOpenAnimation();
         SearchBox.Focus(FocusState.Programmatic);
@@ -245,7 +246,7 @@ public sealed partial class MenuWindow : Window
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine("Porta: couldn't watch clicks: " + ex.Message); // focus loss still closes it
+            Log.Write("couldn't watch clicks: " + ex.Message); // focus loss still closes it
         }
     }
 
@@ -428,6 +429,9 @@ public sealed partial class MenuWindow : Window
         _navigated = false; // typing starts the highlight over at the top row
         SetSelected(null, null);
         _storeSearch?.Cancel();
+        _archiveSearch?.Cancel();
+        _archives.Clear();
+        ArchiveSection.Visibility = Visibility.Collapsed;
         _store.Clear();
         StoreSection.Visibility = Visibility.Collapsed;
         _battleNet.Clear();
@@ -437,8 +441,6 @@ public sealed partial class MenuWindow : Window
         _wikiSearch?.Cancel();
         _wiki.Clear();
         WikiSection.Visibility = Visibility.Collapsed;
-        _people.Clear();
-        PeopleSection.Visibility = Visibility.Collapsed;
         _currencySearch?.Cancel();
         _battleNetPictures?.Cancel();
         _quick.Clear();
@@ -459,6 +461,8 @@ public sealed partial class MenuWindow : Window
             _games.Clear();
             _results.Clear();
             _system.Clear();
+            _archives.Clear();
+            ArchiveSection.Visibility = Visibility.Collapsed;
             SystemSection.Visibility = Visibility.Collapsed;
             var command = CommandRunner.CommandText(query);
             GamesSection.Visibility = Visibility.Collapsed;
@@ -496,7 +500,7 @@ public sealed partial class MenuWindow : Window
 
         // App results, minus the shortcuts for games already shown above.
         _results.Clear();
-        foreach (var app in SearchService.Rank(App.Catalog.Apps, query))
+        foreach (var app in SearchService.Rank(App.Catalog.Apps, query, usageBoost: AppUsage.Boost))
         {
             if (games.Any(g => g.Name.Equals(app.Name, StringComparison.OrdinalIgnoreCase) || g.Target == app.ShellPath)) continue;
             _results.Add(app);
@@ -516,22 +520,12 @@ public sealed partial class MenuWindow : Window
         if (query.Length >= 2 && App.Settings.Current.SearchBattleNetGames)
             foreach (var g in BattleNetCatalog.Search(query, App.Games.Games, _games)) _battleNet.Add(g);
 
-        // People named in Ocula: only when switched on; read from Ocula's own file on this PC, never online.
-        if (query.Length >= 2 && App.Settings.Current.SearchOculaPeople)
-        {
-            var oculaInstalled = OculaPeople.IsInstalled();
-            foreach (var person in OculaPeople.Search(query))
-            {
-                person.CanOpen = oculaInstalled;
-                if (person.Icon is null && person.ThumbnailPath is not null) LoadPersonPicture(person);
-                _people.Add(person);
-            }
-        }
-
         AddQuickAnswer(query);
         AddWebRow(query);
+        AddLinkedInRows(query);
 
         UpdateSearchSections(query); // also puts the highlight on the top row
+        _ = AddArchiveRowsAsync(query);
         _ = LoadBattleNetPicturesAsync(); // after the text is up
 
         if (query.Length >= 3 && App.Settings.Current.SearchSteamStore && App.Games.Launchers.Contains(GameLauncher.Steam))
@@ -547,15 +541,15 @@ public sealed partial class MenuWindow : Window
         GamesSection.Visibility = _games.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         SystemSection.Visibility = _system.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        PeopleSection.Visibility = _people.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         PathsSection.Visibility = _paths.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ArchiveSection.Visibility = _archives.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         StoreSection.Visibility = _store.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         BattleNetSection.Visibility = _battleNet.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         WikiSection.Visibility = _wiki.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // "Nothing matches" only when every section is empty.
-        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _people.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0;
+        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0 && _archives.Count == 0;
         NoResultsText.Text = $"Nothing matches “{query}”";
         // The quick answer and web rows sit at the top when nothing else matched; keep the message below them.
         NoResultsText.Margin = new Thickness(0, 40 + 56 * (_quick.Count + _web.Count), 0, 0);
@@ -721,6 +715,70 @@ public sealed partial class MenuWindow : Window
         if (!before.SequenceEqual(_paths.Select(p => p.FullPath))) UpdateSearchSections(query);
     }
 
+    private async Task AddArchiveRowsAsync(string query)
+    {
+        if (query.Length < 2 || !App.Settings.Current.SearchArchiveContents) return;
+        var cancellation = new CancellationTokenSource();
+        _archiveSearch = cancellation;
+        try
+        {
+            await Task.Delay(140, cancellation.Token);
+            var matches = await ArchiveCatalogSearch.SearchAsync(
+                ArchiveCatalogSearch.DefaultCatalogPath, query, cancellation.Token);
+            if (cancellation.IsCancellationRequested || SearchBox.Text.Trim() != query ||
+                !App.Settings.Current.SearchArchiveContents) return;
+
+            _archives.Clear();
+            foreach (var match in matches) _archives.Add(match);
+            UpdateSearchSections(query);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            Log.Write("couldn't search Arca's archive catalog: " + ex.Message);
+        }
+        finally
+        {
+            if (ReferenceEquals(_archiveSearch, cancellation)) _archiveSearch = null;
+            cancellation.Dispose();
+        }
+    }
+
+    private void SearchArchivesToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.SearchArchiveContents == SearchArchivesToggle.IsOn) return;
+        App.Settings.Current.SearchArchiveContents = SearchArchivesToggle.IsOn;
+        App.Settings.Save();
+        RefreshArchiveRows();
+    }
+
+    private void RefreshArchiveRows()
+    {
+        _archiveSearch?.Cancel();
+        _archives.Clear();
+        var query = SearchBox.Text.Trim();
+        if (SearchPanel.Visibility == Visibility.Visible && query.Length >= 2 &&
+            App.Settings.Current.SearchArchiveContents)
+            _ = AddArchiveRowsAsync(query);
+        else if (SearchPanel.Visibility == Visibility.Visible)
+            UpdateSearchSections(query);
+        else
+            ArchiveSection.Visibility = Visibility.Collapsed;
+    }
+
+    private void Archive_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is ArchiveEntry entry) OpenArchive(entry);
+    }
+
+    private void OpenArchive(ArchiveEntry entry)
+    {
+        HideMenu();
+        try { Launcher.Open(entry.ArchivePath); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        { Log.Write("couldn't open archive " + entry.ArchivePath + ": " + ex.Message); }
+    }
+
     private void StopRecentFiles()
     {
         RecentItems.Disable(); // stops watching the Recent folder and forgets the list
@@ -752,7 +810,7 @@ public sealed partial class MenuWindow : Window
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            System.Diagnostics.Debug.WriteLine("Porta: couldn't open " + entry.FullPath + ": " + ex.Message);
+            Log.Write("couldn't open " + entry.FullPath + ": " + ex.Message);
         }
     }
 
@@ -771,7 +829,7 @@ public sealed partial class MenuWindow : Window
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            System.Diagnostics.Debug.WriteLine("Porta: couldn't show " + entry.FullPath + ": " + ex.Message);
+            Log.Write("couldn't show " + entry.FullPath + ": " + ex.Message);
         }
     }
 
@@ -1011,6 +1069,23 @@ public sealed partial class MenuWindow : Window
         });
     }
 
+    /// <summary>LinkedIn is a browser handoff, not a profile scraper or an authenticated API integration.</summary>
+    private void AddLinkedInRows(string query)
+    {
+        if (!App.Settings.Current.SearchLinkedIn || query.Length < 2) return;
+        foreach (var scope in LinkedInSearch.Scopes)
+        {
+            _web.Add(new QuickRow
+            {
+                Glyph = GlobeGlyph,
+                Title = $"Search LinkedIn {scope.Label.ToLowerInvariant()} for “{query}”",
+                Subtitle = "Opens LinkedIn in your browser",
+                ActionText = "Search",
+                WebUrl = LinkedInSearch.UrlFor(scope.Scope, query),
+            });
+        }
+    }
+
     /// <summary>Redoes the quick and web rows for what is typed (after a switch or the engine changed).</summary>
     private void RefreshQuickRows()
     {
@@ -1021,6 +1096,7 @@ public sealed partial class MenuWindow : Window
         _web.Clear();
         AddQuickAnswer(query);
         AddWebRow(query);
+        AddLinkedInRows(query);
         UpdateSearchSections(query);
     }
 
@@ -1036,7 +1112,7 @@ public sealed partial class MenuWindow : Window
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
         {
-            System.Diagnostics.Debug.WriteLine("Porta: couldn't copy: " + ex.Message); // clipboard busy
+            Log.Write("couldn't copy: " + ex.Message); // clipboard busy
             return;
         }
         HideMenu();
@@ -1044,8 +1120,8 @@ public sealed partial class MenuWindow : Window
 
     private void OpenWeb(QuickRow row)
     {
-        if (row.WebQuery is null) return;
-        var url = WebSearch.UrlFor(App.Settings.Current.WebSearchEngine, row.WebQuery);
+        if (row.WebUrl is null && row.WebQuery is null) return;
+        var url = row.WebUrl ?? WebSearch.UrlFor(App.Settings.Current.WebSearchEngine, row.WebQuery!);
         HideMenu();
         try
         {
@@ -1053,7 +1129,7 @@ public sealed partial class MenuWindow : Window
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            System.Diagnostics.Debug.WriteLine("Porta: couldn't open the browser: " + ex.Message);
+            Log.Write("couldn't open the browser: " + ex.Message);
         }
     }
 
@@ -1076,8 +1152,10 @@ public sealed partial class MenuWindow : Window
         CurrencyRatesToggle.IsOn = s.OnlineCurrencyRates;
         CurrencyRatesToggle.IsEnabled = QuickAnswersToggle.IsOn; // rates only matter while quick answers are on
         WebSearchToggle.IsOn = s.SearchTheWeb;
+        LinkedInSearchToggle.IsOn = s.SearchLinkedIn;
         WebEngineBox.SelectedIndex = Array.IndexOf(WebSearch.Engines, WebSearch.Normalize(s.WebSearchEngine));
         WebEngineBox.IsEnabled = WebSearchToggle.IsOn;
+        SearchArchivesToggle.IsOn = s.SearchArchiveContents;
         _loadingQuickSettings = false;
         if (!s.OnlineCurrencyRates || !s.ShowQuickAnswers) CurrencyRates.Clear();
     }
@@ -1320,6 +1398,14 @@ public sealed partial class MenuWindow : Window
         RefreshQuickRows();
     }
 
+    private void LinkedInSearchToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.SearchLinkedIn == LinkedInSearchToggle.IsOn) return;
+        App.Settings.Current.SearchLinkedIn = LinkedInSearchToggle.IsOn;
+        App.Settings.Save();
+        RefreshQuickRows();
+    }
+
     private void WebEngineBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_loadingQuickSettings || (WebEngineBox.SelectedItem as ComboBoxItem)?.Content is not string engine) return;
@@ -1328,56 +1414,6 @@ public sealed partial class MenuWindow : Window
         App.Settings.Current.WebSearchEngine = engine;
         App.Settings.Save();
         RefreshQuickRows();
-    }
-
-    /// <summary>Face thumbnail from the local file; if it can't be decoded the letter tile comes back.</summary>
-    private static void LoadPersonPicture(PersonEntry person)
-    {
-        try
-        {
-            var bitmap = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage { DecodePixelWidth = 80 };
-            bitmap.ImageFailed += (_, _) => person.Icon = null;
-            bitmap.UriSource = new Uri(person.ThumbnailPath!);
-            person.Icon = bitmap;
-        }
-        catch (Exception ex) when (ex is UriFormatException or ArgumentException)
-        {
-            // Odd path: keep the letter tile.
-        }
-    }
-
-    private void Person_ItemClick(object sender, ItemClickEventArgs e)
-    {
-        if (e.ClickedItem is PersonEntry person) OpenPerson(person);
-    }
-
-    private void OpenPerson(PersonEntry person)
-    {
-        if (!person.CanOpen) return; // no Ocula, no action
-        HideMenu();
-        try
-        {
-            Launcher.Open(OculaPeople.OpenLink(person));
-        }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
-        {
-            System.Diagnostics.Debug.WriteLine("Porta: couldn't open Ocula: " + ex.Message);
-        }
-    }
-
-    private void ClearPeople()
-    {
-        OculaPeople.Clear();
-        _people.Clear();
-        PeopleSection.Visibility = Visibility.Collapsed;
-    }
-
-    private void OculaPeopleToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.SearchOculaPeople == OculaPeopleToggle.IsOn) return;
-        App.Settings.Current.SearchOculaPeople = OculaPeopleToggle.IsOn;
-        App.Settings.Save();
-        if (!OculaPeopleToggle.IsOn) ClearPeople(); // the file is not read again and nothing is kept
     }
 
     private void WikipediaToggle_Toggled(object sender, RoutedEventArgs e)
@@ -1567,7 +1603,7 @@ public sealed partial class MenuWindow : Window
     private bool _navigated; // the arrow keys or the mouse chose a row since the last typing
 
     private IEnumerable<ListView> SearchLists =>
-        [QuickList, GamesList, ResultsList, SystemList, PathsList, PeopleList, StoreList, BattleNetList, WikiList, WebList];
+        [QuickList, GamesList, ResultsList, SystemList, PathsList, ArchiveList, StoreList, BattleNetList, WikiList, WebList];
 
     /// <summary>Every row the keyboard can reach, top to bottom as they appear. Rows that only show a message are left out.</summary>
     private List<(ListView List, object Item)> NavRows()
@@ -1584,7 +1620,7 @@ public sealed partial class MenuWindow : Window
         Add(ResultsList, _results);
         Add(SystemList, _system);
         Add(PathsList, _paths);
-        Add(PeopleList, _people, p => p is PersonEntry { CanOpen: true });
+        Add(ArchiveList, _archives);
         Add(StoreList, _store);
         Add(BattleNetList, _battleNet);
         Add(WikiList, _wiki);
@@ -1685,7 +1721,7 @@ public sealed partial class MenuWindow : Window
             case SystemEntry entry: _ = OpenSystemAsync(entry); break;
             case PathEntry path when secondary: ShowInFolder(path); break;
             case PathEntry path: OpenPath(path); break;
-            case PersonEntry person: OpenPerson(person); break;
+            case ArchiveEntry archive: OpenArchive(archive); break;
             case WikiEntry article: OpenWiki(article); break;
             case QuickRow { CopyText: not null } answer: CopyAnswer(answer); break;
             case QuickRow web: OpenWeb(web); break;
@@ -1750,6 +1786,7 @@ public sealed partial class MenuWindow : Window
     {
         HideMenu();
         Launcher.OpenApp(app, asAdmin);
+        AppUsage.Record(app.Id);
     }
 
     private void App_ItemClick(object sender, ItemClickEventArgs e)

@@ -1,6 +1,6 @@
 # Porta
 
-A modern Start menu for Windows 11. WinUI 3, .NET 8.
+A modern Start menu for Windows 11. WinUI 3, .NET 10.
 © 2026 Stephen Stirling
 
 Porta is free. If it saves you time, you can support it at [buymeacoffee.com/stephenstirling](https://buymeacoffee.com/stephenstirling) ☕
@@ -101,10 +101,30 @@ It also starts again by itself at your next sign-in. (Windows' own Start search 
 Not covered: a taskbar drawn by another program (for example DisplayFusion's own taskbar), and taps with a finger or pen,
 which Windows may handle before Porta sees them.
 
+## Search integration
+
+Porta registers the per-user `stirling-porta://search?q=...` URI when it starts. Other Stirling apps can open this
+URI to bring up Porta with a pre-filled query. Porta routes that query through its regular search pipeline, preserving
+the user's existing settings for app, game, Windows tool, recent-file, archive, Wikipedia and web results.
+
+### Search inside archives
+
+Porta can search file names and internal paths in Arca's local SQLite catalog. Turn on **Search inside archives** in the
+palette pop-up, then index one or more folders with Arca:
+
+```powershell
+New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Arca" | Out-Null
+& "C:\Path\To\Arca\Arca.exe" --index-archives "$env:LOCALAPPDATA\Arca\catalog.db" "D:\Archives"
+```
+
+Run the Arca command again after archives change. Porta reads the catalog read-only, shows matching entries under
+**Inside archives**, and opens the containing archive when a result is selected. Search is local; Porta does not parse
+archives, extract files, or send archive names or queries over the network. See [the setup guide](docs/arca-archive-search.md).
+
 ## Build and run from source
 
-You need Visual Studio 2022 (17.10 or newer) with the **Windows application development** workload,
-or the .NET 8 SDK on its own.
+You need Visual Studio 2026 with the **Windows application development** workload,
+or the .NET 10 SDK on its own.
 
 - **Visual Studio:** open `src/Porta/Porta.csproj`, set the platform to **x64**, and press F5.
 - **Command line:** `cd src/Porta` then `dotnet run`
@@ -122,7 +142,9 @@ The app icon is the Keyhole (`Assets/Porta.ico`, with the source in `Assets/Port
 - Frosted Acrylic menu, centred above the taskbar on whichever screen your pointer is on, in light or dark to match Windows.
 - Pinned apps (drag to reorder; right-click to pin, unpin, or run as administrator). A starter set is pinned on first run.
 - All apps, grouped A–Z, with real icons for both desktop and Store apps.
-- Search that forgives: initials ("vsc"), letters in order ("phts"), and one typo all match. Arrow keys and Enter work.
+- Search that forgives: initials ("vsc"), letters in order ("phts"), words in any order ("code visual"), letters without
+  their accents ("pokemon" finds Pokémon) and one typo all match. Apps you open often from Porta rank higher (counted in
+  `%LOCALAPPDATA%\Porta\usage.json`, on this PC only). Arrow keys and Enter work.
 - Recent files, folder shortcuts, Windows Settings, Run, Lock, and a power menu (Sleep, Sign out, Restart, Shut down).
 - **Update and restart / Update and shut down** (`ShowUpdateOptions`, on by default, "Show update options in the power
   menu" switch in the palette pop-up, saved and included in settings backups): while Windows has updates waiting, the
@@ -246,17 +268,6 @@ or DuckDuckGo or Bing, chosen in the same pop-up; a saved choice is always kept)
 open) does your default browser open the search page of the engine, and **that engine (Google unless you picked
 another) then receives the words you typed**, under that company's own privacy policy. Until you click, nothing is sent.
 
-**People in Ocula** (`SearchOculaPeople`, **on** by default, "Search people in Ocula" switch in the glass-strength
-pop-up, saved and included in settings backups; a choice already saved is kept): while switched on, Porta reads the names Ocula keeps in
-`%LocalAppData%\Stirling\Ocula\people-index.json` (format version 1) so you can find a person from search. A packaged
-Ocula (Store or sideloaded) has its writes there redirected by Windows into its own package folder, so Porta also looks in
-`%LocalAppData%\Packages\StephenStirling.Ocula_*\LocalCache\Local\Stirling\Ocula\` and reads whichever of the places has
-the most recently written file. Only the fields `id`, `name`, `aliases`, `description`, `photoCount` and `thumbnail` are read. The file is only read, never
-written, and is read again only when its timestamp changes. Face thumbnails are loaded from the local picture
-files the index points to (network paths are ignored). Nothing about people is ever sent online. "Open" starts
-Ocula with an `ocula:person?id=...` link; if Ocula isn't installed the row shows without it. Turning the switch
-off forgets the list and the file isn't read again.
-
 ## Roadmap
 
 | Milestone | Contents |
@@ -265,7 +276,7 @@ off forgets the list and the file isn't read again.
 | 2 | Start button replacement (overlay), Porta Settings window, accent colour, start with Windows |
 | 3 | Folders in Pinned, Profiles |
 | 4 | Smart search: maths, unit conversion, Everything file search, Windows settings pages |
-| 5 | Ocula photo strip, open animation, compact mode, MSIX packaging for the Store |
+| 5 | Open animation, compact mode, MSIX packaging for the Store |
 | 1.1 | Pinned tabs (your profiles as tabs, switching by time of day) and a classic single-column style; designs on the canvas |
 
 ## Code map
@@ -288,6 +299,10 @@ off forgets the list and the file isn't read again.
 
 ## Things to check on a real PC
 
+- **When something online doesn't show** (Epic covers, Wikipedia rows, Steam store results) or a click on the Start
+  button doesn't open Porta, look in `%LocalAppData%\Porta\porta.log`. It says which Porta version started and from
+  where, whether the Start button was found on each taskbar, and why a lookup or a picture failed. It stays on this PC,
+  never holds what you typed, and is capped at 1 MB.
 - **Battle.net:** games are found from their uninstall entries and launched with
   `Battle.net.exe --exec="launch <product code>"`. Product codes differ per game; if one doesn't start, note the
   code shown in the uninstall entry and adjust `BattleNetLibrary`.
