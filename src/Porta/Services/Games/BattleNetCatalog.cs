@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using Porta.Models;
 
@@ -129,7 +128,7 @@ public static class BattleNetCatalog
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException or InvalidOperationException)
         {
-            Debug.WriteLine("Porta: couldn't read battlenet-games.json: " + ex.Message); // no file or a broken one: no Battle.net games
+            Log.Write("couldn't read battlenet-games.json: " + ex.Message); // no file or a broken one: no Battle.net games
         }
         return titles;
     }

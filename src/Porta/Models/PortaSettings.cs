@@ -57,12 +57,6 @@ public sealed class PortaSettings
 
     /// <summary>Download Epic cover pictures for the Epic results being shown. When off, nothing is downloaded.</summary>
     public bool EpicCoverImages { get; set; } = true;
-    /// <summary>
-    /// Show people named in Ocula (read from Ocula's local people index, never online). On by default: with no Ocula, or Ocula's own
-    /// "Share people with Porta" switched off, there is no file and nothing is shown. A choice already saved in settings.json is kept.
-    /// </summary>
-    public bool SearchOculaPeople { get; set; } = true;
-
     /// <summary>Show article pictures on Wikipedia rows (downloaded from upload.wikimedia.org). Only matters while Search Wikipedia is on.</summary>
     public bool WikipediaPictures { get; set; } = true;
 
@@ -75,6 +69,9 @@ public sealed class PortaSettings
     /// </summary>
     public bool SearchRecentFiles { get; set; } = false;
 
+    /// <summary>Search file names and paths inside archives indexed by Arca (local SQLite catalog only).</summary>
+    public bool SearchArchiveContents { get; set; } = false;
+
     /// <summary>Folders hidden from recent files and folders search, together with everything inside them.</summary>
     public List<string> ExcludedFolders { get; set; } = [];
 
@@ -86,6 +83,9 @@ public sealed class PortaSettings
 
     /// <summary>A "Search the web" row at the bottom of search results. Nothing is sent until it is clicked.</summary>
     public bool SearchTheWeb { get; set; } = true;
+
+    /// <summary>Offer LinkedIn People, Companies, Jobs and Posts searches. Queries are sent only when a result is opened.</summary>
+    public bool SearchLinkedIn { get; set; } = false;
 
     /// <summary>
     /// Which search engine that row opens in the browser: Google, DuckDuckGo or Bing. Null until the user picks one,

@@ -113,6 +113,27 @@
                 </Grid>
             </DataTemplate>
 
+            <!-- One file inside an Arca-indexed archive -->
+            <DataTemplate x:Key="ArchiveRowTemplate" x:DataType="m:ArchiveEntry">
+                <Grid ColumnSpacing="12" Height="52">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="32" Height="32" CornerRadius="8" Background="{ThemeResource SubtleFillColorSecondaryBrush}" VerticalAlignment="Center">
+                        <FontIcon Glyph="&#xE7B8;" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" ToolTipService.ToolTip="{x:Bind ArchivePath}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="Open archive" VerticalAlignment="Center" FontWeight="SemiBold"
+                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                </Grid>
+            </DataTemplate>
+
             <!-- One recent file or folder in search: Open (click the row) and Show in folder -->
             <DataTemplate x:Key="PathRowTemplate" x:DataType="m:PathEntry">
                 <Grid ColumnSpacing="12" Height="52">
@@ -144,30 +165,6 @@
                 </Grid>
             </DataTemplate>
 
-            <!-- One person from Ocula in search -->
-            <DataTemplate x:Key="PersonRowTemplate" x:DataType="m:PersonEntry">
-                <Grid ColumnSpacing="12" Height="52">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Border Width="40" Height="40" CornerRadius="20" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                        <Grid>
-                            <TextBlock Text="{x:Bind Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       Visibility="{x:Bind InitialVisibility, Mode=OneWay}" />
-                            <Image Source="{x:Bind Icon, Mode=OneWay}" Stretch="UniformToFill" />
-                        </Grid>
-                    </Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                        <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{x:Bind Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    </StackPanel>
-                    <TextBlock Grid.Column="2" Text="{x:Bind ActionText}" Visibility="{x:Bind ActionVisibility}" VerticalAlignment="Center"
-                               FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                </Grid>
-            </DataTemplate>
 
             <!-- One Windows tool, Settings page or power action in search -->
             <DataTemplate x:Key="SystemRowTemplate" x:DataType="m:SystemEntry">
@@ -466,12 +463,13 @@
                                           ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                             </StackPanel>
 
-                            <!-- People named in Ocula (off until "Search people in Ocula" is on): below apps, games and tools -->
-                            <StackPanel x:Name="PeopleSection" Visibility="Collapsed" Spacing="4">
-                                <TextBlock Text="People in Ocula" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
+
+                            <!-- Files inside archives indexed by Arca -->
+                            <StackPanel x:Name="ArchiveSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="Inside archives" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <ListView x:Name="PeopleList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Person_ItemClick"
-                                          ItemTemplate="{StaticResource PersonRowTemplate}"
+                                <ListView x:Name="ArchiveList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Archive_ItemClick"
+                                          ItemTemplate="{StaticResource ArchiveRowTemplate}"
                                           ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                             </StackPanel>
 
@@ -641,15 +639,23 @@
                                               Toggled="BattleNetGamesToggle_Toggled" />
                                 <ToggleSwitch x:Name="RecentFilesToggle" Header="Search recent files and folders"
                                               Toggled="RecentFilesToggle_Toggled" />
+                                <ToggleSwitch x:Name="SearchArchivesToggle" Header="Search inside archives"
+                                              Toggled="SearchArchivesToggle_Toggled" />
+                                <TextBlock Text="Uses Arca's local catalog at %LOCALAPPDATA%\Arca\catalog.db. Index folders with Arca's --index-archives command."
+                                           FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <HyperlinkButton x:Name="ExcludeFoldersButton" Content="Exclude folders…" Margin="0,-4,0,4" Click="ExcludeFolders_Click" />
-                                <ToggleSwitch x:Name="OculaPeopleToggle" Header="Search people in Ocula"
-                                              Toggled="OculaPeopleToggle_Toggled" />
                                 <ToggleSwitch x:Name="QuickAnswersToggle" Header="Quick answers"
                                               Toggled="QuickAnswersToggle_Toggled" />
                                 <ToggleSwitch x:Name="CurrencyRatesToggle" Header="Online currency rates"
                                               Toggled="CurrencyRatesToggle_Toggled" />
                                 <ToggleSwitch x:Name="WebSearchToggle" Header="Search the web"
                                               Toggled="WebSearchToggle_Toggled" />
+                                <ToggleSwitch x:Name="LinkedInSearchToggle" Header="LinkedIn search"
+                                              Toggled="LinkedInSearchToggle_Toggled" />
+                                <TextBlock Text="Offers People, Companies, Jobs and Posts searches. Nothing is sent until you open a LinkedIn result; LinkedIn may require you to sign in."
+                                           FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ComboBox x:Name="WebEngineBox" Header="Web search engine" HorizontalAlignment="Stretch" Margin="0,0,0,4"
                                           SelectionChanged="WebEngineBox_SelectionChanged">
                                     <ComboBoxItem Content="Google" />
