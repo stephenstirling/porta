@@ -39,6 +39,15 @@ public sealed partial class MenuWindow : Window
     private readonly ObservableCollection<GameEntry> _battleNet = []; // Battle.net games from Porta's list, between the Steam store rows and Wikipedia
     private readonly ObservableCollection<WikiEntry> _wiki = []; // Wikipedia articles, below the store results
     private CancellationTokenSource? _wikiSearch;
+    private readonly ObservableCollection<MediaEntry> _movies = [];
+    private readonly ObservableCollection<MediaEntry> _products = [];
+    private readonly ObservableCollection<MediaEntry> _ebay = [];
+    private readonly ObservableCollection<MediaEntry> _youtube = [];
+    private readonly ObservableCollection<MediaEntry> _discord = [];
+    private CancellationTokenSource? _movieSearch;
+    private CancellationTokenSource? _productSearch;
+    private CancellationTokenSource? _ebaySearch;
+    private CancellationTokenSource? _youtubeSearch;
     private readonly ObservableCollection<QuickRow> _quick = []; // the calculation/conversion answer, on top
     private readonly ObservableCollection<QuickRow> _web = []; // "Search the web", at the bottom
     private CancellationTokenSource? _currencySearch;
@@ -107,6 +116,11 @@ public sealed partial class MenuWindow : Window
         StoreList.ItemsSource = _store;
         SystemList.ItemsSource = _system;
         WikiList.ItemsSource = _wiki;
+        MoviesList.ItemsSource = _movies;
+        ProductsList.ItemsSource = _products;
+        EbayList.ItemsSource = _ebay;
+        YouTubeList.ItemsSource = _youtube;
+        DiscordList.ItemsSource = _discord;
         BattleNetList.ItemsSource = _battleNet;
         CloseElsewhereToggle.IsOn = App.Settings.Current.CloseWhenClickedElsewhere;
         StartButtonToggle.IsOn = App.Settings.Current.OpenFromStartButton;
@@ -123,6 +137,11 @@ public sealed partial class MenuWindow : Window
         WebList.ItemsSource = _web;
         LoadQuickSettings();
         WikipediaToggle.IsOn = App.Settings.Current.SearchWikipedia;
+        IMDbToggle.IsOn = App.Settings.Current.SearchIMDb;
+        AmazonToggle.IsOn = App.Settings.Current.SearchAmazon;
+        EbayToggle.IsOn = App.Settings.Current.SearchEbay;
+        YouTubeToggle.IsOn = App.Settings.Current.SearchYouTube;
+        DiscordToggle.IsOn = App.Settings.Current.SearchDiscord;
         EpicLibraryToggle.IsOn = App.Settings.Current.SearchEpicLibrary;
         EpicCoversToggle.IsOn = App.Settings.Current.EpicCoverImages;
         WikipediaPicturesToggle.IsOn = App.Settings.Current.WikipediaPictures;
@@ -143,6 +162,11 @@ public sealed partial class MenuWindow : Window
             StartButtonToggle.IsOn = App.Settings.Current.OpenFromStartButton;
         SyncLayoutSwitches();
             WikipediaToggle.IsOn = App.Settings.Current.SearchWikipedia;
+            IMDbToggle.IsOn = App.Settings.Current.SearchIMDb;
+            AmazonToggle.IsOn = App.Settings.Current.SearchAmazon;
+            EbayToggle.IsOn = App.Settings.Current.SearchEbay;
+            YouTubeToggle.IsOn = App.Settings.Current.SearchYouTube;
+            DiscordToggle.IsOn = App.Settings.Current.SearchDiscord;
             EpicLibraryToggle.IsOn = App.Settings.Current.SearchEpicLibrary;
             EpicCoversToggle.IsOn = App.Settings.Current.EpicCoverImages;
             RecentFilesToggle.IsOn = App.Settings.Current.SearchRecentFiles;
@@ -353,6 +377,7 @@ public sealed partial class MenuWindow : Window
         RebuildPinned();
 
         RebuildAllApps();
+        if (SearchBox.Text.Trim().Length >= 3) AddDiscordSearchResult(SearchBox.Text.Trim());
     }
 
     /// <summary>A–Z list without the apps the user hid. Rebuilt after hiding or restoring.</summary>
@@ -421,6 +446,20 @@ public sealed partial class MenuWindow : Window
         _wikiSearch?.Cancel();
         _wiki.Clear();
         WikiSection.Visibility = Visibility.Collapsed;
+        _movieSearch?.Cancel();
+        _productSearch?.Cancel();
+        _ebaySearch?.Cancel();
+        _youtubeSearch?.Cancel();
+        _movies.Clear();
+        _products.Clear();
+        _ebay.Clear();
+        _youtube.Clear();
+        _discord.Clear();
+        MoviesSection.Visibility = Visibility.Collapsed;
+        ProductsSection.Visibility = Visibility.Collapsed;
+        EbaySection.Visibility = Visibility.Collapsed;
+        YouTubeSection.Visibility = Visibility.Collapsed;
+        DiscordSection.Visibility = Visibility.Collapsed;
         _currencySearch?.Cancel();
         _battleNetPictures?.Cancel();
         _quick.Clear();
@@ -512,6 +551,16 @@ public sealed partial class MenuWindow : Window
             _ = AddSteamStoreResultsAsync(query);
         if (query.Length >= 3 && App.Settings.Current.SearchWikipedia)
             _ = AddWikipediaResultsAsync(query);
+        if (query.Length >= 3 && App.Settings.Current.SearchIMDb)
+            _ = AddMediaResultsAsync(query, MediaSearchProvider.Imdb);
+        if (query.Length >= 3 && App.Settings.Current.SearchAmazon)
+            _ = AddMediaResultsAsync(query, MediaSearchProvider.Amazon);
+        if (query.Length >= 3 && App.Settings.Current.SearchEbay)
+            _ = AddMediaResultsAsync(query, MediaSearchProvider.Ebay);
+        if (query.Length >= 3 && App.Settings.Current.SearchYouTube)
+            _ = AddMediaResultsAsync(query, MediaSearchProvider.YouTube);
+        if (query.Length >= 3 && App.Settings.Current.SearchDiscord)
+            AddDiscordSearchResult(query);
     }
 
     private void UpdateSearchSections(string query)
@@ -527,9 +576,14 @@ public sealed partial class MenuWindow : Window
         BattleNetSection.Visibility = _battleNet.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         WikiSection.Visibility = _wiki.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        MoviesSection.Visibility = _movies.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ProductsSection.Visibility = _products.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        EbaySection.Visibility = _ebay.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        YouTubeSection.Visibility = _youtube.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        DiscordSection.Visibility = _discord.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // "Nothing matches" only when every section is empty.
-        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0 && _archives.Count == 0;
+        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _movies.Count == 0 && _products.Count == 0 && _ebay.Count == 0 && _youtube.Count == 0 && _discord.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0 && _archives.Count == 0;
         NoResultsText.Text = $"Nothing matches “{query}”";
         // The quick answer and web rows sit at the top when nothing else matched; keep the message below them.
         NoResultsText.Margin = new Thickness(0, 40 + 56 * (_quick.Count + _web.Count), 0, 0);
@@ -576,6 +630,105 @@ public sealed partial class MenuWindow : Window
         catch (Exception)
         {
             // Offline or Steam is slow: installed results are already showing, so stay quiet.
+        }
+    }
+
+    /// <summary>Searches an online provider without blocking local app, file or game results.</summary>
+    private async Task AddMediaResultsAsync(string query, MediaSearchProvider provider)
+    {
+        var cts = new CancellationTokenSource();
+        var enabled = provider switch
+        {
+            MediaSearchProvider.Imdb => App.Settings.Current.SearchIMDb,
+            MediaSearchProvider.Amazon => App.Settings.Current.SearchAmazon,
+            MediaSearchProvider.Ebay => App.Settings.Current.SearchEbay,
+            MediaSearchProvider.YouTube => App.Settings.Current.SearchYouTube,
+            _ => false
+        };
+        if (!enabled) return;
+        switch (provider)
+        {
+            case MediaSearchProvider.Imdb: _movieSearch?.Cancel(); _movieSearch = cts; break;
+            case MediaSearchProvider.Amazon: _productSearch?.Cancel(); _productSearch = cts; break;
+            case MediaSearchProvider.Ebay: _ebaySearch?.Cancel(); _ebaySearch = cts; break;
+            case MediaSearchProvider.YouTube: _youtubeSearch?.Cancel(); _youtubeSearch = cts; break;
+        }
+        try
+        {
+            await Task.Delay(350, cts.Token);
+            var results = await MediaSearch.SearchAsync(query, provider, cts.Token);
+            var stillEnabled = provider switch
+            {
+                MediaSearchProvider.Imdb => App.Settings.Current.SearchIMDb,
+                MediaSearchProvider.Amazon => App.Settings.Current.SearchAmazon,
+                MediaSearchProvider.Ebay => App.Settings.Current.SearchEbay,
+                MediaSearchProvider.YouTube => App.Settings.Current.SearchYouTube,
+                _ => false
+            };
+            if (cts.IsCancellationRequested || SearchBox.Text.Trim() != query || !stillEnabled) return;
+            var target = provider switch
+            {
+                MediaSearchProvider.Imdb => _movies,
+                MediaSearchProvider.Amazon => _products,
+                MediaSearchProvider.Ebay => _ebay,
+                MediaSearchProvider.YouTube => _youtube,
+                _ => _movies
+            };
+            target.Clear();
+            foreach (var result in results)
+            {
+                var entry = new MediaEntry { Title = result.Title, Description = result.Description, Url = result.Url, ImageUrl = result.ImageUrl, Detail = result.Detail };
+                target.Add(entry);
+                if (entry.ImageUrl is not null)
+                {
+                    try
+                    {
+                        var bitmap = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage { DecodePixelWidth = 80 };
+                        bitmap.ImageFailed += (_, _) => entry.Icon = null;
+                        bitmap.UriSource = new Uri(entry.ImageUrl);
+                        entry.Icon = bitmap;
+                    }
+                    catch (Exception ex) when (ex is UriFormatException or ArgumentException) { }
+                }
+            }
+            UpdateSearchSections(query);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is HttpRequestException or System.Xml.XmlException or InvalidOperationException)
+        {
+            Log.Write(provider + " search failed: " + ex.Message);
+        }
+    }
+
+    /// <summary>Offer native Discord search only when the desktop app appears in Windows' installed-app catalog.</summary>
+    private void AddDiscordSearchResult(string query)
+    {
+        _discord.Clear();
+        if (!App.Catalog.IsLoaded || !App.Settings.Current.SearchDiscord) return;
+        var discord = App.Catalog.Apps
+            .Where(app => app.Name.Contains("Discord", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(app => app.Name.Equals("Discord", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .FirstOrDefault();
+        if (discord is null) return;
+
+        var entry = new MediaEntry
+        {
+            Title = "Search Discord for “" + query + "”",
+            Description = "Opens Discord with this query in its search field. Search scope depends on the server, channel or DM currently open.",
+            Url = "discord://-/channels/@me?search=" + Uri.EscapeDataString(query),
+            Detail = "Installed desktop app"
+        };
+        _discord.Add(entry);
+        App.Icons.Request(entry, discord.ShellPath);
+        UpdateSearchSections(query);
+    }
+
+    private void Media_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is MediaEntry entry)
+        {
+            HideMenu();
+            Launcher.Open(entry.Url);
         }
     }
 
@@ -1411,6 +1564,51 @@ public sealed partial class MenuWindow : Window
             BattleNetCatalog.ForgetPictures();
         }
         else _ = LoadBattleNetPicturesAsync();
+    }
+
+    private void IMDbToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.SearchIMDb == IMDbToggle.IsOn) return;
+        App.Settings.Current.SearchIMDb = IMDbToggle.IsOn;
+        App.Settings.Save();
+        if (!IMDbToggle.IsOn) { _movieSearch?.Cancel(); _movies.Clear(); MoviesSection.Visibility = Visibility.Collapsed; }
+        else if (SearchBox.Text.Trim().Length >= 3) _ = AddMediaResultsAsync(SearchBox.Text.Trim(), MediaSearchProvider.Imdb);
+    }
+
+    private void AmazonToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.SearchAmazon == AmazonToggle.IsOn) return;
+        App.Settings.Current.SearchAmazon = AmazonToggle.IsOn;
+        App.Settings.Save();
+        if (!AmazonToggle.IsOn) { _productSearch?.Cancel(); _products.Clear(); ProductsSection.Visibility = Visibility.Collapsed; }
+        else if (SearchBox.Text.Trim().Length >= 3) _ = AddMediaResultsAsync(SearchBox.Text.Trim(), MediaSearchProvider.Amazon);
+    }
+
+    private void EbayToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.SearchEbay == EbayToggle.IsOn) return;
+        App.Settings.Current.SearchEbay = EbayToggle.IsOn;
+        App.Settings.Save();
+        if (!EbayToggle.IsOn) { _ebaySearch?.Cancel(); _ebay.Clear(); EbaySection.Visibility = Visibility.Collapsed; }
+        else if (SearchBox.Text.Trim().Length >= 3) _ = AddMediaResultsAsync(SearchBox.Text.Trim(), MediaSearchProvider.Ebay);
+    }
+
+    private void YouTubeToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.SearchYouTube == YouTubeToggle.IsOn) return;
+        App.Settings.Current.SearchYouTube = YouTubeToggle.IsOn;
+        App.Settings.Save();
+        if (!YouTubeToggle.IsOn) { _youtubeSearch?.Cancel(); _youtube.Clear(); YouTubeSection.Visibility = Visibility.Collapsed; }
+        else if (SearchBox.Text.Trim().Length >= 3) _ = AddMediaResultsAsync(SearchBox.Text.Trim(), MediaSearchProvider.YouTube);
+    }
+
+    private void DiscordToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.SearchDiscord == DiscordToggle.IsOn) return;
+        App.Settings.Current.SearchDiscord = DiscordToggle.IsOn;
+        App.Settings.Save();
+        if (!DiscordToggle.IsOn) { _discord.Clear(); DiscordSection.Visibility = Visibility.Collapsed; }
+        else if (SearchBox.Text.Trim().Length >= 3) AddDiscordSearchResult(SearchBox.Text.Trim());
     }
 
     private void System_ItemClick(object sender, ItemClickEventArgs e)
