@@ -155,10 +155,13 @@ The app icon is the Keyhole (`Assets/Porta.ico`, with the source in `Assets/Port
   once a minute, using what Windows itself reads (Windows Update's own state; no admin rights, nothing goes online).
   With the switch off the menu looks as it did before.
 - Only one copy ever runs; starting Porta again just opens the menu.
-- Games in search from **Steam, Epic Games, Battle.net and the Xbox app**, read from each launcher's own files
-  on this PC. Typing "red dead" or "rdr2" finds Red Dead Redemption 2 with a Play button that starts it through
-  its launcher. Steam store results for games you don't have appear too (online; `SearchSteamStore` in settings
-  turns them off), plus quick links to search the Steam, Epic Games, Battle.net and Microsoft stores.
+- Games in search from **Steam, Epic Games, Battle.net, GOG and the Xbox app**, read from each launcher's own files
+  on this PC (GOG games from the registry entries GOG's installers write, so games installed without GOG Galaxy count
+  too). Typing "red dead" or "rdr2" finds Red Dead Redemption 2 with a Play button that starts it through
+  its launcher. Store results with cover pictures for games you don't have appear too, from Steam and GOG when their
+  launcher is installed (online; `SearchSteamStore` and `SearchGogStore` in settings turn them off), plus quick links
+  to search the Steam, Epic Games, GOG, Battle.net and Microsoft stores. Epic and the Microsoft Store have no public
+  search service, so they stay links.
 - **Recent files and folders in search** (off until you switch on "Search recent files and folders"): type part of a file
   or folder name and up to 4 matches show below apps and games, with the file's icon, its folder as the subtitle, **Open**
   and **Show in folder**. It covers your recent files and folders, the folders pinned in Explorer's Quick access, and
