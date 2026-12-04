@@ -4,7 +4,7 @@ using Porta.Models;
 namespace Porta.Services.Games;
 
 /// <summary>
-/// Every installed game from Steam, Epic, Battle.net and the Xbox app, for Porta's search.
+/// Every installed game from Steam, Epic, Battle.net, GOG and the Xbox app, for Porta's search.
 /// Scanned in the background at startup and again when the menu opens if the last scan is
 /// more than five minutes old. Reads only the launchers' own files on this PC.
 /// </summary>
@@ -47,6 +47,7 @@ public sealed class GameLibrary
         From(GameLauncher.Steam, SteamLibrary.Scan, SteamLibrary.SteamPath() is not null);
         From(GameLauncher.Epic, EpicLibrary.Scan, EpicLibrary.IsInstalled());
         From(GameLauncher.BattleNet, BattleNetLibrary.Scan, BattleNetLibrary.LauncherPath() is not null);
+        From(GameLauncher.Gog, GogLibrary.Scan, GogLibrary.GalaxyPath() is not null);
         From(GameLauncher.Xbox, () => XboxLibrary.Scan(apps), true);
 
         _games = found;
@@ -86,7 +87,12 @@ public sealed class GameLibrary
         try
         {
             if (game.Arguments is not null)
-                Process.Start(new ProcessStartInfo(game.Target, game.Arguments) { UseShellExecute = true });
+                Process.Start(new ProcessStartInfo(game.Target, game.Arguments)
+                {
+                    UseShellExecute = true,
+                    // Older games load their data files relative to the folder they're started in.
+                    WorkingDirectory = Path.IsPathFullyQualified(game.Target) ? Path.GetDirectoryName(game.Target) ?? "" : "",
+                });
             else
                 Launcher.Open(game.Target);
         }
