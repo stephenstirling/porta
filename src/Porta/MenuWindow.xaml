@@ -730,6 +730,10 @@
                                 </ComboBox>
                                 <TextBlock Text="Nothing is sent until you click the Search the web row (or press Enter with nothing else to open). Then Google, or the engine you pick here, receives your search words."
                                            FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <!-- Updates: Porta never updates itself; Integra does -->
+                                <TextBlock Text="Updates" FontSize="13" FontWeight="SemiBold" Margin="0,12,0,0" />
+                                <TextBlock x:Name="UpdatesNote" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <HyperlinkButton x:Name="OpenIntegraButton" Content="Open Integra" Padding="0,4" Click="OpenIntegra_Click" />
                             </StackPanel>
                             </ScrollViewer>
                         </Flyout>
