@@ -52,20 +52,17 @@ public sealed class PortaSettings
     /// <summary>Show Wikipedia articles for what's typed (asks Wikipedia online). When off, nothing is sent.</summary>
     public bool SearchWikipedia { get; set; } = true;
 
-    /// <summary>Show IMDb movie and television title previews from web search results.</summary>
-    public bool SearchIMDb { get; set; } = true;
+    /// <summary>Show IMDb title previews, found by sending what's typed to Bing. Off by default; when off, nothing is sent.</summary>
+    public bool SearchIMDb { get; set; } = false;
 
-    /// <summary>Show Amazon product previews from web search results.</summary>
-    public bool SearchAmazon { get; set; } = true;
+    /// <summary>Offer a "Search Amazon" row. Nothing is sent until the row is opened in the browser.</summary>
+    public bool SearchAmazon { get; set; } = false;
 
-    /// <summary>Show eBay product previews from web search results.</summary>
-    public bool SearchEbay { get; set; } = true;
+    /// <summary>Offer a "Search eBay" row. Nothing is sent until the row is opened in the browser.</summary>
+    public bool SearchEbay { get; set; } = false;
 
-    /// <summary>Show YouTube video previews from web search results.</summary>
-    public bool SearchYouTube { get; set; } = true;
-
-    /// <summary>Offer native Discord search when the desktop app is installed.</summary>
-    public bool SearchDiscord { get; set; } = true;
+    /// <summary>Show YouTube video previews, found by sending what's typed to Bing. Off by default; when off, nothing is sent.</summary>
+    public bool SearchYouTube { get; set; } = false;
 
     /// <summary>Show games from the Epic launcher's local catalog cache (read on this PC only, never online).</summary>
     public bool SearchEpicLibrary { get; set; } = true;
@@ -99,7 +96,7 @@ public sealed class PortaSettings
     /// <summary>A "Search the web" row at the bottom of search results. Nothing is sent until it is clicked.</summary>
     public bool SearchTheWeb { get; set; } = true;
 
-    /// <summary>Offer LinkedIn People, Companies, Jobs and Posts searches. Queries are sent only when a result is opened.</summary>
+    /// <summary>Offer a "Search LinkedIn" row. Nothing is sent until the row is opened in the browser.</summary>
     public bool SearchLinkedIn { get; set; } = false;
 
     /// <summary>
