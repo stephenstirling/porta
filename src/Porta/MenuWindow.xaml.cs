@@ -40,6 +40,12 @@ public sealed partial class MenuWindow : Window
     private readonly ObservableCollection<GameEntry> _battleNet = []; // Battle.net games from Porta's list, between the Steam store rows and Wikipedia
     private readonly ObservableCollection<WikiEntry> _wiki = []; // Wikipedia articles, below the store results
     private CancellationTokenSource? _wikiSearch;
+    private readonly ObservableCollection<MediaEntry> _movies = [];
+    private readonly ObservableCollection<MediaEntry> _youtube = [];
+    private readonly ObservableCollection<MediaEntry> _ebay = [];
+    private CancellationTokenSource? _ebayListings;
+    private CancellationTokenSource? _movieSearch;
+    private CancellationTokenSource? _youtubeSearch;
     private readonly ObservableCollection<QuickRow> _quick = []; // the calculation/conversion answer, on top
     private readonly ObservableCollection<QuickRow> _web = []; // "Search the web", at the bottom
     private CancellationTokenSource? _currencySearch;
@@ -108,6 +114,10 @@ public sealed partial class MenuWindow : Window
         StoreList.ItemsSource = _store;
         SystemList.ItemsSource = _system;
         WikiList.ItemsSource = _wiki;
+        MoviesList.ItemsSource = _movies;
+        YouTubeList.ItemsSource = _youtube;
+        EbayList.ItemsSource = _ebay;
+        ShowEbayKeyStatus();
         BattleNetList.ItemsSource = _battleNet;
         CloseElsewhereToggle.IsOn = App.Settings.Current.CloseWhenClickedElsewhere;
         StartButtonToggle.IsOn = App.Settings.Current.OpenFromStartButton;
@@ -124,6 +134,10 @@ public sealed partial class MenuWindow : Window
         WebList.ItemsSource = _web;
         LoadQuickSettings();
         WikipediaToggle.IsOn = App.Settings.Current.SearchWikipedia;
+        IMDbToggle.IsOn = App.Settings.Current.SearchIMDb;
+        AmazonToggle.IsOn = App.Settings.Current.SearchAmazon;
+        EbayToggle.IsOn = App.Settings.Current.SearchEbay;
+        YouTubeToggle.IsOn = App.Settings.Current.SearchYouTube;
         EpicLibraryToggle.IsOn = App.Settings.Current.SearchEpicLibrary;
         EpicCoversToggle.IsOn = App.Settings.Current.EpicCoverImages;
         WikipediaPicturesToggle.IsOn = App.Settings.Current.WikipediaPictures;
@@ -144,6 +158,10 @@ public sealed partial class MenuWindow : Window
             StartButtonToggle.IsOn = App.Settings.Current.OpenFromStartButton;
         SyncLayoutSwitches();
             WikipediaToggle.IsOn = App.Settings.Current.SearchWikipedia;
+            IMDbToggle.IsOn = App.Settings.Current.SearchIMDb;
+            AmazonToggle.IsOn = App.Settings.Current.SearchAmazon;
+            EbayToggle.IsOn = App.Settings.Current.SearchEbay;
+            YouTubeToggle.IsOn = App.Settings.Current.SearchYouTube;
             EpicLibraryToggle.IsOn = App.Settings.Current.SearchEpicLibrary;
             EpicCoversToggle.IsOn = App.Settings.Current.EpicCoverImages;
             RecentFilesToggle.IsOn = App.Settings.Current.SearchRecentFiles;
@@ -441,6 +459,15 @@ public sealed partial class MenuWindow : Window
         _wikiSearch?.Cancel();
         _wiki.Clear();
         WikiSection.Visibility = Visibility.Collapsed;
+        _movieSearch?.Cancel();
+        _youtubeSearch?.Cancel();
+        _ebayListings?.Cancel();
+        _movies.Clear();
+        _youtube.Clear();
+        _ebay.Clear();
+        MoviesSection.Visibility = Visibility.Collapsed;
+        YouTubeSection.Visibility = Visibility.Collapsed;
+        EbaySection.Visibility = Visibility.Collapsed;
         _currencySearch?.Cancel();
         _battleNetPictures?.Cancel();
         _quick.Clear();
@@ -522,7 +549,7 @@ public sealed partial class MenuWindow : Window
 
         AddQuickAnswer(query);
         AddWebRow(query);
-        AddLinkedInRows(query);
+        AddSiteSearchRows(query);
 
         UpdateSearchSections(query); // also puts the highlight on the top row
         _ = AddArchiveRowsAsync(query);
@@ -532,6 +559,12 @@ public sealed partial class MenuWindow : Window
             _ = AddSteamStoreResultsAsync(query);
         if (query.Length >= 3 && App.Settings.Current.SearchWikipedia)
             _ = AddWikipediaResultsAsync(query);
+        if (query.Length >= 3 && App.Settings.Current.SearchIMDb)
+            _ = AddMediaResultsAsync(query, MediaSearchProvider.Imdb);
+        if (query.Length >= 3 && App.Settings.Current.SearchYouTube)
+            _ = AddMediaResultsAsync(query, MediaSearchProvider.YouTube);
+        if (query.Length >= 3 && App.Settings.Current.SearchEbay && EbaySearch.HasKeys)
+            _ = AddEbayListingsAsync(query);
     }
 
     private void UpdateSearchSections(string query)
@@ -547,9 +580,12 @@ public sealed partial class MenuWindow : Window
         BattleNetSection.Visibility = _battleNet.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         WikiSection.Visibility = _wiki.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        MoviesSection.Visibility = _movies.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        YouTubeSection.Visibility = _youtube.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        EbaySection.Visibility = _ebay.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // "Nothing matches" only when every section is empty.
-        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0 && _archives.Count == 0;
+        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _movies.Count == 0 && _youtube.Count == 0 && _ebay.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0 && _archives.Count == 0;
         NoResultsText.Text = $"Nothing matches “{query}”";
         // The quick answer and web rows sit at the top when nothing else matched; keep the message below them.
         NoResultsText.Margin = new Thickness(0, 40 + 56 * (_quick.Count + _web.Count), 0, 0);
@@ -596,6 +632,109 @@ public sealed partial class MenuWindow : Window
         catch (Exception)
         {
             // Offline or Steam is slow: installed results are already showing, so stay quiet.
+        }
+    }
+
+    /// <summary>Searches an online provider without blocking local app, file or game results.</summary>
+    private async Task AddMediaResultsAsync(string query, MediaSearchProvider provider)
+    {
+        var cts = new CancellationTokenSource();
+        if (!MediaSearchOn(provider)) return;
+        if (provider == MediaSearchProvider.Imdb) { _movieSearch?.Cancel(); _movieSearch = cts; }
+        else { _youtubeSearch?.Cancel(); _youtubeSearch = cts; }
+        try
+        {
+            await Task.Delay(350, cts.Token);
+            var results = await MediaSearch.SearchAsync(query, provider, cts.Token);
+            if (cts.IsCancellationRequested || SearchBox.Text.Trim() != query || !MediaSearchOn(provider)) return;
+            var target = provider == MediaSearchProvider.Imdb ? _movies : _youtube;
+            target.Clear();
+            foreach (var result in results) target.Add(MediaRow(result));
+            UpdateSearchSections(query);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is HttpRequestException or System.Xml.XmlException or InvalidOperationException
+                                       or System.Text.Json.JsonException
+                                       or System.Text.RegularExpressions.RegexMatchTimeoutException)
+        {
+            Log.Write(provider + " search failed: " + ex.Message);
+        }
+    }
+
+    /// <summary>eBay listings from eBay's own API, after typing pauses; only with the person's keys (EbaySearch).</summary>
+    private async Task AddEbayListingsAsync(string query)
+    {
+        _ebayListings?.Cancel();
+        var cts = _ebayListings = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(350, cts.Token);
+            var results = await EbaySearch.SearchAsync(query, cts.Token);
+            if (cts.IsCancellationRequested || SearchBox.Text.Trim() != query || !App.Settings.Current.SearchEbay) return;
+            _ebay.Clear();
+            foreach (var result in results) _ebay.Add(MediaRow(result));
+            UpdateSearchSections(query);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException)
+        {
+            Log.Write("eBay search failed: " + ex.Message);
+        }
+    }
+
+    private static MediaEntry MediaRow(MediaSearchResult result)
+    {
+        var entry = new MediaEntry { Title = result.Title, Description = result.Description, Url = result.Url, ImageUrl = result.ImageUrl, Detail = result.Detail };
+        if (entry.ImageUrl is not null)
+        {
+            try
+            {
+                var bitmap = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage { DecodePixelWidth = 80 };
+                bitmap.ImageFailed += (_, _) => entry.Icon = null;
+                bitmap.UriSource = new Uri(entry.ImageUrl);
+                entry.Icon = bitmap;
+            }
+            catch (Exception ex) when (ex is UriFormatException or ArgumentException) { }
+        }
+        return entry;
+    }
+
+    private void ShowEbayKeyStatus() =>
+        EbayKeysStatus.Text = EbaySearch.HasKeys
+            ? "Keys saved in Windows Credential Manager. Listings show while Search eBay is on."
+            : "No keys saved: Search eBay opens eBay in your browser.";
+
+    private void EbayKeys_Save(object sender, RoutedEventArgs e)
+    {
+        if (EbayAppIdBox.Text.Trim().Length == 0 || EbayCertIdBox.Password.Trim().Length == 0)
+        {
+            EbayKeysStatus.Text = "Enter both the App ID and the Cert ID.";
+            return;
+        }
+        EbaySearch.SaveKeys(EbayAppIdBox.Text, EbayCertIdBox.Password);
+        EbayAppIdBox.Text = "";
+        EbayCertIdBox.Password = "";
+        ShowEbayKeyStatus();
+    }
+
+    private void EbayKeys_Remove(object sender, RoutedEventArgs e)
+    {
+        EbaySearch.SaveKeys("", "");
+        _ebayListings?.Cancel();
+        _ebay.Clear();
+        EbaySection.Visibility = Visibility.Collapsed;
+        ShowEbayKeyStatus();
+    }
+
+    private static bool MediaSearchOn(MediaSearchProvider provider) =>
+        provider == MediaSearchProvider.Imdb ? App.Settings.Current.SearchIMDb : App.Settings.Current.SearchYouTube;
+
+    private void Media_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is MediaEntry entry)
+        {
+            HideMenu();
+            Launcher.Open(entry.Url);
         }
     }
 
@@ -1069,21 +1208,29 @@ public sealed partial class MenuWindow : Window
         });
     }
 
-    /// <summary>LinkedIn is a browser handoff, not a profile scraper or an authenticated API integration.</summary>
-    private void AddLinkedInRows(string query)
+    /// <summary>
+    /// One row per site search that is switched on, each opening that site's own search page in the browser.
+    /// Nothing is sent to these sites until a row is opened (SiteSearch).
+    /// </summary>
+    private void AddSiteSearchRows(string query)
     {
-        if (!App.Settings.Current.SearchLinkedIn || query.Length < 2) return;
-        foreach (var scope in LinkedInSearch.Scopes)
+        if (query.Length < 2) return;
+        var settings = App.Settings.Current;
+        void Add(bool on, string site, string url)
         {
+            if (!on) return;
             _web.Add(new QuickRow
             {
                 Glyph = GlobeGlyph,
-                Title = $"Search LinkedIn {scope.Label.ToLowerInvariant()} for “{query}”",
-                Subtitle = "Opens LinkedIn in your browser",
+                Title = $"Search {site} for “{query}”",
+                Subtitle = $"Opens {site} in your browser",
                 ActionText = "Search",
-                WebUrl = LinkedInSearch.UrlFor(scope.Scope, query),
+                WebUrl = url,
             });
         }
+        Add(settings.SearchLinkedIn, "LinkedIn", SiteSearch.LinkedIn(query));
+        Add(settings.SearchAmazon, "Amazon", SiteSearch.Amazon(query));
+        Add(settings.SearchEbay, "eBay", SiteSearch.Ebay(query));
     }
 
     /// <summary>Redoes the quick and web rows for what is typed (after a switch or the engine changed).</summary>
@@ -1096,7 +1243,7 @@ public sealed partial class MenuWindow : Window
         _web.Clear();
         AddQuickAnswer(query);
         AddWebRow(query);
-        AddLinkedInRows(query);
+        AddSiteSearchRows(query);
         UpdateSearchSections(query);
     }
 
@@ -1431,6 +1578,42 @@ public sealed partial class MenuWindow : Window
             BattleNetCatalog.ForgetPictures();
         }
         else _ = LoadBattleNetPicturesAsync();
+    }
+
+    private void IMDbToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.SearchIMDb == IMDbToggle.IsOn) return;
+        App.Settings.Current.SearchIMDb = IMDbToggle.IsOn;
+        App.Settings.Save();
+        if (!IMDbToggle.IsOn) { _movieSearch?.Cancel(); _movies.Clear(); MoviesSection.Visibility = Visibility.Collapsed; }
+        else if (SearchBox.Text.Trim().Length >= 3) _ = AddMediaResultsAsync(SearchBox.Text.Trim(), MediaSearchProvider.Imdb);
+    }
+
+    private void AmazonToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.SearchAmazon == AmazonToggle.IsOn) return;
+        App.Settings.Current.SearchAmazon = AmazonToggle.IsOn;
+        App.Settings.Save();
+        RefreshQuickRows();
+    }
+
+    private void EbayToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.SearchEbay == EbayToggle.IsOn) return;
+        App.Settings.Current.SearchEbay = EbayToggle.IsOn;
+        App.Settings.Save();
+        RefreshQuickRows();
+        if (!EbayToggle.IsOn) { _ebayListings?.Cancel(); _ebay.Clear(); EbaySection.Visibility = Visibility.Collapsed; }
+        else if (SearchBox.Text.Trim().Length >= 3 && EbaySearch.HasKeys) _ = AddEbayListingsAsync(SearchBox.Text.Trim());
+    }
+
+    private void YouTubeToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.SearchYouTube == YouTubeToggle.IsOn) return;
+        App.Settings.Current.SearchYouTube = YouTubeToggle.IsOn;
+        App.Settings.Save();
+        if (!YouTubeToggle.IsOn) { _youtubeSearch?.Cancel(); _youtube.Clear(); YouTubeSection.Visibility = Visibility.Collapsed; }
+        else if (SearchBox.Text.Trim().Length >= 3) _ = AddMediaResultsAsync(SearchBox.Text.Trim(), MediaSearchProvider.YouTube);
     }
 
     private void System_ItemClick(object sender, ItemClickEventArgs e)
