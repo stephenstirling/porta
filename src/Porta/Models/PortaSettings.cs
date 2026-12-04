@@ -49,6 +49,9 @@ public sealed class PortaSettings
     /// <summary>Show Steam store results for games that aren't installed (asks Steam online).</summary>
     public bool SearchSteamStore { get; set; } = true;
 
+    /// <summary>Show GOG store results for games that aren't installed, when GOG Galaxy is (asks GOG online).</summary>
+    public bool SearchGogStore { get; set; } = true;
+
     /// <summary>Show Wikipedia articles for what's typed (asks Wikipedia online). When off, nothing is sent.</summary>
     public bool SearchWikipedia { get; set; } = true;
 

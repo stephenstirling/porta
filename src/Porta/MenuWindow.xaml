@@ -497,9 +497,9 @@
                                           ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                             </StackPanel>
 
-                            <!-- Games from the Steam store that aren't installed: always below installed apps and games -->
+                            <!-- Games from the Steam and GOG stores that aren't installed: always below installed apps and games -->
                             <StackPanel x:Name="StoreSection" Visibility="Collapsed" Spacing="4">
-                                <TextBlock Text="From the Steam store" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
+                                <TextBlock x:Name="StoreHeader" Text="From the Steam store" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ListView x:Name="StoreList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Game_ItemClick"
                                           ItemTemplate="{StaticResource GameRowTemplate}"
@@ -562,6 +562,7 @@
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <HyperlinkButton x:Name="SteamStoreLink" Content="Steam" FontSize="12" Padding="7,4" Click="StoreLink_Click" Tag="steam" />
                         <HyperlinkButton x:Name="EpicStoreLink" Content="Epic Games" FontSize="12" Padding="7,4" Click="StoreLink_Click" Tag="epic" />
+                        <HyperlinkButton x:Name="GogStoreLink" Content="GOG" FontSize="12" Padding="7,4" Click="StoreLink_Click" Tag="gog" />
                         <HyperlinkButton x:Name="BattleNetStoreLink" Content="Battle.net" FontSize="12" Padding="7,4" Click="StoreLink_Click" Tag="battlenet" />
                         <HyperlinkButton x:Name="MsStoreLink" Content="Microsoft Store" FontSize="12" Padding="7,4" Click="StoreLink_Click" Tag="xbox" />
                     </StackPanel>
