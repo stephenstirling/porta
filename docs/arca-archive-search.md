@@ -4,7 +4,7 @@ Porta can search the file names and folder paths stored inside Arca's local arch
 
 ## Set up the catalog
 
-Use Arca's `--index-archives` command to create or update the catalog. Porta's default catalog location is:
+In Arca, open **Options › Search inside archives…**, add the folders that hold your archives and choose **Update now**. Arca keeps the catalog up to date when it starts (at most every 6 hours). From a script, Arca's `--index-archives` command creates or updates the catalog. Porta's default catalog location is:
 
 ```text
 %LOCALAPPDATA%\Arca\catalog.db
