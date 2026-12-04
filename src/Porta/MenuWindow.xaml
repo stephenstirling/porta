@@ -538,6 +538,13 @@
                                           ItemTemplate="{StaticResource MediaRowTemplate}"
                                           ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                             </StackPanel>
+                            <StackPanel x:Name="EbaySection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="Listings · eBay" FontSize="12" FontWeight="SemiBold" Margin="4,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="EbayList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Media_ItemClick"
+                                          ItemTemplate="{StaticResource MediaRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
 
                             <!-- Always the last row: opens the browser on your search engine. Nothing is sent until it is used. -->
                             <ListView x:Name="WebList" Visibility="Collapsed" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Web_ItemClick"
@@ -670,7 +677,7 @@
                                               Toggled="WikipediaToggle_Toggled" />
                                 <ToggleSwitch x:Name="IMDbToggle" Header="IMDb movie and TV previews" Toggled="IMDbToggle_Toggled" />
                                 <ToggleSwitch x:Name="YouTubeToggle" Header="YouTube video previews" Toggled="YouTubeToggle_Toggled" />
-                                <TextBlock Text="To find these, what you type is sent to Bing when you pause. Off by default; when off, nothing is sent."
+                                <TextBlock Text="When you pause typing, IMDb previews ask IMDb, and YouTube previews ask Bing and then YouTube. Off by default; when off, nothing is sent."
                                            FontSize="12" TextWrapping="Wrap" Margin="0,-2,0,4"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ToggleSwitch x:Name="WikipediaPicturesToggle" Header="Wikipedia pictures"
@@ -699,6 +706,17 @@
                                               Toggled="LinkedInSearchToggle_Toggled" />
                                 <ToggleSwitch x:Name="AmazonToggle" Header="Search Amazon" Toggled="AmazonToggle_Toggled" />
                                 <ToggleSwitch x:Name="EbayToggle" Header="Search eBay" Toggled="EbayToggle_Toggled" />
+                                <TextBlock Text="Optional: with your own free eBay developer keys (developer.ebay.com, a Production keyset), eBay listings show with photos and prices as you type. What you type is then sent to eBay when you pause."
+                                           FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBox x:Name="EbayAppIdBox" Header="eBay App ID (Client ID)" Margin="0,0,0,4" />
+                                <PasswordBox x:Name="EbayCertIdBox" Header="eBay Cert ID (Client Secret)" Margin="0,0,0,4" />
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,4">
+                                    <Button Content="Save keys" Click="EbayKeys_Save" />
+                                    <Button Content="Remove keys" Click="EbayKeys_Remove" />
+                                </StackPanel>
+                                <TextBlock x:Name="EbayKeysStatus" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <TextBlock Text="Each adds a row that opens that site's own search in your browser. Nothing is sent until you open it. LinkedIn's results page has tabs for people, companies, jobs and posts."
                                            FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

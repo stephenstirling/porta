@@ -41,6 +41,8 @@ public sealed partial class MenuWindow : Window
     private CancellationTokenSource? _wikiSearch;
     private readonly ObservableCollection<MediaEntry> _movies = [];
     private readonly ObservableCollection<MediaEntry> _youtube = [];
+    private readonly ObservableCollection<MediaEntry> _ebay = [];
+    private CancellationTokenSource? _ebayListings;
     private CancellationTokenSource? _movieSearch;
     private CancellationTokenSource? _youtubeSearch;
     private readonly ObservableCollection<QuickRow> _quick = []; // the calculation/conversion answer, on top
@@ -113,6 +115,8 @@ public sealed partial class MenuWindow : Window
         WikiList.ItemsSource = _wiki;
         MoviesList.ItemsSource = _movies;
         YouTubeList.ItemsSource = _youtube;
+        EbayList.ItemsSource = _ebay;
+        ShowEbayKeyStatus();
         BattleNetList.ItemsSource = _battleNet;
         CloseElsewhereToggle.IsOn = App.Settings.Current.CloseWhenClickedElsewhere;
         StartButtonToggle.IsOn = App.Settings.Current.OpenFromStartButton;
@@ -437,10 +441,13 @@ public sealed partial class MenuWindow : Window
         WikiSection.Visibility = Visibility.Collapsed;
         _movieSearch?.Cancel();
         _youtubeSearch?.Cancel();
+        _ebayListings?.Cancel();
         _movies.Clear();
         _youtube.Clear();
+        _ebay.Clear();
         MoviesSection.Visibility = Visibility.Collapsed;
         YouTubeSection.Visibility = Visibility.Collapsed;
+        EbaySection.Visibility = Visibility.Collapsed;
         _currencySearch?.Cancel();
         _battleNetPictures?.Cancel();
         _quick.Clear();
@@ -536,6 +543,8 @@ public sealed partial class MenuWindow : Window
             _ = AddMediaResultsAsync(query, MediaSearchProvider.Imdb);
         if (query.Length >= 3 && App.Settings.Current.SearchYouTube)
             _ = AddMediaResultsAsync(query, MediaSearchProvider.YouTube);
+        if (query.Length >= 3 && App.Settings.Current.SearchEbay && EbaySearch.HasKeys)
+            _ = AddEbayListingsAsync(query);
     }
 
     private void UpdateSearchSections(string query)
@@ -553,9 +562,10 @@ public sealed partial class MenuWindow : Window
         WikiSection.Visibility = _wiki.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         MoviesSection.Visibility = _movies.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         YouTubeSection.Visibility = _youtube.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        EbaySection.Visibility = _ebay.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // "Nothing matches" only when every section is empty.
-        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _movies.Count == 0 && _youtube.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0 && _archives.Count == 0;
+        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _movies.Count == 0 && _youtube.Count == 0 && _ebay.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0 && _archives.Count == 0;
         NoResultsText.Text = $"Nothing matches “{query}”";
         // The quick answer and web rows sit at the top when nothing else matched; keep the message below them.
         NoResultsText.Margin = new Thickness(0, 40 + 56 * (_quick.Count + _web.Count), 0, 0);
@@ -619,30 +629,81 @@ public sealed partial class MenuWindow : Window
             if (cts.IsCancellationRequested || SearchBox.Text.Trim() != query || !MediaSearchOn(provider)) return;
             var target = provider == MediaSearchProvider.Imdb ? _movies : _youtube;
             target.Clear();
-            foreach (var result in results)
-            {
-                var entry = new MediaEntry { Title = result.Title, Description = result.Description, Url = result.Url, ImageUrl = result.ImageUrl, Detail = result.Detail };
-                target.Add(entry);
-                if (entry.ImageUrl is not null)
-                {
-                    try
-                    {
-                        var bitmap = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage { DecodePixelWidth = 80 };
-                        bitmap.ImageFailed += (_, _) => entry.Icon = null;
-                        bitmap.UriSource = new Uri(entry.ImageUrl);
-                        entry.Icon = bitmap;
-                    }
-                    catch (Exception ex) when (ex is UriFormatException or ArgumentException) { }
-                }
-            }
+            foreach (var result in results) target.Add(MediaRow(result));
             UpdateSearchSections(query);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is HttpRequestException or System.Xml.XmlException or InvalidOperationException
+                                       or System.Text.Json.JsonException
                                        or System.Text.RegularExpressions.RegexMatchTimeoutException)
         {
             Log.Write(provider + " search failed: " + ex.Message);
         }
+    }
+
+    /// <summary>eBay listings from eBay's own API, after typing pauses; only with the person's keys (EbaySearch).</summary>
+    private async Task AddEbayListingsAsync(string query)
+    {
+        _ebayListings?.Cancel();
+        var cts = _ebayListings = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(350, cts.Token);
+            var results = await EbaySearch.SearchAsync(query, cts.Token);
+            if (cts.IsCancellationRequested || SearchBox.Text.Trim() != query || !App.Settings.Current.SearchEbay) return;
+            _ebay.Clear();
+            foreach (var result in results) _ebay.Add(MediaRow(result));
+            UpdateSearchSections(query);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException)
+        {
+            Log.Write("eBay search failed: " + ex.Message);
+        }
+    }
+
+    private static MediaEntry MediaRow(MediaSearchResult result)
+    {
+        var entry = new MediaEntry { Title = result.Title, Description = result.Description, Url = result.Url, ImageUrl = result.ImageUrl, Detail = result.Detail };
+        if (entry.ImageUrl is not null)
+        {
+            try
+            {
+                var bitmap = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage { DecodePixelWidth = 80 };
+                bitmap.ImageFailed += (_, _) => entry.Icon = null;
+                bitmap.UriSource = new Uri(entry.ImageUrl);
+                entry.Icon = bitmap;
+            }
+            catch (Exception ex) when (ex is UriFormatException or ArgumentException) { }
+        }
+        return entry;
+    }
+
+    private void ShowEbayKeyStatus() =>
+        EbayKeysStatus.Text = EbaySearch.HasKeys
+            ? "Keys saved in Windows Credential Manager. Listings show while Search eBay is on."
+            : "No keys saved: Search eBay opens eBay in your browser.";
+
+    private void EbayKeys_Save(object sender, RoutedEventArgs e)
+    {
+        if (EbayAppIdBox.Text.Trim().Length == 0 || EbayCertIdBox.Password.Trim().Length == 0)
+        {
+            EbayKeysStatus.Text = "Enter both the App ID and the Cert ID.";
+            return;
+        }
+        EbaySearch.SaveKeys(EbayAppIdBox.Text, EbayCertIdBox.Password);
+        EbayAppIdBox.Text = "";
+        EbayCertIdBox.Password = "";
+        ShowEbayKeyStatus();
+    }
+
+    private void EbayKeys_Remove(object sender, RoutedEventArgs e)
+    {
+        EbaySearch.SaveKeys("", "");
+        _ebayListings?.Cancel();
+        _ebay.Clear();
+        EbaySection.Visibility = Visibility.Collapsed;
+        ShowEbayKeyStatus();
     }
 
     private static bool MediaSearchOn(MediaSearchProvider provider) =>
@@ -1522,6 +1583,8 @@ public sealed partial class MenuWindow : Window
         App.Settings.Current.SearchEbay = EbayToggle.IsOn;
         App.Settings.Save();
         RefreshQuickRows();
+        if (!EbayToggle.IsOn) { _ebayListings?.Cancel(); _ebay.Clear(); EbaySection.Visibility = Visibility.Collapsed; }
+        else if (SearchBox.Text.Trim().Length >= 3 && EbaySearch.HasKeys) _ = AddEbayListingsAsync(SearchBox.Text.Trim());
     }
 
     private void YouTubeToggle_Toggled(object sender, RoutedEventArgs e)

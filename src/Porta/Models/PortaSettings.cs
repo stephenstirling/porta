@@ -52,13 +52,16 @@ public sealed class PortaSettings
     /// <summary>Show Wikipedia articles for what's typed (asks Wikipedia online). When off, nothing is sent.</summary>
     public bool SearchWikipedia { get; set; } = true;
 
-    /// <summary>Show IMDb title previews, found by sending what's typed to Bing. Off by default; when off, nothing is sent.</summary>
+    /// <summary>Show IMDb title previews, asked of IMDb's suggestion list. Off by default; when off, nothing is sent.</summary>
     public bool SearchIMDb { get; set; } = false;
 
     /// <summary>Offer a "Search Amazon" row. Nothing is sent until the row is opened in the browser.</summary>
     public bool SearchAmazon { get; set; } = false;
 
-    /// <summary>Offer a "Search eBay" row. Nothing is sent until the row is opened in the browser.</summary>
+    /// <summary>
+    /// Offer a "Search eBay" row, which sends nothing until opened. With eBay keys saved (EbaySearch), listings with
+    /// photos and prices also show as you type, which sends what's typed to eBay.
+    /// </summary>
     public bool SearchEbay { get; set; } = false;
 
     /// <summary>Show YouTube video previews, found by sending what's typed to Bing. Off by default; when off, nothing is sent.</summary>
