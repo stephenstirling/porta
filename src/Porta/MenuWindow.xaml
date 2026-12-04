@@ -525,7 +525,7 @@
                             </StackPanel>
 
                             <StackPanel x:Name="MoviesSection" Visibility="Collapsed" Spacing="4">
-                                <TextBlock Text="Movies and TV · IMDb" FontSize="12" FontWeight="SemiBold" Margin="4,0,0,0"
+                                <TextBlock Text="Movies and TV · IMDb" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ListView x:Name="MoviesList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Media_ItemClick"
                                           ItemTemplate="{StaticResource MediaRowTemplate}"
@@ -533,14 +533,14 @@
                             </StackPanel>
 
                             <StackPanel x:Name="YouTubeSection" Visibility="Collapsed" Spacing="4">
-                                <TextBlock Text="Videos · YouTube" FontSize="12" FontWeight="SemiBold" Margin="4,0,0,0"
+                                <TextBlock Text="Videos · YouTube" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ListView x:Name="YouTubeList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Media_ItemClick"
                                           ItemTemplate="{StaticResource MediaRowTemplate}"
                                           ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                             </StackPanel>
                             <StackPanel x:Name="EbaySection" Visibility="Collapsed" Spacing="4">
-                                <TextBlock Text="Listings · eBay" FontSize="12" FontWeight="SemiBold" Margin="4,0,0,0"
+                                <TextBlock Text="Listings · eBay" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ListView x:Name="EbayList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Media_ItemClick"
                                           ItemTemplate="{StaticResource MediaRowTemplate}"
