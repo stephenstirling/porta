@@ -13,14 +13,14 @@
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Default">
                     <!-- Right pane: a slightly lighter frosted tint than the left, with a soft border of its own -->
-                    <SolidColorBrush x:Key="PortaRailBrush" Color="#FFFFFF" Opacity="0.09" />
-                    <SolidColorBrush x:Key="PortaRailBorderBrush" Color="#FFFFFF" Opacity="0.13" />
-                    <SolidColorBrush x:Key="PortaHairlineBrush" Color="#FFFFFF" Opacity="0.10" />
+                    <SolidColorBrush x:Key="PortaRailBrush" Color="#FFFFFF" Opacity="0.05" />
+                    <SolidColorBrush x:Key="PortaRailBorderBrush" Color="#FFFFFF" Opacity="0.06" />
+                    <SolidColorBrush x:Key="PortaHairlineBrush" Color="#FFFFFF" Opacity="0.15" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="PortaRailBrush" Color="#FFFFFF" Opacity="0.35" />
-                    <SolidColorBrush x:Key="PortaRailBorderBrush" Color="#0F1428" Opacity="0.10" />
-                    <SolidColorBrush x:Key="PortaHairlineBrush" Color="#0F1428" Opacity="0.10" />
+                    <SolidColorBrush x:Key="PortaRailBrush" Color="#FFFFFF" Opacity="0.22" />
+                    <SolidColorBrush x:Key="PortaRailBorderBrush" Color="#0F1428" Opacity="0.05" />
+                    <SolidColorBrush x:Key="PortaHairlineBrush" Color="#0F1428" Opacity="0.08" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
@@ -30,10 +30,11 @@
                 <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="HorizontalAlignment" Value="Stretch" />
                 <Setter Property="HorizontalContentAlignment" Value="Left" />
-                <Setter Property="Height" Value="34" />
-                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Height" Value="32" />
+                <Setter Property="FontSize" Value="12" />
                 <Setter Property="Padding" Value="10,0" />
-                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             </Style>
             <Style x:Key="RailIconButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
                 <Setter Property="Background" Value="Transparent" />
@@ -84,6 +85,30 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                         <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{x:Bind Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="Open" VerticalAlignment="Center" FontWeight="SemiBold"
+                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                </Grid>
+            </DataTemplate>
+
+            <!-- A movie or product preview from web search -->
+            <DataTemplate x:Key="MediaRowTemplate" x:DataType="m:MediaEntry">
+                <Grid ColumnSpacing="12" Height="58">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="48" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="44" Height="52">
+                        <Border CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
+                            <TextBlock Text="{x:Bind Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Image Source="{x:Bind Icon, Mode=OneWay}" Stretch="UniformToFill" />
+                    </Grid>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis" MaxLines="2"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
                     <TextBlock Grid.Column="2" Text="Open" VerticalAlignment="Center" FontWeight="SemiBold"
@@ -243,7 +268,7 @@
         </Grid.RowDefinitions>
 
         <!-- ===== Left: search, pinned, all apps ===== -->
-        <Grid Grid.Row="1" Padding="24,24,20,16" RowSpacing="14">
+        <Grid Grid.Row="1" Padding="28,26,22,18" RowSpacing="16">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -331,7 +356,7 @@
                               DragItemsStarting="PinnedGrid_DragItemsStarting" DragItemsCompleted="PinnedGrid_DragItemsCompleted">
                         <GridView.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="4" ItemWidth="86" ItemHeight="82" />
+                                <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="4" ItemWidth="86" ItemHeight="88" />
                             </ItemsPanelTemplate>
                         </GridView.ItemsPanel>
                         <GridView.ItemTemplate>
@@ -339,7 +364,7 @@
                                 <StackPanel Width="82" Spacing="4" VerticalAlignment="Top" Background="Transparent"
                                             RightTapped="Item_RightTapped" ToolTipService.ToolTip="{x:Bind Name}">
                                     <Grid Width="40" Height="40" HorizontalAlignment="Center">
-                                        <Border CornerRadius="10" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
+                                        <Border CornerRadius="12" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
                                             <TextBlock Text="{x:Bind Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
                                         <Image Source="{x:Bind Icon, Mode=OneWay}" Width="32" Height="32" />
@@ -433,7 +458,7 @@
 
                             <!-- Games from Steam, Epic, Battle.net and Xbox -->
                             <StackPanel x:Name="GamesSection" Visibility="Collapsed" Spacing="4">
-                                <TextBlock Text="Games" FontSize="12" FontWeight="SemiBold" Margin="4,0,0,0"
+                                <TextBlock Text="Games" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ListView x:Name="GamesList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Game_ItemClick"
                                           ItemTemplate="{StaticResource GameRowTemplate}"
@@ -446,7 +471,7 @@
 
                             <!-- Windows tools, Settings pages and power actions: below Apps -->
                             <StackPanel x:Name="SystemSection" Visibility="Collapsed" Spacing="4">
-                                <TextBlock Text="System and settings" FontSize="12" FontWeight="SemiBold" Margin="4,0,0,0"
+                                <TextBlock Text="System and settings" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ListView x:Name="SystemList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="System_ItemClick"
                                           ItemTemplate="{StaticResource SystemRowTemplate}"
@@ -455,7 +480,7 @@
 
                             <!-- Recent files and folders (off until "Search recent files and folders" is on): below apps, games and tools -->
                             <StackPanel x:Name="PathsSection" Visibility="Collapsed" Spacing="4">
-                                <TextBlock Text="Recent files and folders" FontSize="12" FontWeight="SemiBold" Margin="4,0,0,0"
+                                <TextBlock Text="Recent files and folders" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ListView x:Name="PathsList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Path_ItemClick"
                                           ItemTemplate="{StaticResource PathRowTemplate}"
@@ -465,7 +490,7 @@
 
                             <!-- Files inside archives indexed by Arca -->
                             <StackPanel x:Name="ArchiveSection" Visibility="Collapsed" Spacing="4">
-                                <TextBlock Text="Inside archives" FontSize="12" FontWeight="SemiBold" Margin="4,0,0,0"
+                                <TextBlock Text="Inside archives" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ListView x:Name="ArchiveList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Archive_ItemClick"
                                           ItemTemplate="{StaticResource ArchiveRowTemplate}"
@@ -474,7 +499,7 @@
 
                             <!-- Games from the Steam and GOG stores that aren't installed: always below installed apps and games -->
                             <StackPanel x:Name="StoreSection" Visibility="Collapsed" Spacing="4">
-                                <TextBlock x:Name="StoreHeader" Text="From the Steam store" FontSize="12" FontWeight="SemiBold" Margin="4,0,0,0"
+                                <TextBlock x:Name="StoreHeader" Text="From the Steam store" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ListView x:Name="StoreList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Game_ItemClick"
                                           ItemTemplate="{StaticResource GameRowTemplate}"
@@ -483,7 +508,7 @@
 
                             <!-- Battle.net games from Assets\battlenet-games.json: below Steam store rows, above Wikipedia -->
                             <StackPanel x:Name="BattleNetSection" Visibility="Collapsed" Spacing="4">
-                                <TextBlock Text="Battle.net games" FontSize="12" FontWeight="SemiBold" Margin="4,0,0,0"
+                                <TextBlock Text="Battle.net games" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ListView x:Name="BattleNetList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Game_ItemClick"
                                           ItemTemplate="{StaticResource GameRowTemplate}"
@@ -492,10 +517,33 @@
 
                             <!-- Wikipedia articles (online; "Search Wikipedia" turns it off) -->
                             <StackPanel x:Name="WikiSection" Visibility="Collapsed" Spacing="4">
-                                <TextBlock Text="From Wikipedia" FontSize="12" FontWeight="SemiBold" Margin="4,0,0,0"
+                                <TextBlock Text="From Wikipedia" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ListView x:Name="WikiList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Wiki_ItemClick"
                                           ItemTemplate="{StaticResource WikiRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+
+                            <StackPanel x:Name="MoviesSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="Movies and TV · IMDb" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="MoviesList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Media_ItemClick"
+                                          ItemTemplate="{StaticResource MediaRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+
+                            <StackPanel x:Name="YouTubeSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="Videos · YouTube" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="YouTubeList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Media_ItemClick"
+                                          ItemTemplate="{StaticResource MediaRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+                            <StackPanel x:Name="EbaySection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="Listings · eBay" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="EbayList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Media_ItemClick"
+                                          ItemTemplate="{StaticResource MediaRowTemplate}"
                                           ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                             </StackPanel>
 
@@ -523,7 +571,7 @@
         </Grid>
 
         <!-- ===== Right: account, places, power ===== -->
-        <Border Grid.Row="1" Grid.Column="1" CornerRadius="0,8,8,0"
+        <Border Grid.Row="1" Grid.Column="1" CornerRadius="0,12,12,0"
                 Background="{ThemeResource PortaRailBrush}"
                 BorderThickness="1,0,0,0" BorderBrush="{ThemeResource PortaRailBorderBrush}">
         <Grid Padding="10,42,10,12" RowSpacing="2">
@@ -536,7 +584,7 @@
             </Grid.RowDefinitions>
 
             <!-- The picture itself sits on the panel's top edge (below); the name goes under it. -->
-            <TextBlock x:Name="UserNameText" Margin="0,0,0,14" FontSize="20" FontWeight="SemiLight"
+            <TextBlock x:Name="UserNameText" Margin="0,0,0,14" FontSize="18" FontWeight="Light"
                        HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
 
             <StackPanel Grid.Row="1" Spacing="0">
@@ -629,6 +677,11 @@
                                               Toggled="ShowUpdateOptionsToggle_Toggled" />
                                 <ToggleSwitch x:Name="WikipediaToggle" Header="Search Wikipedia"
                                               Toggled="WikipediaToggle_Toggled" />
+                                <ToggleSwitch x:Name="IMDbToggle" Header="IMDb movie and TV previews" Toggled="IMDbToggle_Toggled" />
+                                <ToggleSwitch x:Name="YouTubeToggle" Header="YouTube video previews" Toggled="YouTubeToggle_Toggled" />
+                                <TextBlock Text="When you pause typing, IMDb previews ask IMDb, and YouTube previews ask Bing and then YouTube. Off by default; when off, nothing is sent."
+                                           FontSize="12" TextWrapping="Wrap" Margin="0,-2,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ToggleSwitch x:Name="WikipediaPicturesToggle" Header="Wikipedia pictures"
                                               Toggled="WikipediaPicturesToggle_Toggled" />
                                 <ToggleSwitch x:Name="EpicLibraryToggle" Header="Epic library"
@@ -651,9 +704,22 @@
                                               Toggled="CurrencyRatesToggle_Toggled" />
                                 <ToggleSwitch x:Name="WebSearchToggle" Header="Search the web"
                                               Toggled="WebSearchToggle_Toggled" />
-                                <ToggleSwitch x:Name="LinkedInSearchToggle" Header="LinkedIn search"
+                                <ToggleSwitch x:Name="LinkedInSearchToggle" Header="Search LinkedIn"
                                               Toggled="LinkedInSearchToggle_Toggled" />
-                                <TextBlock Text="Offers People, Companies, Jobs and Posts searches. Nothing is sent until you open a LinkedIn result; LinkedIn may require you to sign in."
+                                <ToggleSwitch x:Name="AmazonToggle" Header="Search Amazon" Toggled="AmazonToggle_Toggled" />
+                                <ToggleSwitch x:Name="EbayToggle" Header="Search eBay" Toggled="EbayToggle_Toggled" />
+                                <TextBlock Text="Optional: with your own free eBay developer keys (developer.ebay.com, a Production keyset), eBay listings show with photos and prices as you type. What you type is then sent to eBay when you pause."
+                                           FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBox x:Name="EbayAppIdBox" Header="eBay App ID (Client ID)" Margin="0,0,0,4" />
+                                <PasswordBox x:Name="EbayCertIdBox" Header="eBay Cert ID (Client Secret)" Margin="0,0,0,4" />
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,4">
+                                    <Button Content="Save keys" Click="EbayKeys_Save" />
+                                    <Button Content="Remove keys" Click="EbayKeys_Remove" />
+                                </StackPanel>
+                                <TextBlock x:Name="EbayKeysStatus" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="Each adds a row that opens that site's own search in your browser. Nothing is sent until you open it. LinkedIn's results page has tabs for people, companies, jobs and posts."
                                            FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ComboBox x:Name="WebEngineBox" Header="Web search engine" HorizontalAlignment="Stretch" Margin="0,0,0,4"
@@ -720,12 +786,12 @@
              is two pieces that stop 4 px short of the picture's ring, so the edge looks cut out around it:
              the circle's centre is the middle of the 216 px right column, its ring 32 px in radius, so each
              piece ends 32 + 4 = 36 px from the centre, i.e. 72 px into the column from either side. -->
-        <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="0,0,144,0" Height="8" VerticalAlignment="Top"
-                BorderThickness="1,1,0,0" CornerRadius="8,0,0,0" BorderBrush="{ThemeResource PortaHairlineBrush}" IsHitTestVisible="False" />
-        <Border Grid.Row="1" Grid.Column="1" Width="72" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top"
-                BorderThickness="0,1,1,0" CornerRadius="0,8,0,0" BorderBrush="{ThemeResource PortaHairlineBrush}" IsHitTestVisible="False" />
-        <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0"
-                BorderThickness="1,0,1,1" CornerRadius="0,0,8,8" BorderBrush="{ThemeResource PortaHairlineBrush}" IsHitTestVisible="False" />
+        <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="0,0,144,0" Height="12" VerticalAlignment="Top"
+                BorderThickness="1,1,0,0" CornerRadius="12,0,0,0" BorderBrush="{ThemeResource PortaHairlineBrush}" IsHitTestVisible="False" />
+        <Border Grid.Row="1" Grid.Column="1" Width="72" Height="12" HorizontalAlignment="Right" VerticalAlignment="Top"
+                BorderThickness="0,1,1,0" CornerRadius="0,12,0,0" BorderBrush="{ThemeResource PortaHairlineBrush}" IsHitTestVisible="False" />
+        <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="0,12,0,0"
+                BorderThickness="1,0,1,1" CornerRadius="0,0,12,12" BorderBrush="{ThemeResource PortaHairlineBrush}" IsHitTestVisible="False" />
 
         <!-- Account picture, centred on the right pane's top edge (60 px with a thin ring = 64 px circle).
              Last in the file so it's drawn above both panes and the hairline: nothing crosses the photo. -->
