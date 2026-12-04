@@ -694,7 +694,7 @@
                                               Toggled="RecentFilesToggle_Toggled" />
                                 <ToggleSwitch x:Name="SearchArchivesToggle" Header="Search inside archives"
                                               Toggled="SearchArchivesToggle_Toggled" />
-                                <TextBlock Text="Uses Arca's local catalog at %LOCALAPPDATA%\Arca\catalog.db. Index folders with Arca's --index-archives command."
+                                <TextBlock Text="Finds files inside archives in the folders chosen in Arca (Options › Search inside archives). Read from this PC only."
                                            FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <HyperlinkButton x:Name="ExcludeFoldersButton" Content="Exclude folders…" Margin="0,-4,0,4" Click="ExcludeFolders_Click" />
