@@ -2,7 +2,7 @@ using Microsoft.UI.Xaml;
 
 namespace Porta.Models;
 
-public enum GameLauncher { Steam, Epic, BattleNet, Xbox }
+public enum GameLauncher { Steam, Epic, BattleNet, Xbox, Gog }
 
 /// <summary>A game from one of the PC launchers, installed or from a store search.</summary>
 public sealed class GameEntry : IconItem
@@ -46,6 +46,7 @@ public sealed class GameEntry : IconItem
         GameLauncher.Epic => "Epic Games",
         GameLauncher.BattleNet => "Battle.net",
         GameLauncher.Xbox => "Xbox",
+        GameLauncher.Gog => "GOG",
         _ => "",
     };
 

@@ -32,7 +32,7 @@ public sealed partial class MenuWindow : Window
     private readonly ObservableCollection<RecentItem> _recent = [];
     private readonly ObservableCollection<AppEntry> _results = [];
     private readonly ObservableCollection<GameEntry> _games = [];
-    private readonly ObservableCollection<GameEntry> _store = []; // Steam store results, shown below installed items
+    private readonly ObservableCollection<GameEntry> _store = []; // Steam and GOG store results, shown below installed items
     private readonly ObservableCollection<SystemEntry> _system = []; // Windows tools, Settings pages, power actions
     private ContentDialog? _confirmDialog;
     private CancellationTokenSource? _storeSearch;
@@ -508,8 +508,8 @@ public sealed partial class MenuWindow : Window
         _ = AddArchiveRowsAsync(query);
         _ = LoadBattleNetPicturesAsync(); // after the text is up
 
-        if (query.Length >= 3 && App.Settings.Current.SearchSteamStore && App.Games.Launchers.Contains(GameLauncher.Steam))
-            _ = AddSteamStoreResultsAsync(query);
+        if (query.Length >= 3)
+            _ = AddStoreResultsAsync(query);
         if (query.Length >= 3 && App.Settings.Current.SearchWikipedia)
             _ = AddWikipediaResultsAsync(query);
     }
@@ -537,7 +537,7 @@ public sealed partial class MenuWindow : Window
 
         var launchers = App.Games.Launchers;
         SteamStoreLink.Visibility = launchers.Contains(GameLauncher.Steam) ? Visibility.Visible : Visibility.Collapsed;
-        // Epic and Battle.net open in the browser, so they're offered even when the launcher isn't installed.
+        // Epic, GOG and Battle.net open in the browser, so they're offered even when the launcher isn't installed.
         MsStoreLink.Visibility = Visibility.Visible;
         // Offer store searches when the query looks like it might be a game: nothing else answered it,
         // or games already matched.
@@ -547,36 +547,57 @@ public sealed partial class MenuWindow : Window
         EnsureSelection();
     }
 
-    /// <summary>Steam store results for games that aren't installed. Online; Settings › Search can turn it off.</summary>
-    private async Task AddSteamStoreResultsAsync(string query)
+    /// <summary>
+    /// Store results for games that aren't installed, from the stores whose launcher is on this PC (Steam, GOG), up to
+    /// three in all. Online; each store has its own switch in settings, and one store failing leaves the other's rows.
+    /// </summary>
+    private async Task AddStoreResultsAsync(string query)
     {
+        var settings = App.Settings.Current;
+        var launchers = App.Games.Launchers;
+        bool steam = settings.SearchSteamStore && launchers.Contains(GameLauncher.Steam);
+        bool gog = settings.SearchGogStore && launchers.Contains(GameLauncher.Gog);
+        if (!steam && !gog) return;
+
+        _storeSearch?.Cancel();
         var cts = _storeSearch = new CancellationTokenSource();
         try
         {
             await Task.Delay(300, cts.Token); // wait for typing to pause
-            var installed = App.Games.Games.Where(g => g.Launcher == GameLauncher.Steam && g.LauncherId is not null)
-                .Select(g => g.LauncherId!).ToHashSet();
-            var store = await SteamLibrary.SearchStoreAsync(query, installed, cts.Token);
+            HashSet<string> InstalledIds(GameLauncher launcher) => App.Games.Games
+                .Where(g => g.Launcher == launcher && g.LauncherId is not null).Select(g => g.LauncherId!).ToHashSet();
+            var searches = new List<Task<List<GameEntry>>>();
+            if (steam) searches.Add(Quietly(SteamLibrary.SearchStoreAsync(query, InstalledIds(GameLauncher.Steam), cts.Token), cts.Token));
+            if (gog) searches.Add(Quietly(GogLibrary.SearchStoreAsync(query, InstalledIds(GameLauncher.Gog), cts.Token), cts.Token));
+            var found = await Task.WhenAll(searches);
             if (cts.IsCancellationRequested || SearchBox.Text.Trim() != query) return;
 
             _store.Clear();
-            foreach (var g in store)
+            // Take turns between stores so one store's three rows don't hide the other's best match.
+            var queue = Enumerable.Range(0, found.Max(f => f.Count))
+                .SelectMany(i => found.Where(f => i < f.Count).Select(f => f[i]));
+            foreach (var g in queue)
             {
                 if (_store.Count == 3) break;
-                // Skip a store result only for a game already shown from Steam itself; the same title from
-                // Epic stays, so both stores show with their labels.
-                if (_games.Any(x => x.Launcher == GameLauncher.Steam && x.Name.Equals(g.Name, StringComparison.OrdinalIgnoreCase)) ||
+                // Skip a store result only for a game already shown from that same launcher; the same title from
+                // another store stays, so both show with their labels.
+                if (_games.Any(x => x.Launcher == g.Launcher && x.Name.Equals(g.Name, StringComparison.OrdinalIgnoreCase)) ||
                     _results.Any(x => x.Name.Equals(g.Name, StringComparison.OrdinalIgnoreCase))) continue;
                 _store.Add(g);
                 if (g.CoverPath is not null) g.Icon = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(g.CoverPath));
             }
+            var stores = _store.Select(g => g.Launcher).Distinct().ToList();
+            StoreHeader.Text = stores.Count == 1 ? $"From the {_store[0].LauncherName} store" : "From game stores";
             UpdateSearchSections(query);
         }
         catch (OperationCanceledException) { }
-        catch (Exception)
-        {
-            // Offline or Steam is slow: installed results are already showing, so stay quiet.
-        }
+    }
+
+    /// <summary>A store's rows, or none when it is offline, slow or changed: installed results are already showing.</summary>
+    private static async Task<List<GameEntry>> Quietly(Task<List<GameEntry>> search, CancellationToken ct)
+    {
+        try { return await search; }
+        catch (Exception) when (!ct.IsCancellationRequested) { return []; }
     }
 
     /// <summary>
@@ -1466,6 +1487,7 @@ public sealed partial class MenuWindow : Window
             "steam" => $"steam://openurl/https://store.steampowered.com/search/?term={Uri.EscapeDataString(q)}",
             "epic" => EpicLibrary.StoreSearchUrl(q),
             "battlenet" => BattleNetLibrary.ShopUrl,
+            "gog" => GogLibrary.StoreSearchUrl(q),
             _ => XboxLibrary.StoreSearchUrl(q),
         };
         HideMenu();
