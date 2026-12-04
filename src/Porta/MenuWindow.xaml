@@ -650,6 +650,11 @@
                                               Toggled="CurrencyRatesToggle_Toggled" />
                                 <ToggleSwitch x:Name="WebSearchToggle" Header="Search the web"
                                               Toggled="WebSearchToggle_Toggled" />
+                                <ToggleSwitch x:Name="LinkedInSearchToggle" Header="LinkedIn search"
+                                              Toggled="LinkedInSearchToggle_Toggled" />
+                                <TextBlock Text="Offers People, Companies, Jobs and Posts searches. Nothing is sent until you open a LinkedIn result; LinkedIn may require you to sign in."
+                                           FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ComboBox x:Name="WebEngineBox" Header="Web search engine" HorizontalAlignment="Stretch" Margin="0,0,0,4"
                                           SelectionChanged="WebEngineBox_SelectionChanged">
                                     <ComboBoxItem Content="Google" />
