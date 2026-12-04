@@ -15,6 +15,8 @@ public sealed class QuickRow
     public string? CopyText { get; init; }
     /// <summary>The query a web search row opens; null for other rows.</summary>
     public string? WebQuery { get; init; }
+    /// <summary>A fully formed provider URL; when set it takes precedence over the default web engine.</summary>
+    public string? WebUrl { get; init; }
 
     public Visibility ActionVisibility => ActionText.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 }

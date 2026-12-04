@@ -84,6 +84,9 @@ public sealed class PortaSettings
     /// <summary>A "Search the web" row at the bottom of search results. Nothing is sent until it is clicked.</summary>
     public bool SearchTheWeb { get; set; } = true;
 
+    /// <summary>Offer LinkedIn People, Companies, Jobs and Posts searches. Queries are sent only when a result is opened.</summary>
+    public bool SearchLinkedIn { get; set; } = false;
+
     /// <summary>
     /// Which search engine that row opens in the browser: Google, DuckDuckGo or Bing. Null until the user picks one,
     /// which means Google; a saved pick is always kept.
