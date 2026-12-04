@@ -1477,7 +1477,29 @@ public sealed partial class MenuWindow : Window
         StartupOffInWindowsNote.Visibility = App.Settings.Current.StartAtSignIn == true && StartupRegistration.IsTurnedOffInWindows()
             ? Visibility.Visible : Visibility.Collapsed;
 
-    private void PaletteFlyout_Opening(object? sender, object e) => UpdateStartupNote();
+    private void PaletteFlyout_Opening(object? sender, object e)
+    {
+        UpdateStartupNote();
+        UpdateUpdatesNote();
+    }
+
+    /// <summary>Says who keeps Porta up to date. Checked on every opening: Integra can be installed while Porta runs.</summary>
+    private void UpdateUpdatesNote()
+    {
+        var integraFound = Integra.ExePath() is not null;
+        UpdatesNote.Text = Integra.InstalledThisCopy
+            ? "Updates come from Integra, which installed Porta. It checks for new versions and installs them."
+            : integraFound
+                ? "Porta doesn't update itself. Install it from Integra to get new versions automatically."
+                : "Porta doesn't update itself. Integra, the suite's installer, can install and update it.";
+        OpenIntegraButton.Visibility = integraFound ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OpenIntegra_Click(object sender, RoutedEventArgs e)
+    {
+        HideMenu();
+        Integra.Open();
+    }
 
     private void OpenStartupSettings_Click(object sender, RoutedEventArgs e)
     {
