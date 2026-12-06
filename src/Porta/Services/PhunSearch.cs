@@ -29,6 +29,9 @@ public static class PhunSearch
         return client;
     }
 
+    public static string BuildSearchUrl(string query) =>
+        $"https://{ForumHost}/search/?q={Uri.EscapeDataString(query.Trim())}&o=date&c%5Bnode%5D=15";
+
     public static async Task<List<PhunEntry>> SearchAsync(string query, CancellationToken ct)
     {
         query = query.Trim();
@@ -43,7 +46,7 @@ public static class PhunSearch
         try
         {
             // XenForo's search route accepts the query and node filter without needing a session.
-            var url = $"https://{ForumHost}/search/?q={Uri.EscapeDataString(query)}&o=date&c%5Bnode%5D=15";
+            var url = BuildSearchUrl(query);
             using var response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
 
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
