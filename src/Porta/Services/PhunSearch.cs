@@ -259,7 +259,7 @@ public static class PhunSearch
     private static bool LooksLikeLoginPage(string html) =>
         html.Contains("login_form", StringComparison.OrdinalIgnoreCase) ||
         html.Contains("Log in or Sign up", StringComparison.OrdinalIgnoreCase) ||
-        html.Contains("name=\"login\", StringComparison.OrdinalIgnoreCase);
+        html.Contains("name=\\\"login\\\"", StringComparison.OrdinalIgnoreCase);
 
     private static bool LooksLikeChallengePage(string html) =>
         html.Contains("Just a moment", StringComparison.OrdinalIgnoreCase) ||
