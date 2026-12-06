@@ -17,7 +17,7 @@ public sealed record MediaSearchResult(
     string? Detail);
 
 /// <summary>
-/// IMDb title and YouTube video previews. Neither site's pages are downloaded (both refuse automated reading):
+/// IMDb title and people previews, and YouTube video previews. Neither site's pages are downloaded (both refuse automated reading):
 /// IMDb answers from the suggestion list its own search box uses, which carries posters; YouTube videos are found
 /// through Bing's results and then named by YouTube's public oEmbed service, which gives the channel. Neither the
 /// IMDb list nor Bing's RSS output is a documented service, so a change on their side shows up as no results.
@@ -63,7 +63,10 @@ public static class MediaSearch
         return ParseImdbSuggestions(json.RootElement);
     }
 
-    /// <summary>Titles from IMDb's suggestion list ("d"); names and keywords in it are skipped.</summary>
+    /// <summary>
+    /// Titles and people from IMDb's suggestion list ("d"), in IMDb's own order, so searching a name shows the person's
+    /// profile first and a film title shows the film. Keywords and other entries are skipped.
+    /// </summary>
     internal static List<MediaSearchResult> ParseImdbSuggestions(JsonElement root)
     {
         var results = new List<MediaSearchResult>();
@@ -71,14 +74,23 @@ public static class MediaSearch
         foreach (var item in items.EnumerateArray())
         {
             var id = Text(item, "id");
-            var title = Text(item, "l");
-            if (id is null || title is null || !Regex.IsMatch(id, "^tt[0-9]+$", RegexOptions.None, RegexTimeout)) continue;
-            var year = item.TryGetProperty("y", out var y) && y.TryGetInt32(out var number) ? number.ToString() : null;
-            var kind = Text(item, "q") switch { "feature" => "Movie", null => null, var q => char.ToUpper(q[0]) + q[1..] };
-            var detail = string.Join(" · ", new[] { year, kind }.Where(part => !string.IsNullOrEmpty(part)));
-            var poster = item.TryGetProperty("i", out var image) ? Text(image, "imageUrl") : null;
-            results.Add(new MediaSearchResult(title, Text(item, "s") ?? "", $"https://www.imdb.com/title/{id}/",
-                SmallPoster(poster), detail.Length > 0 ? detail : "IMDb title"));
+            var name = Text(item, "l");
+            if (id is null || name is null) continue;
+            var poster = item.TryGetProperty("i", out var image) ? SmallPoster(Text(image, "imageUrl")) : null;
+            if (Regex.IsMatch(id, "^tt[0-9]+$", RegexOptions.None, RegexTimeout))
+            {
+                var year = item.TryGetProperty("y", out var y) && y.TryGetInt32(out var number) ? number.ToString() : null;
+                var kind = Text(item, "q") switch { "feature" => "Movie", null => null, var q => char.ToUpper(q[0]) + q[1..] };
+                var detail = string.Join(" · ", new[] { year, kind }.Where(part => !string.IsNullOrEmpty(part)));
+                results.Add(new MediaSearchResult(name, Text(item, "s") ?? "", $"https://www.imdb.com/title/{id}/",
+                    poster, detail.Length > 0 ? detail : "IMDb title"));
+            }
+            else if (Regex.IsMatch(id, "^nm[0-9]+$", RegexOptions.None, RegexTimeout))
+            {
+                // "s" is the person's main job and best-known title, e.g. "Actress, Lizzie McGuire (2001-2004)".
+                results.Add(new MediaSearchResult(name, Text(item, "s") ?? "", $"https://www.imdb.com/name/{id}/",
+                    poster, "IMDb profile"));
+            }
             if (results.Count == 4) break;
         }
         return results;

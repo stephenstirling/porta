@@ -525,7 +525,7 @@
                             </StackPanel>
 
                             <StackPanel x:Name="MoviesSection" Visibility="Collapsed" Spacing="4">
-                                <TextBlock Text="Movies and TV · IMDb" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
+                                <TextBlock Text="IMDb" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ListView x:Name="MoviesList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Media_ItemClick"
                                           ItemTemplate="{StaticResource MediaRowTemplate}"
@@ -677,7 +677,7 @@
                                               Toggled="ShowUpdateOptionsToggle_Toggled" />
                                 <ToggleSwitch x:Name="WikipediaToggle" Header="Search Wikipedia"
                                               Toggled="WikipediaToggle_Toggled" />
-                                <ToggleSwitch x:Name="IMDbToggle" Header="IMDb movie and TV previews" Toggled="IMDbToggle_Toggled" />
+                                <ToggleSwitch x:Name="IMDbToggle" Header="IMDb movies, TV and people" Toggled="IMDbToggle_Toggled" />
                                 <ToggleSwitch x:Name="YouTubeToggle" Header="YouTube video previews" Toggled="YouTubeToggle_Toggled" />
                                 <TextBlock Text="When you pause typing, IMDb previews ask IMDb, and YouTube previews ask Bing and then YouTube. Off by default; when off, nothing is sent."
                                            FontSize="12" TextWrapping="Wrap" Margin="0,-2,0,4"
