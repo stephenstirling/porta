@@ -40,6 +40,7 @@ public static class PhunSearch
             using var response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden) return [];
             response.EnsureSuccessStatusCode();
+            if (response.RequestMessage?.RequestUri is not { Scheme: "https", Host: "forum.phun.org" }) return [];
             if (response.Content.Headers.ContentLength > MaxHtmlBytes) return [];
 
             await using var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
@@ -86,7 +87,7 @@ public static class PhunSearch
                 !uri.Host.Equals("forum.phun.org", StringComparison.OrdinalIgnoreCase) ||
                 !uri.AbsolutePath.Contains("/threads/", StringComparison.OrdinalIgnoreCase)) continue;
 
-            var title = Clean(link.InnerText);
+            var title = Clean(link.InnerText) ?? "";
             if (title.Length < 3 || !seen.Add(uri.GetLeftPart(UriPartial.Path))) continue;
 
             var row = link.Ancestors().FirstOrDefault(n =>
