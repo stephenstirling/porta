@@ -588,7 +588,9 @@ public sealed partial class MenuWindow : Window
         BattleNetSection.Visibility = _battleNet.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         WikiSection.Visibility = _wiki.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        PhunSection.Visibility = _phun.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        bool showPhun = App.Settings.Current.SearchPhun && query.Length >= 3;
+        PhunSection.Visibility = _phun.Count > 0 || showPhun ? Visibility.Visible : Visibility.Collapsed;
+        PhunEmptyText.Visibility = _phun.Count == 0 && showPhun ? Visibility.Visible : Visibility.Collapsed;
         MoviesSection.Visibility = _movies.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         YouTubeSection.Visibility = _youtube.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         EbaySection.Visibility = _ebay.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
