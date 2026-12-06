@@ -840,25 +840,35 @@ public sealed partial class MenuWindow : Window
 
     private async Task AddPhunResultsAsync(string query)
     {
-        var cts = _phunSearch = new CancellationTokenSource();
+        _phunSearch?.Cancel();
+        var cts = new CancellationTokenSource();
+        _phunSearch = cts;
         try
         {
             await Task.Delay(350, cts.Token);
             var results = await PhunSearch.SearchAsync(query, cts.Token);
-            if (cts.IsCancellationRequested || SearchBox.Text.Trim() != query || !App.Settings.Current.SearchPhun) return;
+            if (cts.IsCancellationRequested || !ReferenceEquals(_phunSearch, cts) ||
+                SearchBox.Text.Trim() != query || !App.Settings.Current.SearchPhun) return;
+
             _phun.Clear();
             foreach (var result in results)
             {
                 if (result.ThumbnailUrl is not null)
                 {
                     try { result.Thumbnail = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(result.ThumbnailUrl)); }
-                    catch (Exception ex) when (ex is UriFormatException or ArgumentException) { Log.Write("Invalid Phun thumbnail URL: " + ex.Message); }
+                    catch (Exception ex) when (ex is UriFormatException or ArgumentException)
+                    { Log.Write("Invalid Phun thumbnail URL: " + ex.Message); }
                 }
                 _phun.Add(result);
             }
             UpdateSearchSections(query);
         }
         catch (OperationCanceledException) { }
+        finally
+        {
+            if (ReferenceEquals(_phunSearch, cts)) _phunSearch = null;
+            cts.Dispose();
+        }
     }
 
     private void Phun_ItemClick(object sender, ItemClickEventArgs e)
@@ -1672,6 +1682,7 @@ public sealed partial class MenuWindow : Window
         if (!PhunToggle.IsOn)
         {
             _phunSearch?.Cancel();
+            _phunSearch = null;
             _phun.Clear();
             PhunSection.Visibility = Visibility.Collapsed;
         }
