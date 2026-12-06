@@ -494,7 +494,6 @@ public sealed partial class MenuWindow : Window
             SystemSection.Visibility = Visibility.Collapsed;
             var command = CommandRunner.CommandText(query);
             GamesSection.Visibility = Visibility.Collapsed;
-            StoreLinks.Visibility = Visibility.Collapsed;
             NoResultsText.Text = command.Length == 0
                 ? "Type a command to run, like > notepad or > ping 1.1.1.1"
                 : $"Enter runs “{command}” · Ctrl+Shift+Enter runs it as administrator";
@@ -591,15 +590,6 @@ public sealed partial class MenuWindow : Window
         // The quick answer and web rows sit at the top when nothing else matched; keep the message below them.
         NoResultsText.Margin = new Thickness(0, 40 + 56 * (_quick.Count + _web.Count), 0, 0);
         NoResultsText.Visibility = none ? Visibility.Visible : Visibility.Collapsed;
-
-        var launchers = App.Games.Launchers;
-        SteamStoreLink.Visibility = launchers.Contains(GameLauncher.Steam) ? Visibility.Visible : Visibility.Collapsed;
-        // Epic, GOG and Battle.net open in the browser, so they're offered even when the launcher isn't installed.
-        MsStoreLink.Visibility = Visibility.Visible;
-        // Offer store searches when the query looks like it might be a game: nothing else answered it,
-        // or games already matched.
-        StoreLinks.Visibility = query.Length >= 3 && (_games.Count > 0 || (_results.Count == 0 && _system.Count == 0))
-            ? Visibility.Visible : Visibility.Collapsed;
 
         EnsureSelection();
     }
@@ -1713,21 +1703,6 @@ public sealed partial class MenuWindow : Window
     {
         HideMenu();
         GameLibrary.Launch(game);
-    }
-
-    private void StoreLink_Click(object sender, RoutedEventArgs e)
-    {
-        var q = SearchBox.Text.Trim();
-        var url = ((FrameworkElement)sender).Tag switch
-        {
-            "steam" => $"steam://openurl/https://store.steampowered.com/search/?term={Uri.EscapeDataString(q)}",
-            "epic" => EpicLibrary.StoreSearchUrl(q),
-            "battlenet" => BattleNetLibrary.ShopUrl,
-            "gog" => GogLibrary.StoreSearchUrl(q),
-            _ => XboxLibrary.StoreSearchUrl(q),
-        };
-        HideMenu();
-        Launcher.Open(url);
     }
 
     // ---------- Account picture ----------
