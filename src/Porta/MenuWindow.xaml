@@ -62,6 +62,21 @@
                 </Grid>
             </DataTemplate>
 
+            <!-- One Phun forum thread in search -->
+            <DataTemplate x:Key="PhunRowTemplate" x:DataType="m:PhunEntry">
+                <Grid ColumnSpacing="12" MinHeight="66">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="52" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Border Width="48" Height="48" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}" VerticalAlignment="Top">
+                        <Image Source="{x:Bind Thumbnail, Mode=OneWay}" Stretch="UniformToFill" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="2">
+                        <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" />
+                        <TextBlock Text="{x:Bind Metadata}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind Snippet}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" MaxLines="2" />
+                    </StackPanel>
+                </Grid>
+            </DataTemplate>
+
             <!-- One Wikipedia article in search -->
             <DataTemplate x:Key="WikiRowTemplate" x:DataType="m:WikiEntry">
                 <Grid ColumnSpacing="12" Height="52">
@@ -524,6 +539,13 @@
                                           ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                             </StackPanel>
 
+                            <StackPanel x:Name="PhunSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="From Phun Forum" FontSize="11" Margin="6,0,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="PhunList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Phun_ItemClick"
+                                          ItemTemplate="{StaticResource PhunRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+
                             <StackPanel x:Name="MoviesSection" Visibility="Collapsed" Spacing="4">
                                 <TextBlock Text="IMDb" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -710,7 +732,7 @@
                                 </StackPanel>
                                 <TextBlock x:Name="EbayKeysStatus" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock Text="Each adds a row that opens that site's own search in your browser. Nothing is sent until you open it. LinkedIn's results page has tabs for people, companies, jobs and posts."
+                                <TextBlock Text="LinkedIn, Amazon and eBay add browser search rows. Phun search fetches public forum previews after you pause typing while its opt-in setting is enabled; the browser search row remains as a fallback. LinkedIn has tabs for people, companies, jobs and posts."
                                            FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ComboBox x:Name="WebEngineBox" Header="Web search engine" HorizontalAlignment="Stretch" Margin="0,0,0,4"
