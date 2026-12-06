@@ -85,6 +85,8 @@ public static class PhunSearch
 
             if (results.Count == 0 && LooksLikeLoginPage(html))
                 Log.Write("Phun preview unavailable: Phun returned a login page for anonymous search.");
+            else if (results.Count == 0 && LooksLikeChallengePage(html))
+                Log.Write("Phun preview unavailable: Phun returned an anti-bot challenge.");
             else if (results.Count == 0)
                 Log.Write("Phun preview returned no recognized thread results; the forum markup may have changed.");
 
@@ -177,11 +179,16 @@ public static class PhunSearch
         if (!seen.Add(canonical)) return;
 
         var image = row.SelectSingleNode(".//img");
-        var imageUrl = image?.GetAttributeValue("data-src", null)
-                       ?? image?.GetAttributeValue("data-original", null)
-                       ?? image?.GetAttributeValue("src", null)
-                       ?? FirstSrcSetUrl(image?.GetAttributeValue("srcset", null));
-        var thumbnail = NormalizeImageUrl(imageUrl);
+        var thumbnail = new[]
+            {
+                image?.GetAttributeValue("data-src", null),
+                image?.GetAttributeValue("data-lazy-src", null),
+                image?.GetAttributeValue("data-original", null),
+                image?.GetAttributeValue("src", null),
+                FirstSrcSetUrl(image?.GetAttributeValue("srcset", null))
+            }
+            .Select(NormalizeImageUrl)
+            .FirstOrDefault(value => value is not null);
 
         var author = FirstText(row, "username", "contentRow-minor", "structItem-minor");
         var posted = FirstText(row, "u-dt", "DateTime");
@@ -250,9 +257,14 @@ public static class PhunSearch
     }
 
     private static bool LooksLikeLoginPage(string html) =>
-        html.Contains("Log in", StringComparison.OrdinalIgnoreCase) ||
-        html.Contains("Sign in", StringComparison.OrdinalIgnoreCase) ||
-        html.Contains("login_form", StringComparison.OrdinalIgnoreCase);
+        html.Contains("login_form", StringComparison.OrdinalIgnoreCase) ||
+        html.Contains("Log in or Sign up", StringComparison.OrdinalIgnoreCase) ||
+        html.Contains("name=\"login\", StringComparison.OrdinalIgnoreCase);
+
+    private static bool LooksLikeChallengePage(string html) =>
+        html.Contains("Just a moment", StringComparison.OrdinalIgnoreCase) ||
+        html.Contains("Attention Required", StringComparison.OrdinalIgnoreCase) ||
+        html.Contains("cf-chl-", StringComparison.OrdinalIgnoreCase);
 
     private static string DecodeHtml(byte[] bytes, string? charset)
     {
@@ -260,7 +272,7 @@ public static class PhunSearch
         if (!string.IsNullOrWhiteSpace(charset))
         {
             try { encoding = Encoding.GetEncoding(charset.Trim('"', '\'')); }
-            catch (ArgumentException) { }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException) { }
         }
         return encoding.GetString(bytes);
     }
