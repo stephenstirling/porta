@@ -708,6 +708,7 @@
                                               Toggled="LinkedInSearchToggle_Toggled" />
                                 <ToggleSwitch x:Name="AmazonToggle" Header="Search Amazon" Toggled="AmazonToggle_Toggled" />
                                 <ToggleSwitch x:Name="EbayToggle" Header="Search eBay" Toggled="EbayToggle_Toggled" />
+                                <ToggleSwitch x:Name="PhunToggle" Header="Search Phun forum (adult content)" Toggled="PhunToggle_Toggled" />
                                 <TextBlock Text="Optional: with your own free eBay developer keys (developer.ebay.com, a Production keyset), eBay listings show with photos and prices as you type. What you type is then sent to eBay when you pause."
                                            FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

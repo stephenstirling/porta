@@ -106,6 +106,12 @@ public sealed class PortaSettings
     public bool SearchLinkedIn { get; set; } = false;
 
     /// <summary>
+    /// Offer a "Search Phun forum" row. Off by default: the forum has adult material. Nothing is sent until the row is
+    /// opened in the browser.
+    /// </summary>
+    public bool SearchPhun { get; set; } = false;
+
+    /// <summary>
     /// Which search engine that row opens in the browser: Google, DuckDuckGo or Bing. Null until the user picks one,
     /// which means Google; a saved pick is always kept.
     /// </summary>
