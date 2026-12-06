@@ -2,7 +2,6 @@ using System.Net;
 using System.Text;
 using HtmlAgilityPack;
 using Porta.Models;
-using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace Porta.Services;
 
@@ -98,9 +97,10 @@ public static class PhunSearch
 
             var image = row.SelectSingleNode(".//img");
             var imageUrl = image?.GetAttributeValue("data-src", null) ?? image?.GetAttributeValue("src", null);
-            ImageSource? thumbnail = null;
-            if (Uri.TryCreate(imageUrl, UriKind.Absolute, out var imageUri) && imageUri.Scheme == Uri.UriSchemeHttps)
-                thumbnail = new BitmapImage(imageUri);
+            string? thumbnailUrl = null;
+            if (Uri.TryCreate(imageUrl, UriKind.Absolute, out var imageUri) && imageUri.Scheme == Uri.UriSchemeHttps &&
+                (imageUri.Host.Equals("forum.phun.org", StringComparison.OrdinalIgnoreCase) || imageUri.Host.Equals("phun.org", StringComparison.OrdinalIgnoreCase)))
+                thumbnailUrl = imageUri.AbsoluteUri;
 
             results.Add(new PhunEntry
             {
@@ -111,7 +111,7 @@ public static class PhunSearch
                 Forum = FindText("contentRow-fader") ?? FindText("structItem-minor"),
                 Replies = FindText("pairs"),
                 Snippet = FindText("contentRow-snippet") ?? FindText("structItem-snippet"),
-                Thumbnail = thumbnail
+                ThumbnailUrl = thumbnailUrl
             });
             if (results.Count == 5) break;
         }
