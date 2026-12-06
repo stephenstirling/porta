@@ -541,6 +541,8 @@
 
                             <StackPanel x:Name="PhunSection" Visibility="Collapsed" Spacing="4">
                                 <TextBlock Text="From Phun Forum" FontSize="11" Margin="6,0,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="PhunEmptyText" Text="No forum previews available for this search. You can still search Phun directly." FontSize="11"
+                                           Margin="6,2,0,4" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
                                 <ListView x:Name="PhunList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Phun_ItemClick"
                                           ItemTemplate="{StaticResource PhunRowTemplate}"
                                           ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
