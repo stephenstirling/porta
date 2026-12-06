@@ -55,7 +55,7 @@ public sealed class PortaSettings
     /// <summary>Show Wikipedia articles for what's typed (asks Wikipedia online). When off, nothing is sent.</summary>
     public bool SearchWikipedia { get; set; } = true;
 
-    /// <summary>Show IMDb title previews, asked of IMDb's suggestion list. Off by default; when off, nothing is sent.</summary>
+    /// <summary>Show IMDb title and people previews, asked of IMDb's suggestion list. Off by default; when off, nothing is sent.</summary>
     public bool SearchIMDb { get; set; } = false;
 
     /// <summary>Offer a "Search Amazon" row. Nothing is sent until the row is opened in the browser.</summary>
