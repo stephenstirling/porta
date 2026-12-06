@@ -871,6 +871,14 @@ public sealed partial class MenuWindow : Window
         }
     }
 
+    private void OpenPhunSearch_Click(object sender, RoutedEventArgs e)
+    {
+        var query = SearchBox.Text.Trim();
+        if (query.Length < 3) return;
+        HideMenu();
+        Launcher.Open(PhunSearch.BuildSearchUrl(query));
+    }
+
     private void Phun_ItemClick(object sender, ItemClickEventArgs e)
     {
         if (e.ClickedItem is not PhunEntry thread) return;
