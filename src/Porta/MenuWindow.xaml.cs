@@ -1253,6 +1253,7 @@ public sealed partial class MenuWindow : Window
         Add(settings.SearchLinkedIn, "LinkedIn", SiteSearch.LinkedIn(query));
         Add(settings.SearchAmazon, "Amazon", SiteSearch.Amazon(query));
         Add(settings.SearchEbay, "eBay", SiteSearch.Ebay(query));
+        Add(settings.SearchPhun, "Phun forum", SiteSearch.Phun(query));
     }
 
     /// <summary>Redoes the quick and web rows for what is typed (after a switch or the engine changed).</summary>
@@ -1322,6 +1323,7 @@ public sealed partial class MenuWindow : Window
         CurrencyRatesToggle.IsEnabled = QuickAnswersToggle.IsOn; // rates only matter while quick answers are on
         WebSearchToggle.IsOn = s.SearchTheWeb;
         LinkedInSearchToggle.IsOn = s.SearchLinkedIn;
+        PhunToggle.IsOn = s.SearchPhun;
         WebEngineBox.SelectedIndex = Array.IndexOf(WebSearch.Engines, WebSearch.Normalize(s.WebSearchEngine));
         WebEngineBox.IsEnabled = WebSearchToggle.IsOn;
         SearchArchivesToggle.IsOn = s.SearchArchiveContents;
@@ -1631,6 +1633,14 @@ public sealed partial class MenuWindow : Window
         App.Settings.Save();
         if (!IMDbToggle.IsOn) { _movieSearch?.Cancel(); _movies.Clear(); MoviesSection.Visibility = Visibility.Collapsed; }
         else if (SearchBox.Text.Trim().Length >= 3) _ = AddMediaResultsAsync(SearchBox.Text.Trim(), MediaSearchProvider.Imdb);
+    }
+
+    private void PhunToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loadingQuickSettings || App.Settings.Current.SearchPhun == PhunToggle.IsOn) return;
+        App.Settings.Current.SearchPhun = PhunToggle.IsOn;
+        App.Settings.Save();
+        RefreshQuickRows();
     }
 
     private void AmazonToggle_Toggled(object sender, RoutedEventArgs e)

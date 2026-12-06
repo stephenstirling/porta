@@ -15,4 +15,10 @@ public static class SiteSearch
 
     public static string Ebay(string query) =>
         "https://www.ebay.com/sch/i.html?_nkw=" + Uri.EscapeDataString(query.Trim());
+
+    /// <summary>
+    /// The Phun forum's threads, through Google limited to the forum: the forum's own search needs an account.
+    /// </summary>
+    public static string Phun(string query) =>
+        "https://www.google.com/search?q=" + Uri.EscapeDataString("site:forum.phun.org/threads " + query.Trim());
 }
