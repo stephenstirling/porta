@@ -732,7 +732,7 @@
                                 </StackPanel>
                                 <TextBlock x:Name="EbayKeysStatus" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock Text="Each adds a row that opens that site's own search in your browser. Nothing is sent until you open it. LinkedIn's results page has tabs for people, companies, jobs and posts."
+                                <TextBlock Text="LinkedIn, Amazon and eBay add browser search rows. Phun search fetches public forum previews after you pause typing while its opt-in setting is enabled; the browser search row remains as a fallback. LinkedIn has tabs for people, companies, jobs and posts."
                                            FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ComboBox x:Name="WebEngineBox" Header="Web search engine" HorizontalAlignment="Stretch" Margin="0,0,0,4"
