@@ -40,6 +40,8 @@ public sealed partial class MenuWindow : Window
     private readonly ObservableCollection<GameEntry> _battleNet = []; // Battle.net games from Porta's list, between the Steam store rows and Wikipedia
     private readonly ObservableCollection<WikiEntry> _wiki = []; // Wikipedia articles, below the store results
     private CancellationTokenSource? _wikiSearch;
+    private readonly ObservableCollection<PhunEntry> _phun = [];
+    private CancellationTokenSource? _phunSearch;
     private readonly ObservableCollection<MediaEntry> _movies = [];
     private readonly ObservableCollection<MediaEntry> _youtube = [];
     private readonly ObservableCollection<MediaEntry> _ebay = [];
@@ -114,6 +116,7 @@ public sealed partial class MenuWindow : Window
         StoreList.ItemsSource = _store;
         SystemList.ItemsSource = _system;
         WikiList.ItemsSource = _wiki;
+        PhunList.ItemsSource = _phun;
         MoviesList.ItemsSource = _movies;
         YouTubeList.ItemsSource = _youtube;
         EbayList.ItemsSource = _ebay;
@@ -460,6 +463,9 @@ public sealed partial class MenuWindow : Window
         _wikiSearch?.Cancel();
         _wiki.Clear();
         WikiSection.Visibility = Visibility.Collapsed;
+        _phunSearch?.Cancel();
+        _phun.Clear();
+        PhunSection.Visibility = Visibility.Collapsed;
         _movieSearch?.Cancel();
         _youtubeSearch?.Cancel();
         _ebayListings?.Cancel();
@@ -559,6 +565,8 @@ public sealed partial class MenuWindow : Window
             _ = AddStoreResultsAsync(query);
         if (query.Length >= 3 && App.Settings.Current.SearchWikipedia)
             _ = AddWikipediaResultsAsync(query);
+        if (query.Length >= 3 && App.Settings.Current.SearchPhun)
+            _ = AddPhunResultsAsync(query);
         if (query.Length >= 3 && App.Settings.Current.SearchIMDb)
             _ = AddMediaResultsAsync(query, MediaSearchProvider.Imdb);
         if (query.Length >= 3 && App.Settings.Current.SearchYouTube)
@@ -580,12 +588,13 @@ public sealed partial class MenuWindow : Window
         BattleNetSection.Visibility = _battleNet.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         WikiSection.Visibility = _wiki.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        PhunSection.Visibility = _phun.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         MoviesSection.Visibility = _movies.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         YouTubeSection.Visibility = _youtube.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         EbaySection.Visibility = _ebay.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // "Nothing matches" only when every section is empty.
-        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _movies.Count == 0 && _youtube.Count == 0 && _ebay.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0 && _archives.Count == 0;
+        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _phun.Count == 0 && _movies.Count == 0 && _youtube.Count == 0 && _ebay.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0 && _archives.Count == 0;
         NoResultsText.Text = $"Nothing matches “{query}”";
         // The quick answer and web rows sit at the top when nothing else matched; keep the message below them.
         NoResultsText.Margin = new Thickness(0, 40 + 56 * (_quick.Count + _web.Count), 0, 0);
@@ -827,6 +836,36 @@ public sealed partial class MenuWindow : Window
         App.Settings.Save();
         if (!WikipediaPicturesToggle.IsOn) DropWikiPictures(); // no more picture requests; saved pictures deleted
         else _ = LoadBattleNetPicturesAsync();
+    }
+
+    private async Task AddPhunResultsAsync(string query)
+    {
+        var cts = _phunSearch = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(350, cts.Token);
+            var results = await PhunSearch.SearchAsync(query, cts.Token);
+            if (cts.IsCancellationRequested || SearchBox.Text.Trim() != query || !App.Settings.Current.SearchPhun) return;
+            _phun.Clear();
+            foreach (var result in results)
+            {
+                if (result.ThumbnailUrl is not null)
+                {
+                    try { result.Thumbnail = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(result.ThumbnailUrl)); }
+                    catch (Exception ex) when (ex is UriFormatException or ArgumentException) { Log.Write("Invalid Phun thumbnail URL: " + ex.Message); }
+                }
+                _phun.Add(result);
+            }
+            UpdateSearchSections(query);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private void Phun_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is not PhunEntry thread) return;
+        HideMenu();
+        Launcher.Open(thread.Url);
     }
 
     private void Wiki_ItemClick(object sender, ItemClickEventArgs e)
