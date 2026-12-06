@@ -1669,6 +1669,14 @@ public sealed partial class MenuWindow : Window
         if (_loadingQuickSettings || App.Settings.Current.SearchPhun == PhunToggle.IsOn) return;
         App.Settings.Current.SearchPhun = PhunToggle.IsOn;
         App.Settings.Save();
+        if (!PhunToggle.IsOn)
+        {
+            _phunSearch?.Cancel();
+            _phun.Clear();
+            PhunSection.Visibility = Visibility.Collapsed;
+        }
+        else if (SearchBox.Text.Trim().Length >= 3)
+            _ = AddPhunResultsAsync(SearchBox.Text.Trim());
         RefreshQuickRows();
     }
 
