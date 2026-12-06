@@ -544,6 +544,8 @@
                                 <ListView x:Name="PhunList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Phun_ItemClick"
                                           ItemTemplate="{StaticResource PhunRowTemplate}"
                                           ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                                <Button Content="Search Phun in browser" HorizontalAlignment="Left" FontSize="12"
+                                        Padding="10,4" Click="OpenPhunSearch_Click" />
                             </StackPanel>
 
                             <StackPanel x:Name="MoviesSection" Visibility="Collapsed" Spacing="4">
