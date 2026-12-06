@@ -210,6 +210,7 @@ public sealed partial class MenuWindow : Window
         PlaceAboveTaskbar();
         AppWindow.Show(true);
         Native.ForceForeground(_hwnd);
+        _backdrop.OnShown();
         try { _shadow.Show(_hwnd, _shape, _scale, Root.ActualTheme == ElementTheme.Light); }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException or OutOfMemoryException)
         {

@@ -2,7 +2,9 @@ using Microsoft.UI.Composition;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.Win32;
 using Porta.Models;
+using Porta.Services;
 using Windows.UI;
 
 namespace Porta;
@@ -30,6 +32,7 @@ internal sealed class PanelBackdrop : SystemBackdrop
         _controller = new DesktopAcrylicController { Kind = DesktopAcrylicKind.Thin };
         _controller.SetSystemBackdropConfiguration(_config);
         _controller.AddSystemBackdropTarget(connectedTarget);
+        _controller.StateChanged += (_, _) => LogState("changed");
 
         _root = xamlRoot.Content as FrameworkElement;
         if (_root is not null) _root.ActualThemeChanged += OnThemeChanged;
@@ -46,6 +49,48 @@ internal sealed class PanelBackdrop : SystemBackdrop
     }
 
     private void OnThemeChanged(FrameworkElement sender, object args) => ApplyTheme();
+
+    /// <summary>
+    /// Called each time the menu opens. Tells the glass again that the window is active (Windows can reset that while
+    /// the menu is hidden), and notes in the log when the glass is showing its solid stand-in colour, with the Windows
+    /// settings that cause that, so a flat panel can be explained from the log.
+    /// </summary>
+    public void OnShown()
+    {
+        if (_controller is null) return;
+        _config.IsInputActive = true;
+        _controller.SetSystemBackdropConfiguration(_config);
+        if (_controller.State != SystemBackdropState.Active) LogState("on open");
+    }
+
+    private SystemBackdropState? _loggedState;
+
+    private void LogState(string when)
+    {
+        if (_controller is null) return;
+        var state = _controller.State;
+        if (state == _loggedState && when != "on open") return;
+        _loggedState = state;
+        Log.Write($"glass {when}: {state}; Windows transparency effects {OnOff(TransparencyEnabled())}, " +
+                  $"energy saver {Windows.System.Power.PowerManager.EnergySaverStatus}, " +
+                  $"high contrast {OnOff(new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast)}, " +
+                  $"strength {_strength}, theme {_config.Theme}");
+    }
+
+    private static string OnOff(bool? value) => value switch { true => "on", false => "off", null => "unknown" };
+
+    private static bool? TransparencyEnabled()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            return key?.GetValue("EnableTransparency") is int value ? value != 0 : null;
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return null;
+        }
+    }
 
     private int _strength = PortaSettings.DefaultGlassStrength;
 
