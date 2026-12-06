@@ -87,7 +87,7 @@ public static class MediaSearch
             }
             else if (Regex.IsMatch(id, "^nm[0-9]+$", RegexOptions.None, RegexTimeout))
             {
-                // "s" is the person's main job and best-known title, e.g. "Actress, Lizzie McGuire (2001-2004)".
+                // "s" is the person's main job and best-known title, e.g. "Actress, <title> (2001-2004)".
                 results.Add(new MediaSearchResult(name, Text(item, "s") ?? "", $"https://www.imdb.com/name/{id}/",
                     poster, "IMDb profile"));
             }
