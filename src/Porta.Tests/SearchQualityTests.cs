@@ -57,7 +57,7 @@ public sealed class SearchQualityTests
     {
         var candidates = new[]
         {
-            new Candidate("weak label", "same", new[] { "calculator" }),
+            new Candidate("weak label", "same", new[] { "calculat" }),
             new Candidate("Calculator", "same", Array.Empty<string>()),
             new Candidate("Calculator Plus", "other", Array.Empty<string>())
         };
