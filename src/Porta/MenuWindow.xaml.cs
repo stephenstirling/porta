@@ -853,16 +853,7 @@ public sealed partial class MenuWindow : Window
                 SearchBox.Text.Trim() != query || !App.Settings.Current.SearchPhun) return;
 
             _phun.Clear();
-            foreach (var result in results)
-            {
-                if (result.ThumbnailUrl is not null)
-                {
-                    try { result.Thumbnail = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(result.ThumbnailUrl)); }
-                    catch (Exception ex) when (ex is UriFormatException or ArgumentException)
-                    { Log.Write("Invalid Phun thumbnail URL: " + ex.Message); }
-                }
-                _phun.Add(result);
-            }
+            foreach (var result in results) _phun.Add(result);
             UpdateSearchSections(query);
         }
         catch (OperationCanceledException) { }
