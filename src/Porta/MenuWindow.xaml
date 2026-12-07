@@ -65,9 +65,9 @@
             <!-- One Phun forum thread in search -->
             <DataTemplate x:Key="PhunRowTemplate" x:DataType="m:PhunEntry">
                 <Grid ColumnSpacing="12" MinHeight="66">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="52" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                    <Border Width="48" Height="48" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}" VerticalAlignment="Top">
-                        <Image Source="{x:Bind Thumbnail, Mode=OneWay}" Stretch="UniformToFill" />
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="40" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Border Width="40" Height="40" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}" VerticalAlignment="Top">
+                        <FontIcon Glyph="&#xE8F2;" FontSize="18" />
                     </Border>
                     <StackPanel Grid.Column="1" Spacing="2">
                         <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" />
@@ -736,7 +736,7 @@
                                 </StackPanel>
                                 <TextBlock x:Name="EbayKeysStatus" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock Text="LinkedIn, Amazon and eBay add browser search rows. Phun search fetches public forum previews after you pause typing while its opt-in setting is enabled; the browser search row remains as a fallback. LinkedIn has tabs for people, companies, jobs and posts."
+                                <TextBlock Text="LinkedIn, Amazon and eBay add browser search rows. Phun search lists matching forum threads (titles only, no pictures) after you pause typing while its opt-in setting is enabled; the browser search row remains as a fallback. LinkedIn has tabs for people, companies, jobs and posts."
                                            FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ComboBox x:Name="WebEngineBox" Header="Web search engine" HorizontalAlignment="Stretch" Margin="0,0,0,4"

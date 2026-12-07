@@ -181,23 +181,11 @@ public static class PhunSearch
         var canonical = uri.GetLeftPart(UriPartial.Path);
         if (!seen.Add(canonical)) return;
 
-        var image = row.SelectSingleNode(".//img");
-        var thumbnail = new[]
-            {
-                image?.GetAttributeValue("data-src", null),
-                image?.GetAttributeValue("data-lazy-src", null),
-                image?.GetAttributeValue("data-original", null),
-                image?.GetAttributeValue("src", null),
-                FirstSrcSetUrl(image?.GetAttributeValue("srcset", null))
-            }
-            .Select(NormalizeImageUrl)
-            .FirstOrDefault(value => value is not null);
-
         var author = FirstText(row, "username", "contentRow-minor", "structItem-minor");
         var posted = FirstText(row, "u-dt", "DateTime");
         var forum = FirstText(row, "contentRow-fader", "structItem-minor");
         var replies = FirstText(row, "pairs", "structItem-cell--meta");
-        var snippet = FirstText(row, "contentRow-snippet", "structItem-snippet", "bbWrapper");
+        var snippet = WithoutImageMarkers(FirstText(row, "contentRow-snippet", "structItem-snippet", "bbWrapper"));
 
         results.Add(new PhunEntry
         {
@@ -208,7 +196,6 @@ public static class PhunSearch
             Forum = forum,
             Replies = replies,
             Snippet = snippet,
-            ThumbnailUrl = thumbnail
         });
     }
 
@@ -224,25 +211,13 @@ public static class PhunSearch
         return null;
     }
 
-    private static string? NormalizeImageUrl(string? value)
+    /// <summary>Drops the "[IMG]" placeholders the forum puts in snippets where pictures were.</summary>
+    private static string? WithoutImageMarkers(string? snippet)
     {
-        if (string.IsNullOrWhiteSpace(value) || value.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
-            return null;
-
-        value = WebUtility.HtmlDecode(value.Trim());
-        if (value.StartsWith("//", StringComparison.Ordinal)) value = "https:" + value;
-        if (!Uri.TryCreate(new Uri($"https://{ForumHost}/"), value, out var uri) ||
-            uri.Scheme != Uri.UriSchemeHttps || !IsForumHost(uri.Host))
-            return null;
-        return uri.AbsoluteUri;
-    }
-
-    private static string? FirstSrcSetUrl(string? srcSet)
-    {
-        if (string.IsNullOrWhiteSpace(srcSet)) return null;
-        return srcSet.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Select(part => part.Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).FirstOrDefault())
-            .FirstOrDefault(part => !string.IsNullOrWhiteSpace(part));
+        if (snippet is null) return null;
+        var text = System.Text.RegularExpressions.Regex.Replace(snippet, @"\[IMG\]", " ", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ").Trim().TrimEnd('.').Trim();
+        return text.Length == 0 ? null : text;
     }
 
     private static bool IsForumHost(string host) =>
