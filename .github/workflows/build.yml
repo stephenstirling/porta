@@ -1,6 +1,6 @@
 name: Build
 
-# Build only: catches a broken build before merging. No signing, no release, no secrets.
+# Build and test on Windows: catches a broken app or search regression before merging.
 on:
   pull_request:
 
@@ -16,6 +16,9 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68  # v6.0.0
         with:
           dotnet-version: 10.0.x
+
+      - name: Run search regression tests
+        run: dotnet test src/Porta.Tests/Porta.Tests.csproj -c Release
 
       # Same publish as the release, so a problem there shows up here first.
       - name: Publish (self-contained, win-x64)
