@@ -588,7 +588,9 @@ public sealed partial class MenuWindow : Window
         BattleNetSection.Visibility = _battleNet.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         WikiSection.Visibility = _wiki.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        PhunSection.Visibility = _phun.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        bool showPhun = App.Settings.Current.SearchPhun && query.Length >= 3;
+        PhunSection.Visibility = _phun.Count > 0 || showPhun ? Visibility.Visible : Visibility.Collapsed;
+        PhunEmptyText.Visibility = _phun.Count == 0 && showPhun ? Visibility.Visible : Visibility.Collapsed;
         MoviesSection.Visibility = _movies.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         YouTubeSection.Visibility = _youtube.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         EbaySection.Visibility = _ebay.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -869,6 +871,14 @@ public sealed partial class MenuWindow : Window
             if (ReferenceEquals(_phunSearch, cts)) _phunSearch = null;
             cts.Dispose();
         }
+    }
+
+    private void OpenPhunSearch_Click(object sender, RoutedEventArgs e)
+    {
+        var query = SearchBox.Text.Trim();
+        if (query.Length < 3) return;
+        HideMenu();
+        Launcher.Open(PhunSearch.BuildSearchUrl(query));
     }
 
     private void Phun_ItemClick(object sender, ItemClickEventArgs e)
