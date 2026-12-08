@@ -1,0 +1,108 @@
+using System.IO.Pipes;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace Porta.Services;
+
+/// <summary>Waits until the Integra instance launched by Porta has initialized its app shell.</summary>
+public static class IntegraReadinessClient
+{
+    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan RetryInterval = TimeSpan.FromMilliseconds(300);
+
+    public static string DefaultPipeName
+    {
+        get
+        {
+            var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (string.IsNullOrWhiteSpace(profile))
+                profile = Environment.UserDomainName + "\\" + Environment.UserName;
+
+            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(profile)))[..24];
+            return "Integra.Readiness." + hash;
+        }
+    }
+
+    /// <summary>
+    /// Polls Integra's same-user named pipe until it reports READY or the overall timeout expires.
+    /// The optional pipe name and timings allow deterministic tests without launching Integra.
+    /// </summary>
+    public static async Task<ReadinessResult> WaitUntilReadyAsync(
+        string? pipeName = null,
+        TimeSpan? timeout = null,
+        TimeSpan? retryInterval = null,
+        CancellationToken cancellationToken = default)
+    {
+        var name = string.IsNullOrWhiteSpace(pipeName) ? DefaultPipeName : pipeName;
+        var limit = timeout ?? DefaultTimeout;
+        var retry = retryInterval ?? RetryInterval;
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(limit);
+
+        while (!deadline.IsCancellationRequested)
+        {
+            try
+            {
+                await using var client = new NamedPipeClientStream(
+                    ".",
+                    name,
+                    PipeDirection.InOut,
+                    PipeOptions.Asynchronous);
+
+                await client.ConnectAsync(deadline.Token);
+                using var reader = new StreamReader(client, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, bufferSize: 1024, leaveOpen: true);
+                await using var writer = new StreamWriter(client, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), bufferSize: 1024, leaveOpen: true)
+                {
+                    AutoFlush = true
+                };
+
+                await writer.WriteLineAsync("PING");
+                var response = await reader.ReadLineAsync(deadline.Token);
+
+                if (response == "STARTING")
+                {
+                    await Task.Delay(retry, deadline.Token);
+                    continue;
+                }
+
+                if (response == "ERROR")
+                    return ReadinessResult.Failed("Integra's readiness endpoint rejected the request.");
+
+                if (response is not null)
+                {
+                    var fields = response.Split('\t');
+                    if (fields.Length == 3 && fields[0] == "READY"
+                        && int.TryParse(fields[1], out var processId) && processId > 0
+                        && !string.IsNullOrWhiteSpace(fields[2]))
+                        return ReadinessResult.Ready(processId, fields[2]);
+
+                    return ReadinessResult.Failed("Integra returned an invalid readiness response.");
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or TimeoutException)
+            {
+                // Integra may not have created its pipe yet, or may be between accepting clients.
+            }
+
+            try { await Task.Delay(retry, deadline.Token); }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { break; }
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return ReadinessResult.Failed("Integra did not become ready before the 20-second launch timeout.");
+    }
+}
+
+public sealed record ReadinessResult(bool IsReady, int? ProcessId, string? Version, string? Error)
+{
+    public static ReadinessResult Ready(int processId, string version) => new(true, processId, version, null);
+    public static ReadinessResult Failed(string error) => new(false, null, null, error);
+}

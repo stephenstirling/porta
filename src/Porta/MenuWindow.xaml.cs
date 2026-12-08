@@ -1547,7 +1547,31 @@ public sealed partial class MenuWindow : Window
             return;
         }
 
-        HideMenu();
+        try
+        {
+            var readiness = await IntegraReadinessClient.WaitUntilReadyAsync();
+            if (!readiness.IsReady)
+            {
+                await ShowMessageAsync("Integra didn't finish starting",
+                    readiness.Error + "\n\nIntegra may still be starting in the background. Check its startup log at " +
+                    "%LOCALAPPDATA%\\Integra\\Logs\\startup.log for details.");
+                return;
+            }
+
+            Log.Write($"Integra is ready (PID {readiness.ProcessId}, version {readiness.Version}).");
+            HideMenu();
+        }
+        catch (OperationCanceledException)
+        {
+            // The window is being torn down; there is no UI left to report to.
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            Log.Write("couldn't confirm Integra readiness: " + ex);
+            await ShowMessageAsync("Couldn't confirm Integra started",
+                "Windows started Integra, but Porta couldn't confirm that its window is ready. " +
+                "Try opening Integra from the Start menu.\n\n" + ex.Message);
+        }
     }
 
     private void OpenStartupSettings_Click(object sender, RoutedEventArgs e)
