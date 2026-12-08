@@ -36,6 +36,8 @@ public static class IntegraReadinessClient
         var name = string.IsNullOrWhiteSpace(pipeName) ? DefaultPipeName : pipeName;
         var limit = timeout ?? DefaultTimeout;
         var retry = retryInterval ?? RetryInterval;
+        if (limit <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(timeout), "Timeout must be positive.");
+        if (retry < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(retryInterval), "Retry interval cannot be negative.");
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(limit);
 
@@ -97,7 +99,7 @@ public static class IntegraReadinessClient
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        return ReadinessResult.Failed("Integra did not become ready before the 20-second launch timeout.");
+        return ReadinessResult.Failed($"Integra did not become ready before the {limit.TotalSeconds:0.#}-second launch timeout.");
     }
 }
 
