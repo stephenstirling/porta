@@ -69,4 +69,69 @@ public sealed class IntegraReadinessClientTests
         Assert.False(result.IsReady);
         Assert.Contains("rejected", result.Error, StringComparison.OrdinalIgnoreCase);
     }
+    [Fact]
+    public async Task RetriesAfterServerDisconnectsWithoutAResponse()
+    {
+        var pipeName = "Porta.Tests.Disconnect." + Guid.NewGuid().ToString("N");
+        var server = Task.Run(async () =>
+        {
+            // Simulate a stale or interrupted endpoint connection.
+            await using (var disconnected = new NamedPipeServerStream(
+                pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous))
+            {
+                await disconnected.WaitForConnectionAsync();
+                using var reader = new StreamReader(disconnected, Encoding.UTF8, false, 1024, leaveOpen: true);
+                Assert.Equal("PING", await reader.ReadLineAsync());
+            }
+
+            await using var ready = new NamedPipeServerStream(
+                pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+            await ready.WaitForConnectionAsync();
+            using var readyReader = new StreamReader(ready, Encoding.UTF8, false, 1024, leaveOpen: true);
+            await using var writer = new StreamWriter(ready, new UTF8Encoding(false), 1024, leaveOpen: true) { AutoFlush = true };
+            Assert.Equal("PING", await readyReader.ReadLineAsync());
+            await writer.WriteLineAsync($"READY\\t{Environment.ProcessId}\\t1.2.3");
+        });
+
+        var result = await IntegraReadinessClient.WaitUntilReadyAsync(
+            pipeName, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(20));
+
+        await server;
+        Assert.True(result.IsReady, result.Error);
+    }
+
+    [Fact]
+    public async Task AcceptsReadyResponseFromAnAlreadyRunningIntegraInstance()
+    {
+        var pipeName = "Porta.Tests.Existing." + Guid.NewGuid().ToString("N");
+        var server = Task.Run(async () =>
+        {
+            await using var pipe = new NamedPipeServerStream(
+                pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+            await pipe.WaitForConnectionAsync();
+            using var reader = new StreamReader(pipe, Encoding.UTF8, false, 1024, leaveOpen: true);
+            await using var writer = new StreamWriter(pipe, new UTF8Encoding(false), 1024, leaveOpen: true) { AutoFlush = true };
+            Assert.Equal("PING", await reader.ReadLineAsync());
+            await writer.WriteLineAsync($"READY\\t{Environment.ProcessId}\\t2.0.0");
+        });
+
+        var result = await IntegraReadinessClient.WaitUntilReadyAsync(
+            pipeName, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(20));
+
+        await server;
+        Assert.True(result.IsReady, result.Error);
+        Assert.Equal("2.0.0", result.Version);
+    }
+
+    [Fact]
+    public async Task ThrowsWhenCallerCancelsReadinessWait()
+    {
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        var pipeName = "Porta.Tests.Cancel." + Guid.NewGuid().ToString("N");
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            IntegraReadinessClient.WaitUntilReadyAsync(
+                pipeName, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(20), cancellation.Token));
+    }
+
 }
