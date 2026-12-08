@@ -41,18 +41,51 @@ public static class Integra
         return File.Exists(standard) ? standard : null;
     }
 
-    /// <summary>Starts Integra. False when it isn't installed or wouldn't start.</summary>
-    public static bool Open()
+    /// <summary>Starts Integra and returns a useful diagnostic when Windows cannot launch it.</summary>
+    public static bool TryOpen(out string error)
     {
-        if (ExePath() is not { } exe) return false;
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true });
+            var exe = ExePath();
+            if (exe is null)
+            {
+                error = "Integra could not be found. Check that it is installed for this Windows account.";
+                Log.Write(error);
+                return false;
+            }
+
+            if (!File.Exists(exe))
+            {
+                error = $"The Integra executable no longer exists at: {exe}";
+                Log.Write(error);
+                return false;
+            }
+
+            var startInfo = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = exe,
+                WorkingDirectory = Path.GetDirectoryName(exe) ?? AppContext.BaseDirectory,
+                UseShellExecute = true,
+            };
+
+            var process = System.Diagnostics.Process.Start(startInfo);
+            if (process is null)
+            {
+                error = $"Windows did not start Integra from: {exe}";
+                Log.Write(error);
+                return false;
+            }
+
+            error = string.Empty;
+            Log.Write("started Integra: " + exe);
             return true;
         }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException
+                                   or IOException or UnauthorizedAccessException or System.Security.SecurityException
+                                   or ArgumentException or NotSupportedException)
         {
-            Log.Write("couldn't start Integra: " + ex.Message);
+            error = $"Windows couldn't open Integra. {ex.Message}";
+            Log.Write("couldn't start Integra: " + ex);
             return false;
         }
     }

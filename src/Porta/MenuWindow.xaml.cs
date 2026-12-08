@@ -1538,10 +1538,16 @@ public sealed partial class MenuWindow : Window
         OpenIntegraButton.Visibility = integraFound ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void OpenIntegra_Click(object sender, RoutedEventArgs e)
+    private async void OpenIntegra_Click(object sender, RoutedEventArgs e)
     {
+        if (!Integra.TryOpen(out var error))
+        {
+            await ShowMessageAsync("Couldn't open Integra", error +
+                "\n\nIf Integra is installed, try launching it from the Start menu or reinstalling it.");
+            return;
+        }
+
         HideMenu();
-        Integra.Open();
     }
 
     private void OpenStartupSettings_Click(object sender, RoutedEventArgs e)
