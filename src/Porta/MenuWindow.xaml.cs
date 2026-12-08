@@ -1538,20 +1538,28 @@ public sealed partial class MenuWindow : Window
         OpenIntegraButton.Visibility = integraFound ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private int _openingIntegra;
+
     private async void OpenIntegra_Click(object sender, RoutedEventArgs e)
     {
-        if (!Integra.TryOpen(out var error))
-        {
-            await ShowMessageAsync("Couldn't open Integra", error +
-                "\n\nIf Integra is installed, try launching it from the Start menu or reinstalling it.");
-            return;
-        }
+        // A second click must not launch another process while the first handshake is in progress.
+        if (Interlocked.Exchange(ref _openingIntegra, 1) != 0) return;
+        OpenIntegraButton.IsEnabled = false;
 
         try
         {
+            if (!Integra.TryOpen(out var error))
+            {
+                await ShowMessageAsync("Couldn't open Integra", error +
+                    "\n\nIf Integra is installed, try launching it from the Start menu or reinstalling it.");
+                return;
+            }
+
+            Log.Write("waiting for Integra readiness.");
             var readiness = await IntegraReadinessClient.WaitUntilReadyAsync();
             if (!readiness.IsReady)
             {
+                Log.Write("Integra readiness was not confirmed: " + readiness.Error);
                 await ShowMessageAsync("Integra didn't finish starting",
                     readiness.Error + "\n\nIntegra may still be starting in the background. Check its startup log at " +
                     "%LOCALAPPDATA%\\Integra\\Logs\\startup.log for details.");
@@ -1571,6 +1579,11 @@ public sealed partial class MenuWindow : Window
             await ShowMessageAsync("Couldn't confirm Integra started",
                 "Windows started Integra, but Porta couldn't confirm that its window is ready. " +
                 "Try opening Integra from the Start menu.\n\n" + ex.Message);
+        }
+        finally
+        {
+            OpenIntegraButton.IsEnabled = true;
+            Interlocked.Exchange(ref _openingIntegra, 0);
         }
     }
 
