@@ -44,6 +44,15 @@ public static class Integra
     /// <summary>Starts Integra and returns a useful diagnostic when Windows cannot launch it.</summary>
     public static bool TryOpen(out string error)
     {
+        var started = TryOpen(out System.Diagnostics.Process? process, out error);
+        process?.Dispose();
+        return started;
+    }
+
+    /// <summary>Starts Integra and returns its process handle so callers can detect an early startup exit.</summary>
+    public static bool TryOpen(out System.Diagnostics.Process? process, out string error)
+    {
+        process = null;
         try
         {
             var exe = ExePath();
@@ -68,7 +77,7 @@ public static class Integra
                 UseShellExecute = true,
             };
 
-            var process = System.Diagnostics.Process.Start(startInfo);
+            process = System.Diagnostics.Process.Start(startInfo);
             if (process is null)
             {
                 error = $"Windows did not start Integra from: {exe}";
