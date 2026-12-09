@@ -827,7 +827,7 @@
         <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="0,12,0,0"
                 BorderThickness="1,0,1,1" CornerRadius="0,0,12,12" BorderBrush="{ThemeResource PortaHairlineBrush}" IsHitTestVisible="False" />
 
-        <!-- Account picture, centred on the right pane's top edge (60 px with a thin ring = 64 px circle).
+        <!-- Account picture, centred on the right pane's top edge (94 px with a thin ring = 100 px circle).
              Last in the file so it's drawn above both panes and the hairline: nothing crosses the photo. -->
         <Grid Grid.RowSpan="2" Grid.Column="1" Width="100" Height="100" Margin="0,0,0,0"
               HorizontalAlignment="Center" VerticalAlignment="Top">
