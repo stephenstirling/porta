@@ -6,6 +6,18 @@ namespace Porta.Tests;
 
 public sealed class SearchQualityTests
 {
+    [Fact]
+    public void Glass_appearance_defaults_are_centralized_and_valid()
+    {
+        var settings = new PortaSettings();
+
+        Assert.Equal(PortaSettings.DefaultGlassStrength, settings.GlassStrength);
+        Assert.Equal(PortaSettings.DefaultGlassOpacity, settings.GlassOpacity);
+        Assert.Equal(PortaSettings.DefaultGlassTint, settings.GlassTint);
+        Assert.InRange(settings.GlassStrength, 0, 100);
+        Assert.InRange(settings.GlassOpacity, 5, 65);
+    }
+
     [Theory]
     [InlineData("vsc", "Visual Studio Code")]
     [InlineData("calc", "Calculator")]
