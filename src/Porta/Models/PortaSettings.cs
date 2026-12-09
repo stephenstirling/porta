@@ -127,10 +127,12 @@ public sealed class PortaSettings
     /// <summary>How frosted the menu's glass is: 0 clearest, 100 most frosted.</summary>
     public int GlassStrength { get; set; } = DefaultGlassStrength;
     public const int DefaultGlassStrength = 42;
+    public const int DefaultGlassOpacity = 22;
+    public const string DefaultGlassTint = "Midnight";
     /// <summary>Named acrylic tint preset: Midnight, Slate, Plum, Warm or Frost.</summary>
-    public string GlassTint { get; set; } = "Midnight";
+    public string GlassTint { get; set; } = DefaultGlassTint;
     /// <summary>Base acrylic tint opacity, from 5 to 65 percent.</summary>
-    public int GlassOpacity { get; set; } = 22;
+    public int GlassOpacity { get; set; } = DefaultGlassOpacity;
 
     // Start button (used from milestone 2)
     public bool ReplaceStartButton { get; set; } = true;
