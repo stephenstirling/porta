@@ -10,6 +10,7 @@ public static class IntegraReadinessClient
 {
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan RetryInterval = TimeSpan.FromMilliseconds(300);
+    private static readonly TimeSpan ProcessExitGracePeriod = TimeSpan.FromSeconds(1);
 
     public static string DefaultPipeName
     {
@@ -43,10 +44,12 @@ public static class IntegraReadinessClient
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(limit);
 
+        Stopwatch? processExitTimer = null;
+
         while (!deadline.IsCancellationRequested)
         {
             if (launchedProcess is { HasExited: true })
-                return ReadinessResult.Failed(DescribeEarlyExit(launchedProcess));
+                processExitTimer ??= Stopwatch.StartNew();
             try
             {
                 await using var client = new NamedPipeClientStream(
@@ -66,7 +69,7 @@ public static class IntegraReadinessClient
                 var response = await reader.ReadLineAsync(deadline.Token);
 
                 if (response is null && launchedProcess is { HasExited: true })
-                    return ReadinessResult.Failed(DescribeEarlyExit(launchedProcess));
+                    processExitTimer ??= Stopwatch.StartNew();
 
                 if (response == "STARTING")
                 {
@@ -100,6 +103,11 @@ public static class IntegraReadinessClient
             {
                 // Integra may not have created its pipe yet, or may be between accepting clients.
             }
+
+            if (launchedProcess is { HasExited: true })
+                processExitTimer ??= Stopwatch.StartNew();
+            if (processExitTimer?.Elapsed >= ProcessExitGracePeriod)
+                return ReadinessResult.Failed(DescribeEarlyExit(launchedProcess!));
 
             try { await Task.Delay(retry, deadline.Token); }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { break; }
