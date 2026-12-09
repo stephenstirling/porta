@@ -69,6 +69,13 @@ public static class IntegraReadinessClient
                     catch (OperationCanceledException) when (!deadline.IsCancellationRequested)
                     {
                         // The endpoint is not listening yet. Retry, while still honoring process-exit grace.
+                        if (launchedProcess is { HasExited: true })
+                        {
+                            processExitTimer ??= Stopwatch.StartNew();
+                            if (processExitTimer.Elapsed >= ProcessExitGracePeriod)
+                                return ReadinessResult.Failed(DescribeEarlyExit(launchedProcess));
+                        }
+                        await Task.Delay(retry, deadline.Token);
                         continue;
                     }
                 }
