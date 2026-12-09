@@ -93,6 +93,20 @@ internal sealed class PanelBackdrop : SystemBackdrop
     }
 
     private int _strength = PortaSettings.DefaultGlassStrength;
+    private string _tint = "Midnight";
+    private int _tintOpacity = 22;
+
+    public string Tint
+    {
+        get => _tint;
+        set { _tint = value; ApplyTheme(); }
+    }
+
+    public int TintOpacity
+    {
+        get => _tintOpacity;
+        set { _tintOpacity = Math.Clamp(value, 5, 65); ApplyTheme(); }
+    }
 
     /// <summary>Glass strength, 0 (clearest) to 100 (most frosted). Applies immediately.</summary>
     public int Strength
@@ -117,19 +131,21 @@ internal sealed class PanelBackdrop : SystemBackdrop
         // slider lets the wallpaper's colours clearly show through, and only near 100 does it turn into a
         // soft frosted tint. (Windows doesn't let the blur itself be changed, only how much tint sits on top.)
         float s = _strength / 100f;
-        if (IsLight)
+        var tint = _tint switch
         {
-            _controller.TintColor = Color.FromArgb(255, 0xF7, 0xF7, 0xFA);
-            _controller.TintOpacity = 0.03f + 0.50f * s;
-            _controller.LuminosityOpacity = 0.10f + 0.60f * s;
-            _controller.FallbackColor = Color.FromArgb(255, 0xF3, 0xF3, 0xF6);
-        }
-        else
-        {
-            _controller.TintColor = Color.FromArgb(255, 0x12, 0x14, 0x1C);
-            _controller.TintOpacity = 0.01f + 0.48f * s;
-            _controller.LuminosityOpacity = 0.04f + 0.56f * s;
-            _controller.FallbackColor = Color.FromArgb(255, 0x17, 0x19, 0x22);
-        }
+            "Slate" => Color.FromArgb(255, 0x32, 0x43, 0x58),
+            "Plum" => Color.FromArgb(255, 0x4A, 0x2B, 0x50),
+            "Warm" => Color.FromArgb(255, 0x55, 0x38, 0x2B),
+            "Frost" => Color.FromArgb(255, 0xD8, 0xE3, 0xF0),
+            _ => Color.FromArgb(255, 0x12, 0x14, 0x1C)
+        };
+        if (IsLight && _tint == "Midnight")
+            tint = Color.FromArgb(255, 0xF7, 0xF7, 0xFA);
+        _controller.TintColor = tint;
+        _controller.TintOpacity = (_tintOpacity / 100f) * (0.35f + 0.65f * s);
+        _controller.LuminosityOpacity = (IsLight ? 0.10f : 0.04f) + (IsLight ? 0.60f : 0.56f) * s;
+        _controller.FallbackColor = IsLight
+            ? Color.FromArgb(255, 0xF3, 0xF3, 0xF6)
+            : tint;
     }
 }
