@@ -21,10 +21,10 @@ namespace Porta;
 /// <summary>The Start menu itself. Created once at startup and shown or hidden, never closed.</summary>
 public sealed partial class MenuWindow : Window
 {
-    private const int MenuWidth = 676;   // device-independent pixels
-    private const int MenuHeight = 560;
+    private const int MenuWidth = 820;   // device-independent pixels
+    private const int MenuHeight = 700;
     private const int AvatarOverhang = 32; // half the account picture's circle sticks out above the panel
-    private const int RightPaneWidth = 216;
+    private const int RightPaneWidth = 280;
     private const int GapAboveTaskbar = 12;
 
     private readonly IntPtr _hwnd;
@@ -322,9 +322,9 @@ public sealed partial class MenuWindow : Window
         var area = DisplayArea.GetFromPoint(new PointInt32(cursor.X, cursor.Y), DisplayAreaFallback.Nearest);
         double scale = Native.ScaleAtPoint(cursor);
 
-        int width = (int)(MenuWidth * scale);
-        int height = (int)((MenuHeight + AvatarOverhang) * scale);
         var work = area.WorkArea;
+        int width = Math.Min((int)(MenuWidth * scale), work.Width);
+        int height = Math.Min((int)((MenuHeight + AvatarOverhang) * scale), Math.Max(1, work.Height - (int)(GapAboveTaskbar * scale)));
         int x = work.X + (work.Width - width) / 2;
         int y = work.Y + work.Height - height - (int)(GapAboveTaskbar * scale);
 
