@@ -11,6 +11,7 @@ public static class IntegraReadinessClient
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan RetryInterval = TimeSpan.FromMilliseconds(300);
     private static readonly TimeSpan ProcessExitGracePeriod = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan ConnectionAttemptTimeout = TimeSpan.FromMilliseconds(200);
 
     public static string DefaultPipeName
     {
@@ -58,7 +59,20 @@ public static class IntegraReadinessClient
                     PipeDirection.InOut,
                     PipeOptions.Asynchronous);
 
-                await client.ConnectAsync(deadline.Token);
+                using (var connectAttempt = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token))
+                {
+                    connectAttempt.CancelAfter(ConnectionAttemptTimeout);
+                    try
+                    {
+                        await client.ConnectAsync(connectAttempt.Token);
+                    }
+                    catch (OperationCanceledException) when (!deadline.IsCancellationRequested)
+                    {
+                        // The endpoint is not listening yet. Retry, while still honoring process-exit grace.
+                        continue;
+                    }
+                }
+
                 using var reader = new StreamReader(client, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, bufferSize: 1024, leaveOpen: true);
                 await using var writer = new StreamWriter(client, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), bufferSize: 1024, leaveOpen: true)
                 {
