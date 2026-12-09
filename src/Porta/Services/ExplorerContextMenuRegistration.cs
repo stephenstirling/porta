@@ -56,10 +56,11 @@ public static class ExplorerContextMenuRegistration
             ?? throw new IOException("Windows didn't create the Explorer context-menu key.");
         verb.SetValue(null, "Search with Porta");
         verb.SetValue("Icon", exe);
+        verb.SetValue("MultiSelectModel", "Single");
 
         using var command = verb.CreateSubKey("command", writable: true)
             ?? throw new IOException("Windows didn't create the Explorer context-menu command key.");
-        command.SetValue(null, $"\\"{exe}\\" --search-path \\"%1\\"");
+        command.SetValue(null, $"\"{exe}\" --search-path \"%1\"");
     }
 
     private static void DeleteVerb(string verbPath)
