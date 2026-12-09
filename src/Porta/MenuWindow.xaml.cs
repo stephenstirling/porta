@@ -1290,7 +1290,10 @@ public sealed partial class MenuWindow : Window
                 WebUrl = url,
             });
         }
-        Add(settings.SearchLinkedIn, "LinkedIn", SiteSearch.LinkedIn(query));
+        Add(settings.SearchLinkedIn, "LinkedIn people", SiteSearch.LinkedInPeople(query));
+        Add(settings.SearchLinkedIn, "LinkedIn companies", SiteSearch.LinkedInCompanies(query));
+        Add(settings.SearchLinkedIn, "LinkedIn jobs", SiteSearch.LinkedInJobs(query));
+        Add(settings.SearchLinkedIn, "LinkedIn posts", SiteSearch.LinkedInPosts(query));
         Add(settings.SearchAmazon, "Amazon", SiteSearch.Amazon(query));
         Add(settings.SearchEbay, "eBay", SiteSearch.Ebay(query));
         Add(settings.SearchPhun, "Phun forum", SiteSearch.Phun(query));
