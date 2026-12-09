@@ -1,0 +1,827 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Porta.MenuWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:m="using:Porta.Models"
+    Title="Porta">
+
+    <Grid x:Name="Root" PreviewKeyDown="Root_PreviewKeyDown">
+        <Grid.Resources>
+          <ResourceDictionary>
+            <!-- Panel colours from design/Main.dc.html -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <!-- Right pane: a slightly lighter frosted tint than the left, with a soft border of its own -->
+                    <SolidColorBrush x:Key="PortaRailBrush" Color="#FFFFFF" Opacity="0.05" />
+                    <SolidColorBrush x:Key="PortaRailBorderBrush" Color="#FFFFFF" Opacity="0.06" />
+                    <SolidColorBrush x:Key="PortaHairlineBrush" Color="#FFFFFF" Opacity="0.15" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="PortaRailBrush" Color="#FFFFFF" Opacity="0.22" />
+                    <SolidColorBrush x:Key="PortaRailBorderBrush" Color="#0F1428" Opacity="0.05" />
+                    <SolidColorBrush x:Key="PortaHairlineBrush" Color="#0F1428" Opacity="0.08" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <!-- Flat buttons for the right-hand panel -->
+            <Style x:Key="RailButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Left" />
+                <Setter Property="Height" Value="32" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Padding" Value="10,0" />
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Style>
+            <Style x:Key="RailIconButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Width" Value="40" />
+                <Setter Property="Height" Value="40" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="CornerRadius" Value="10" />
+            </Style>
+
+            <!-- One row in All apps and in search results -->
+            <DataTemplate x:Key="AppRowTemplate" x:DataType="m:AppEntry">
+                <Grid ColumnSpacing="12" Height="40" Background="Transparent" RightTapped="Item_RightTapped">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="28" Height="28">
+                        <Border CornerRadius="8" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
+                            <TextBlock Text="{x:Bind Initial}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Image Source="{x:Bind Icon, Mode=OneWay}" Width="24" Height="24" />
+                    </Grid>
+                    <TextBlock Grid.Column="1" Text="{x:Bind Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </Grid>
+            </DataTemplate>
+
+            <!-- One Phun forum thread in search -->
+            <DataTemplate x:Key="PhunRowTemplate" x:DataType="m:PhunEntry">
+                <Grid ColumnSpacing="12" MinHeight="66">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="40" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Border Width="40" Height="40" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}" VerticalAlignment="Top">
+                        <FontIcon Glyph="&#xE8F2;" FontSize="18" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="2">
+                        <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" />
+                        <TextBlock Text="{x:Bind Metadata}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind Snippet}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" MaxLines="2" />
+                    </StackPanel>
+                </Grid>
+            </DataTemplate>
+
+            <!-- One Wikipedia article in search -->
+            <DataTemplate x:Key="WikiRowTemplate" x:DataType="m:WikiEntry">
+                <Grid ColumnSpacing="12" Height="52">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <!-- Letter tile until (and unless) the article's picture arrives; the picture fills the box, centre-cropped -->
+                    <Grid Width="40" Height="40">
+                        <Border CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
+                            <TextBlock Text="{x:Bind Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Border CornerRadius="6" Visibility="{x:Bind IconVisibility, Mode=OneWay}">
+                            <Border.Background>
+                                <ImageBrush ImageSource="{x:Bind Icon, Mode=OneWay}" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center" />
+                            </Border.Background>
+                        </Border>
+                    </Grid>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="Open" VerticalAlignment="Center" FontWeight="SemiBold"
+                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                </Grid>
+            </DataTemplate>
+
+            <!-- A movie or product preview from web search -->
+            <DataTemplate x:Key="MediaRowTemplate" x:DataType="m:MediaEntry">
+                <Grid ColumnSpacing="12" Height="58">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="48" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="44" Height="52">
+                        <Border CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
+                            <TextBlock Text="{x:Bind Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Image Source="{x:Bind Icon, Mode=OneWay}" Stretch="UniformToFill" />
+                    </Grid>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis" MaxLines="2"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="Open" VerticalAlignment="Center" FontWeight="SemiBold"
+                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                </Grid>
+            </DataTemplate>
+
+            <!-- The quick answer (top of search) and the "Search the web" row (bottom) -->
+            <DataTemplate x:Key="QuickRowTemplate" x:DataType="m:QuickRow">
+                <Grid ColumnSpacing="12" Height="52">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="40" Height="40" CornerRadius="8" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                        <FontIcon Glyph="{x:Bind Glyph}" FontSize="18" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{x:Bind ActionText}" Visibility="{x:Bind ActionVisibility}" VerticalAlignment="Center"
+                               FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                </Grid>
+            </DataTemplate>
+
+            <!-- One file inside an Arca-indexed archive -->
+            <DataTemplate x:Key="ArchiveRowTemplate" x:DataType="m:ArchiveEntry">
+                <Grid ColumnSpacing="12" Height="52">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="32" Height="32" CornerRadius="8" Background="{ThemeResource SubtleFillColorSecondaryBrush}" VerticalAlignment="Center">
+                        <FontIcon Glyph="&#xE7B8;" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" ToolTipService.ToolTip="{x:Bind ArchivePath}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="Open archive" VerticalAlignment="Center" FontWeight="SemiBold"
+                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                </Grid>
+            </DataTemplate>
+
+            <!-- One recent file or folder in search: Open (click the row) and Show in folder -->
+            <DataTemplate x:Key="PathRowTemplate" x:DataType="m:PathEntry">
+                <Grid ColumnSpacing="12" Height="52">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="32" Height="32" VerticalAlignment="Center">
+                        <Border CornerRadius="8" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
+                            <TextBlock Text="{x:Bind Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Image Source="{x:Bind Icon, Mode=OneWay}" Width="28" Height="28" />
+                    </Grid>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" ToolTipService.ToolTip="{x:Bind FullPath}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="Open" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,4,0"
+                                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        <Grid>
+                            <HyperlinkButton Content="Show in folder" FontSize="12" Padding="6,2" Click="ShowInFolder_Click" />
+                            <Border CornerRadius="4" BorderThickness="2" BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                                    IsHitTestVisible="False" Visibility="{x:Bind SecondaryVisibility, Mode=OneWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </DataTemplate>
+
+
+            <!-- One Windows tool, Settings page or power action in search -->
+            <DataTemplate x:Key="SystemRowTemplate" x:DataType="m:SystemEntry">
+                <Grid ColumnSpacing="12" Height="44" Background="Transparent">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="28" Height="28" CornerRadius="8" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                        <FontIcon Glyph="{x:Bind Glyph}" FontSize="15" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                        <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind Subtitle}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </Grid>
+            </DataTemplate>
+
+            <!-- One game in search: installed games and Steam store results -->
+            <DataTemplate x:Key="GameRowTemplate" x:DataType="m:GameEntry">
+                <Grid ColumnSpacing="12" Height="56">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="92" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <!-- Wide cover: fills the box (centre-cropped, rounded corners), nothing behind it while it loads -->
+                    <Border Width="92" Height="43" CornerRadius="6" Visibility="{x:Bind WideArtVisibility, Mode=OneWay}">
+                        <Border.Background>
+                            <ImageBrush ImageSource="{x:Bind Icon, Mode=OneWay}" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center" />
+                        </Border.Background>
+                    </Border>
+                    <!-- Wikipedia picture (Battle.net games): fills the box, cropped evenly from the sides and cropped a little above
+                         the centre (see PictureShiftY) so faces near the top aren't cut off. Nothing is drawn behind it, and it is just as clear while it loads. -->
+                    <Border Width="92" Height="43" CornerRadius="6" Visibility="{x:Bind PictureArtVisibility, Mode=OneWay}">
+                        <Border.Background>
+                            <ImageBrush ImageSource="{x:Bind Icon, Mode=OneWay}" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Top">
+                                <ImageBrush.RelativeTransform>
+                                    <TranslateTransform Y="{x:Bind PictureShiftY, Mode=OneWay}" />
+                                </ImageBrush.RelativeTransform>
+                            </ImageBrush>
+                        </Border.Background>
+                    </Border>
+                    <!-- No cover and no picture: the game's small icon, or the letter, on the usual tile -->
+                    <Border Width="92" Height="43" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                            Visibility="{x:Bind IconTileVisibility, Mode=OneWay}">
+                        <Grid>
+                            <TextBlock Text="{x:Bind Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Visibility="{x:Bind InitialVisibility, Mode=OneWay}" />
+                            <Image Source="{x:Bind Icon, Mode=OneWay}" Stretch="Uniform" />
+                        </Grid>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Image Source="{x:Bind Badge.Icon, Mode=OneWay, FallbackValue={x:Null}}" Width="13" Height="13" VerticalAlignment="Center"
+                                   Visibility="{x:Bind Badge.IconVisibility, Mode=OneWay, FallbackValue=Collapsed}" />
+                            <TextBlock Text="{x:Bind Subtitle}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{x:Bind ActionText}" VerticalAlignment="Center" FontWeight="SemiBold"
+                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                </Grid>
+            </DataTemplate>
+          </ResourceDictionary>
+        </Grid.Resources>
+
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="216" />
+        </Grid.ColumnDefinitions>
+        <!-- Row 0 is the strip above the panel where the account picture breaks out; the window is
+             cut to the panel plus the picture's circle, so the rest of that strip isn't drawn. -->
+        <Grid.RowDefinitions>
+            <RowDefinition Height="32" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ===== Left: search, pinned, all apps ===== -->
+        <Grid Grid.Row="1" Padding="28,26,22,18" RowSpacing="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Pill search bar: fully rounded, darker filled, thin neutral border, soft placeholder, magnifier on the left;
+                 the periwinkle ring shows only while it has focus (instead of WinUI's underline, which looks odd on a pill). -->
+            <Grid>
+                <TextBox x:Name="SearchBox"
+                         PlaceholderText="Search apps, files and settings"
+                         AutomationProperties.Name="Search"
+                         Height="40" CornerRadius="20" Padding="40,9,8,0"
+                         IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" InputScope="SearchIncremental"
+                         TextChanged="SearchBox_TextChanged">
+                    <TextBox.Resources>
+                        <ResourceDictionary>
+                            <ResourceDictionary.ThemeDictionaries>
+                                <ResourceDictionary x:Key="Default">
+                                    <SolidColorBrush x:Key="TextControlBackground" Color="#000000" Opacity="0.38" />
+                                    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#000000" Opacity="0.42" />
+                                    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#000000" Opacity="0.50" />
+                                    <SolidColorBrush x:Key="TextControlElevationBorderBrush" Color="#FFFFFF" Opacity="0.16" />
+                                    <SolidColorBrush x:Key="TextControlBorderBrush" Color="#FFFFFF" Opacity="0.16" />
+                                    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#FFFFFF" Opacity="0.24" />
+                                    <SolidColorBrush x:Key="TextControlElevationBorderFocusedBrush" Color="#8AA8FF" />
+                                    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#8AA8FF" />
+                                    <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#FFFFFF" Opacity="0.55" />
+                                    <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#FFFFFF" Opacity="0.60" />
+                                    <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#FFFFFF" Opacity="0.45" />
+                                </ResourceDictionary>
+                                <ResourceDictionary x:Key="Light">
+                                    <SolidColorBrush x:Key="TextControlBackground" Color="#0F1428" Opacity="0.10" />
+                                    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#0F1428" Opacity="0.13" />
+                                    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFF" Opacity="0.75" />
+                                    <SolidColorBrush x:Key="TextControlElevationBorderBrush" Color="#0F1428" Opacity="0.16" />
+                                    <SolidColorBrush x:Key="TextControlBorderBrush" Color="#0F1428" Opacity="0.16" />
+                                    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#0F1428" Opacity="0.24" />
+                                    <SolidColorBrush x:Key="TextControlElevationBorderFocusedBrush" Color="#5F7EE0" />
+                                    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#5F7EE0" />
+                                    <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#0F1428" Opacity="0.55" />
+                                    <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#0F1428" Opacity="0.60" />
+                                    <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#0F1428" Opacity="0.45" />
+                                </ResourceDictionary>
+                            </ResourceDictionary.ThemeDictionaries>
+                            <!-- Same 1 px all round when focused: a ring, not a thicker bottom line -->
+                            <Thickness x:Key="TextControlBorderThemeThickness">1</Thickness>
+                            <Thickness x:Key="TextControlBorderThemeThicknessFocused">1</Thickness>
+                        </ResourceDictionary>
+                    </TextBox.Resources>
+                </TextBox>
+                <FontIcon Glyph="&#xE721;" FontSize="14" Margin="16,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                          Foreground="{ThemeResource TextFillColorSecondaryBrush}" IsHitTestVisible="False" />
+            </Grid>
+
+            <!-- "Pinned" and an "All apps ›" chip on its right; in All apps the heading changes and the chip becomes "‹ Back" -->
+            <Grid x:Name="ViewHeader" Grid.Row="1" Height="32" Margin="4,0,0,0">
+                <TextBlock x:Name="ViewTitle" Text="Pinned" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Button x:Name="ViewToggleButton" Content="All apps  ›" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        FontSize="12" Padding="10,4" CornerRadius="6" Click="ViewToggle_Click"
+                        AutomationProperties.Name="All apps" />
+            </Grid>
+
+            <Grid Grid.Row="2">
+                <!-- Pinned + Recent -->
+                <Grid x:Name="PinnedPanel" RowSpacing="6">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Asked once: "Start Porta when you sign in?" (or, for settings from an older Porta, a one-time notice that it's on) -->
+                    <InfoBar x:Name="StartupInfoBar" Grid.Row="3" IsOpen="False" IsClosable="False" Severity="Informational" Margin="4,0,4,4">
+                        <StackPanel x:Name="StartupAnswerButtons" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
+                            <Button Content="Yes" Style="{StaticResource AccentButtonStyle}" MinWidth="72" Click="StartupYes_Click" />
+                            <Button Content="No" MinWidth="72" Click="StartupNo_Click" />
+                        </StackPanel>
+                    </InfoBar>
+
+                    <GridView x:Name="PinnedGrid" HorizontalAlignment="Center"
+                              SelectionMode="None" IsItemClickEnabled="True" ItemClick="App_ItemClick"
+                              CanDragItems="True" CanReorderItems="True" AllowDrop="True"
+                              DragItemsStarting="PinnedGrid_DragItemsStarting" DragItemsCompleted="PinnedGrid_DragItemsCompleted">
+                        <GridView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3" ItemWidth="128" ItemHeight="108" />
+                            </ItemsPanelTemplate>
+                        </GridView.ItemsPanel>
+                        <GridView.ItemTemplate>
+                            <DataTemplate x:DataType="m:AppEntry">
+                                <StackPanel Width="120" Spacing="6" VerticalAlignment="Top" Background="Transparent"
+                                            RightTapped="Item_RightTapped" ToolTipService.ToolTip="{x:Bind Name}">
+                                    <Grid Width="48" Height="48" HorizontalAlignment="Center">
+                                        <Border CornerRadius="12" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
+                                            <TextBlock Text="{x:Bind Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <Image Source="{x:Bind Icon, Mode=OneWay}" Width="40" Height="40" />
+                                    </Grid>
+                                    <TextBlock Text="{x:Bind Name}" FontSize="12" HorizontalAlignment="Center" LineHeight="15" LineStackingStrategy="BlockLineHeight"
+                                               TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="2" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </GridView.ItemTemplate>
+                    </GridView>
+
+                    <TextBlock x:Name="RecentHeader" Grid.Row="1" Text="Recent" FontWeight="SemiBold" Margin="4,2,0,0" />
+
+                    <ListView x:Name="RecentList" Grid.Row="2" SelectionMode="None" IsItemClickEnabled="True" ItemClick="Recent_ItemClick">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="m:RecentItem">
+                                <Grid ColumnSpacing="12" Height="40">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Image Source="{x:Bind Icon, Mode=OneWay}" Width="24" Height="24" />
+                                    <TextBlock Grid.Column="1" Text="{x:Bind Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2" Text="{x:Bind When}" VerticalAlignment="Center" FontSize="12"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+
+                <!-- All apps, grouped A–Z -->
+                <!-- Letter jump: click a letter heading (A, B, ...) to see all the letters, then click one to jump to it -->
+                <SemanticZoom x:Name="AllAppsZoom" Visibility="Collapsed" IsZoomOutButtonEnabled="False">
+                    <SemanticZoom.ZoomedInView>
+                        <ListView x:Name="AllAppsList"
+                                  SelectionMode="None" IsItemClickEnabled="True" ItemClick="App_ItemClick"
+                                  ItemTemplate="{StaticResource AppRowTemplate}">
+                            <ListView.GroupStyle>
+                                <GroupStyle>
+                                    <GroupStyle.HeaderTemplate>
+                                        <DataTemplate x:DataType="m:AppGroup">
+                                            <TextBlock Text="{x:Bind Key}" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                       ToolTipService.ToolTip="Jump to a letter" />
+                                        </DataTemplate>
+                                    </GroupStyle.HeaderTemplate>
+                                </GroupStyle>
+                            </ListView.GroupStyle>
+                        </ListView>
+                    </SemanticZoom.ZoomedInView>
+                    <SemanticZoom.ZoomedOutView>
+                        <GridView x:Name="AllAppsLetters" SelectionMode="None" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <GridView.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Width="52" Height="52" CornerRadius="8" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                        <TextBlock Text="{Binding Group.Key}" FontSize="18" FontWeight="SemiBold"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                    </Border>
+                                </DataTemplate>
+                            </GridView.ItemTemplate>
+                        </GridView>
+                    </SemanticZoom.ZoomedOutView>
+                </SemanticZoom>
+
+                <!-- Search results -->
+                <Grid x:Name="SearchPanel" Visibility="Collapsed" RowSpacing="6">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Installed games, then apps, then store results, each directly below the last; scrolls as one -->
+                    <ScrollViewer x:Name="ResultsScroller" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="6" Margin="0,0,14,0" PointerMoved="Results_PointerMoved">
+                            <StackPanel.Resources>
+                                <!-- Keyboard and mouse share one highlight (the selected row, in the accent colour). The plain
+                                     hover and press shades are off here so the highlight never shows on two rows at once;
+                                     hovering a row selects it instead (Results_PointerMoved). -->
+                                <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="{ThemeResource SystemAccentColor}" Opacity="0.30" />
+                                <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="{ThemeResource SystemAccentColor}" Opacity="0.30" />
+                                <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="{ThemeResource SystemAccentColor}" Opacity="0.40" />
+                                <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="Transparent" />
+                                <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="Transparent" />
+                            </StackPanel.Resources>
+                            <!-- A calculation or conversion: one row, always on top ("Quick answers" turns it off) -->
+                            <ListView x:Name="QuickList" Visibility="Collapsed" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Quick_ItemClick"
+                                      ItemTemplate="{StaticResource QuickRowTemplate}"
+                                      ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+
+                            <!-- Games from Steam, Epic, Battle.net and Xbox -->
+                            <StackPanel x:Name="GamesSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="Games" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="GamesList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Game_ItemClick"
+                                          ItemTemplate="{StaticResource GameRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+
+                            <ListView x:Name="ResultsList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="App_ItemClick"
+                                      ItemTemplate="{StaticResource AppRowTemplate}"
+                                      ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+
+                            <!-- Windows tools, Settings pages and power actions: below Apps -->
+                            <StackPanel x:Name="SystemSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="System and settings" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="SystemList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="System_ItemClick"
+                                          ItemTemplate="{StaticResource SystemRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+
+                            <!-- Recent files and folders (off until "Search recent files and folders" is on): below apps, games and tools -->
+                            <StackPanel x:Name="PathsSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="Recent files and folders" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="PathsList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Path_ItemClick"
+                                          ItemTemplate="{StaticResource PathRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+
+
+                            <!-- Files inside archives indexed by Arca -->
+                            <StackPanel x:Name="ArchiveSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="Inside archives" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="ArchiveList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Archive_ItemClick"
+                                          ItemTemplate="{StaticResource ArchiveRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+
+                            <!-- Games from the Steam and GOG stores that aren't installed: always below installed apps and games -->
+                            <StackPanel x:Name="StoreSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock x:Name="StoreHeader" Text="From the Steam store" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="StoreList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Game_ItemClick"
+                                          ItemTemplate="{StaticResource GameRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+
+                            <!-- Battle.net games from Assets\battlenet-games.json: below Steam store rows, above Wikipedia -->
+                            <StackPanel x:Name="BattleNetSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="Battle.net games" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="BattleNetList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Game_ItemClick"
+                                          ItemTemplate="{StaticResource GameRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+
+                            <!-- Wikipedia articles (online; "Search Wikipedia" turns it off) -->
+                            <StackPanel x:Name="WikiSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="From Wikipedia" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="WikiList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Wiki_ItemClick"
+                                          ItemTemplate="{StaticResource WikiRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+
+                            <StackPanel x:Name="PhunSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="From Phun Forum" FontSize="11" Margin="6,0,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="PhunEmptyText" Text="No forum previews available for this search. You can still search Phun directly." FontSize="11"
+                                           Margin="6,2,0,4" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
+                                <ListView x:Name="PhunList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Phun_ItemClick"
+                                          ItemTemplate="{StaticResource PhunRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                                <Button Content="Search Phun in browser" HorizontalAlignment="Left" FontSize="12"
+                                        Padding="10,4" Click="OpenPhunSearch_Click" />
+                            </StackPanel>
+
+                            <StackPanel x:Name="MoviesSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="IMDb" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="MoviesList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Media_ItemClick"
+                                          ItemTemplate="{StaticResource MediaRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+
+                            <StackPanel x:Name="YouTubeSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="Videos · YouTube" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="YouTubeList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Media_ItemClick"
+                                          ItemTemplate="{StaticResource MediaRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+                            <StackPanel x:Name="EbaySection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock Text="Listings · eBay" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="EbayList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Media_ItemClick"
+                                          ItemTemplate="{StaticResource MediaRowTemplate}"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+
+                            <!-- Always the last row: opens the browser on your search engine. Nothing is sent until it is used. -->
+                            <ListView x:Name="WebList" Visibility="Collapsed" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Web_ItemClick"
+                                      ItemTemplate="{StaticResource QuickRowTemplate}"
+                                      ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <TextBlock x:Name="NoResultsText" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,40,0,0"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <!-- ===== Right: account, places, power ===== -->
+        <Border Grid.Row="1" Grid.Column="1" CornerRadius="0,12,12,0"
+                Background="{ThemeResource PortaRailBrush}"
+                BorderThickness="1,0,0,0" BorderBrush="{ThemeResource PortaRailBorderBrush}">
+        <Grid Padding="10,42,10,12" RowSpacing="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- The picture itself sits on the panel's top edge (below); the name goes under it. -->
+            <TextBlock x:Name="UserNameText" Margin="0,0,0,14" FontSize="18" FontWeight="Light"
+                       HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+
+            <StackPanel Grid.Row="1" Spacing="0">
+                <Button Style="{StaticResource RailButton}" Tag="shell:Personal" Click="Folder_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE8A5;" FontSize="14" /><TextBlock Text="Documents" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource RailButton}" Tag="shell:Downloads" Click="Folder_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE896;" FontSize="14" /><TextBlock Text="Downloads" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource RailButton}" Tag="shell:My Music" Click="Folder_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE8D6;" FontSize="14" /><TextBlock Text="Music" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource RailButton}" Tag="shell:My Pictures" Click="Folder_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE8B9;" FontSize="14" /><TextBlock Text="Pictures" /></StackPanel>
+                </Button>
+                <!-- The user's own folder ("Show user folder link" turns it off) -->
+                <Button x:Name="UserFolderRow" Style="{StaticResource RailButton}" Tag="shell:UsersFilesFolder" Click="Folder_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE77B;" FontSize="14" /><TextBlock x:Name="UserFolderText" Text="Your folder" TextTrimming="CharacterEllipsis" MaxWidth="130" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource RailButton}" Tag="shell:MyComputerFolder" Click="Folder_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE977;" FontSize="14" /><TextBlock Text="PC" /></StackPanel>
+                </Button>
+                <!-- "Show Control Panel" turns it off -->
+                <Button x:Name="ControlPanelRow" Style="{StaticResource RailButton}" Click="ControlPanel_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE9E9;" FontSize="14" /><TextBlock Text="Control Panel" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource RailButton}" Click="WindowsSettings_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE713;" FontSize="14" /><TextBlock Text="Settings" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource RailButton}" Click="Run_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE756;" FontSize="14" /><TextBlock Text="Run…" /></StackPanel>
+                </Button>
+            </StackPanel>
+
+            <!-- Clock and date ("Show clock card" turns it on) -->
+            <Border x:Name="ClockCard" Grid.Row="3" Visibility="Collapsed" CornerRadius="12" Padding="14,12" Margin="0,0,0,8" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                <StackPanel Spacing="2">
+                    <TextBlock x:Name="ClockText" FontSize="26" FontWeight="SemiBold" />
+                    <TextBlock x:Name="DateText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Bottom: Porta's settings (small and quiet), then the power button in the middle ("Show lock button" adds a lock button beside it) -->
+            <Grid Grid.Row="4" Margin="0,6,0,0" Height="40">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Glass strength and Porta's switches (moves to Settings when that window exists) -->
+                <Button Style="{StaticResource RailIconButton}" Width="32" Height="32" Opacity="0.6" HorizontalAlignment="Left" VerticalAlignment="Center"
+                        AutomationProperties.Name="Porta settings" ToolTipService.ToolTip="Porta settings">
+                    <FontIcon Glyph="&#xE790;" FontSize="14" />
+                    <Button.Flyout>
+                        <Flyout x:Name="PaletteFlyout" Placement="Top" Opening="PaletteFlyout_Opening" Closed="GlassFlyout_Closed">
+                            <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto">
+                            <StackPanel Width="220" Spacing="4">
+                                <TextBlock Text="Glass strength" FontSize="13" FontWeight="SemiBold" />
+                                <Slider x:Name="GlassSlider" Minimum="0" Maximum="100" StepFrequency="5"
+                                        AutomationProperties.Name="Glass strength" ValueChanged="GlassSlider_ValueChanged" />
+                                <Grid>
+                                    <TextBlock Text="Clear" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock Text="Frosted" FontSize="12" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </Grid>
+                                <!-- Until the Settings window exists (milestone 2) -->
+                                <ToggleSwitch x:Name="CloseElsewhereToggle" Header="Close when I click elsewhere" Margin="0,8,0,0"
+                                              Toggled="CloseElsewhereToggle_Toggled" />
+                                <ToggleSwitch x:Name="StartButtonToggle" Header="Open Porta from the Start button"
+                                              Toggled="StartButtonToggle_Toggled" />
+                                <ToggleSwitch x:Name="ExplorerContextMenuToggle" Header="Search with Porta in File Explorer"
+                                              Toggled="ExplorerContextMenuToggle_Toggled" />
+                                <ToggleSwitch x:Name="StartAtSignInToggle" Header="Start Porta when I sign in"
+                                              Toggled="StartAtSignInToggle_Toggled" />
+                                <!-- Switched off in Windows' own list: say so, never switch it back on behind the user's back -->
+                                <StackPanel x:Name="StartupOffInWindowsNote" Visibility="Collapsed" Margin="0,-4,0,4">
+                                    <TextBlock Text="Windows has Porta's startup turned off. Turn it back on in Settings > Apps > Startup."
+                                               FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <HyperlinkButton Content="Open Startup settings" Padding="0,4" Click="OpenStartupSettings_Click" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="ShowRecentToggle" Header="Show recent items"
+                                              Toggled="ShowRecentToggle_Toggled" />
+                                <ToggleSwitch x:Name="ShowUserFolderToggle" Header="Show my folder link"
+                                              Toggled="ShowUserFolderToggle_Toggled" />
+                                <ToggleSwitch x:Name="ShowControlPanelToggle" Header="Show Control Panel"
+                                              Toggled="ShowControlPanelToggle_Toggled" />
+                                <ToggleSwitch x:Name="ShowClockToggle" Header="Show clock card"
+                                              Toggled="ShowClockToggle_Toggled" />
+                                <ToggleSwitch x:Name="ShowLockToggle" Header="Show lock button"
+                                              Toggled="ShowLockToggle_Toggled" />
+                                <ToggleSwitch x:Name="ShowUpdateOptionsToggle" Header="Show update options in the power menu"
+                                              Toggled="ShowUpdateOptionsToggle_Toggled" />
+                                <ToggleSwitch x:Name="WikipediaToggle" Header="Search Wikipedia"
+                                              Toggled="WikipediaToggle_Toggled" />
+                                <ToggleSwitch x:Name="IMDbToggle" Header="IMDb movies, TV and people" Toggled="IMDbToggle_Toggled" />
+                                <ToggleSwitch x:Name="YouTubeToggle" Header="YouTube video previews" Toggled="YouTubeToggle_Toggled" />
+                                <TextBlock Text="When you pause typing, IMDb previews ask IMDb, and YouTube previews ask Bing and then YouTube. Off by default; when off, nothing is sent."
+                                           FontSize="12" TextWrapping="Wrap" Margin="0,-2,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ToggleSwitch x:Name="WikipediaPicturesToggle" Header="Wikipedia pictures"
+                                              Toggled="WikipediaPicturesToggle_Toggled" />
+                                <ToggleSwitch x:Name="EpicLibraryToggle" Header="Epic library"
+                                              Toggled="EpicLibraryToggle_Toggled" />
+                                <ToggleSwitch x:Name="EpicCoversToggle" Header="Epic cover images"
+                                              Toggled="EpicCoversToggle_Toggled" />
+                                <ToggleSwitch x:Name="BattleNetGamesToggle" Header="Search Battle.net games"
+                                              Toggled="BattleNetGamesToggle_Toggled" />
+                                <ToggleSwitch x:Name="RecentFilesToggle" Header="Search recent files and folders"
+                                              Toggled="RecentFilesToggle_Toggled" />
+                                <ToggleSwitch x:Name="SearchArchivesToggle" Header="Search inside archives"
+                                              Toggled="SearchArchivesToggle_Toggled" />
+                                <TextBlock Text="Finds files inside archives in the folders chosen in Arca (Options › Search inside archives). Read from this PC only."
+                                           FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <HyperlinkButton x:Name="ExcludeFoldersButton" Content="Exclude folders…" Margin="0,-4,0,4" Click="ExcludeFolders_Click" />
+                                <ToggleSwitch x:Name="QuickAnswersToggle" Header="Quick answers"
+                                              Toggled="QuickAnswersToggle_Toggled" />
+                                <ToggleSwitch x:Name="CurrencyRatesToggle" Header="Online currency rates"
+                                              Toggled="CurrencyRatesToggle_Toggled" />
+                                <ToggleSwitch x:Name="WebSearchToggle" Header="Search the web"
+                                              Toggled="WebSearchToggle_Toggled" />
+                                <ToggleSwitch x:Name="LinkedInSearchToggle" Header="Search LinkedIn"
+                                              Toggled="LinkedInSearchToggle_Toggled" />
+                                <ToggleSwitch x:Name="AmazonToggle" Header="Search Amazon" Toggled="AmazonToggle_Toggled" />
+                                <ToggleSwitch x:Name="EbayToggle" Header="Search eBay" Toggled="EbayToggle_Toggled" />
+                                <ToggleSwitch x:Name="PhunToggle" Header="Search Phun forum (adult content)" Toggled="PhunToggle_Toggled" />
+                                <TextBlock Text="Optional: with your own free eBay developer keys (developer.ebay.com, a Production keyset), eBay listings show with photos and prices as you type. What you type is then sent to eBay when you pause."
+                                           FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBox x:Name="EbayAppIdBox" Header="eBay App ID (Client ID)" Margin="0,0,0,4" />
+                                <PasswordBox x:Name="EbayCertIdBox" Header="eBay Cert ID (Client Secret)" Margin="0,0,0,4" />
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,4">
+                                    <Button Content="Save keys" Click="EbayKeys_Save" />
+                                    <Button Content="Remove keys" Click="EbayKeys_Remove" />
+                                </StackPanel>
+                                <TextBlock x:Name="EbayKeysStatus" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="LinkedIn, Amazon and eBay add browser search rows. Phun search lists matching forum threads (titles only, no pictures) after you pause typing while its opt-in setting is enabled; the browser search row remains as a fallback. LinkedIn offers separate People, Companies, Jobs and Posts search rows."
+                                           FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ComboBox x:Name="WebEngineBox" Header="Web search engine" HorizontalAlignment="Stretch" Margin="0,0,0,4"
+                                          SelectionChanged="WebEngineBox_SelectionChanged">
+                                    <ComboBoxItem Content="Google" />
+                                    <ComboBoxItem Content="DuckDuckGo" />
+                                    <ComboBoxItem Content="Bing" />
+                                </ComboBox>
+                                <TextBlock Text="Nothing is sent until you click the Search the web row (or press Enter with nothing else to open). Then Google, or the engine you pick here, receives your search words."
+                                           FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <!-- Updates: Porta never updates itself; Integra does -->
+                                <TextBlock Text="Updates" FontSize="13" FontWeight="SemiBold" Margin="0,12,0,0" />
+                                <TextBlock x:Name="UpdatesNote" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <HyperlinkButton x:Name="OpenIntegraButton" Content="Open Integra" Padding="0,4" Click="OpenIntegra_Click" />
+                            </StackPanel>
+                            </ScrollViewer>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <Button x:Name="LockButton" Style="{StaticResource RailIconButton}" Click="Lock_Click" Visibility="Collapsed"
+                            AutomationProperties.Name="Lock" ToolTipService.ToolTip="Lock">
+                        <FontIcon Glyph="&#xE72E;" FontSize="16" />
+                    </Button>
+                    <Button x:Name="PowerButton" Style="{StaticResource RailIconButton}"
+                            AutomationProperties.Name="Power options" ToolTipService.ToolTip="Power">
+                        <!-- The orange dot: Windows has updates waiting (like the badge on Windows' own power button) -->
+                        <Grid Width="20" Height="20">
+                            <FontIcon Glyph="&#xE7E8;" FontSize="16" />
+                            <Ellipse x:Name="UpdateDot" Width="7" Height="7" Fill="#F7630C" Visibility="Collapsed"
+                                     HorizontalAlignment="Right" VerticalAlignment="Top" />
+                        </Grid>
+                        <Button.Flyout>
+                            <MenuFlyout Placement="Top" Opening="PowerFlyout_Opening">
+                                <MenuFlyoutItem Text="Lock" Click="Lock_Click">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE72E;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem Text="Sleep" Click="Sleep_Click">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE708;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem Text="Sign out" Click="SignOut_Click">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE748;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <!-- Only while Windows has updates waiting; plain Restart and Shut down stay below to skip them -->
+                                <MenuFlyoutItem x:Name="UpdateRestartItem" Text="Update and restart" Click="UpdateAndRestart_Click" Visibility="Collapsed">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE895;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem x:Name="UpdateShutDownItem" Text="Update and shut down" Click="UpdateAndShutDown_Click" Visibility="Collapsed">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE895;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem Text="Restart" Click="Restart_Click">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE777;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem Text="Shut down" Click="ShutDown_Click">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE7E8;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Grid>
+        </Border>
+
+        <!-- The one hairline around the visible panel (Windows' own border is off: it would outline the whole
+             window rectangle, not the cut shape). Drawn after both panes so nothing covers it. The top edge
+             is two pieces that stop 4 px short of the picture's ring, so the edge looks cut out around it:
+             the circle's centre is the middle of the 216 px right column, its ring 32 px in radius, so each
+             piece ends 32 + 4 = 36 px from the centre, i.e. 72 px into the column from either side. -->
+        <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="0,0,144,0" Height="12" VerticalAlignment="Top"
+                BorderThickness="1,1,0,0" CornerRadius="12,0,0,0" BorderBrush="{ThemeResource PortaHairlineBrush}" IsHitTestVisible="False" />
+        <Border Grid.Row="1" Grid.Column="1" Width="72" Height="12" HorizontalAlignment="Right" VerticalAlignment="Top"
+                BorderThickness="0,1,1,0" CornerRadius="0,12,0,0" BorderBrush="{ThemeResource PortaHairlineBrush}" IsHitTestVisible="False" />
+        <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="0,12,0,0"
+                BorderThickness="1,0,1,1" CornerRadius="0,0,12,12" BorderBrush="{ThemeResource PortaHairlineBrush}" IsHitTestVisible="False" />
+
+        <!-- Account picture, centred on the right pane's top edge (60 px with a thin ring = 64 px circle).
+             Last in the file so it's drawn above both panes and the hairline: nothing crosses the photo. -->
+        <Grid Grid.RowSpan="2" Grid.Column="1" Width="64" Height="64" Margin="0,0,0,0"
+              HorizontalAlignment="Center" VerticalAlignment="Top">
+            <Ellipse Fill="{ThemeResource PortaRailBrush}" Stroke="{ThemeResource PortaHairlineBrush}" StrokeThickness="2" />
+            <PersonPicture x:Name="Avatar" Width="60" Height="60" />
+        </Grid>
+    </Grid>
+</Window>
