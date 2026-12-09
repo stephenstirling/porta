@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Pipes;
 using System.Security.Cryptography;
 using System.Text;
@@ -31,7 +32,8 @@ public static class IntegraReadinessClient
         string? pipeName = null,
         TimeSpan? timeout = null,
         TimeSpan? retryInterval = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Process? launchedProcess = null)
     {
         var name = string.IsNullOrWhiteSpace(pipeName) ? DefaultPipeName : pipeName;
         var limit = timeout ?? DefaultTimeout;
@@ -43,6 +45,8 @@ public static class IntegraReadinessClient
 
         while (!deadline.IsCancellationRequested)
         {
+            if (launchedProcess is { HasExited: true })
+                return ReadinessResult.Failed(DescribeEarlyExit(launchedProcess));
             try
             {
                 await using var client = new NamedPipeClientStream(
@@ -60,6 +64,9 @@ public static class IntegraReadinessClient
 
                 await writer.WriteLineAsync("PING");
                 var response = await reader.ReadLineAsync(deadline.Token);
+
+                if (response is null && launchedProcess is { HasExited: true })
+                    return ReadinessResult.Failed(DescribeEarlyExit(launchedProcess));
 
                 if (response == "STARTING")
                 {
@@ -100,6 +107,18 @@ public static class IntegraReadinessClient
 
         cancellationToken.ThrowIfCancellationRequested();
         return ReadinessResult.Failed($"Integra did not become ready before the {limit.TotalSeconds:0.#}-second launch timeout.");
+    }
+
+    private static string DescribeEarlyExit(Process process)
+    {
+        try
+        {
+            return $"Integra exited before reporting ready (exit code {process.ExitCode}). Check %LOCALAPPDATA%\\Integra\\Logs\\startup.log for details.";
+        }
+        catch (InvalidOperationException)
+        {
+            return "Integra exited before reporting ready. Check %LOCALAPPDATA%\\Integra\\Logs\\startup.log for details.";
+        }
     }
 }
 
