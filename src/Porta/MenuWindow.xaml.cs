@@ -23,7 +23,7 @@ public sealed partial class MenuWindow : Window
 {
     private const int MenuWidth = 820;   // device-independent pixels
     private const int MenuHeight = 700;
-    private const int AvatarOverhang = 32; // half the account picture's circle sticks out above the panel
+    private const int AvatarOverhang = 50; // half the account picture's circle sticks out above the panel
     private const int RightPaneWidth = 280;
     private const int GapAboveTaskbar = 12;
 
@@ -73,7 +73,7 @@ public sealed partial class MenuWindow : Window
         InitializeComponent();
         _hwnd = WindowNative.GetWindowHandle(this);
 
-        _backdrop = new PanelBackdrop { Strength = App.Settings.Current.GlassStrength };
+        _backdrop = new PanelBackdrop { Strength = App.Settings.Current.GlassStrength, Tint = App.Settings.Current.GlassTint, TintOpacity = App.Settings.Current.GlassOpacity };
         SystemBackdrop = _backdrop;
         ExtendsContentIntoTitleBar = true;
 
@@ -157,6 +157,8 @@ public sealed partial class MenuWindow : Window
             RebuildPinned();
             if (App.Catalog.IsLoaded) RebuildAllApps();
             GlassSlider.Value = App.Settings.Current.GlassStrength; // also updates the glass
+            GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
+            GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
             CloseElsewhereToggle.IsOn = App.Settings.Current.CloseWhenClickedElsewhere;
             UpdateOutsideClickWatch();
             StartButtonToggle.IsOn = App.Settings.Current.OpenFromStartButton;
@@ -184,6 +186,8 @@ public sealed partial class MenuWindow : Window
             RefreshArchiveRows();
         });
         GlassSlider.Value = App.Settings.Current.GlassStrength;
+        GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
+        GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
     }
 
     /// <summary>Window handle, for file pickers opened from the tray menu.</summary>
@@ -1529,6 +1533,9 @@ public sealed partial class MenuWindow : Window
     {
         UpdateStartupNote();
         UpdateUpdatesNote();
+        GlassSlider.Value = App.Settings.Current.GlassStrength;
+        GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
+        GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
     }
 
     /// <summary>Says who keeps Porta up to date. Checked on every opening: Integra can be installed while Porta runs.</summary>
@@ -2181,15 +2188,34 @@ public sealed partial class MenuWindow : Window
 
     // ---------- Right-hand panel ----------
 
-    /// <summary>Live preview while dragging; saved when the flyout closes, not on every step.</summary>
+    /// <summary>Live preview while adjusting acrylic; preferences are saved when the flyout closes.</summary>
     private void GlassSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e) =>
         _backdrop.Strength = (int)e.NewValue;
 
+    private void GlassOpacitySlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e) =>
+        _backdrop.TintOpacity = (int)e.NewValue;
+
+    private void GlassTintPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (GlassTintPicker.SelectedItem is ComboBoxItem item && item.Content is string tint)
+            _backdrop.Tint = tint;
+    }
+
+    private static int TintIndex(string? tint) => tint switch
+    {
+        "Slate" => 1, "Plum" => 2, "Warm" => 3, "Frost" => 4, _ => 0
+    };
+
     private void GlassFlyout_Closed(object sender, object e)
     {
-        if (App.Settings.Current.GlassStrength == _backdrop.Strength) return;
-        App.Settings.Current.GlassStrength = _backdrop.Strength;
-        App.Settings.Save();
+        var current = App.Settings.Current;
+        bool changed = current.GlassStrength != _backdrop.Strength ||
+                       current.GlassOpacity != _backdrop.TintOpacity ||
+                       current.GlassTint != _backdrop.Tint;
+        current.GlassStrength = _backdrop.Strength;
+        current.GlassOpacity = _backdrop.TintOpacity;
+        current.GlassTint = _backdrop.Tint;
+        if (changed) App.Settings.Save();
     }
 
     private void Folder_Click(object sender, RoutedEventArgs e)
