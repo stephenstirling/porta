@@ -18,6 +18,9 @@ public sealed class PortaSettings
 
     /// <summary>A click on the taskbar's Start button opens Porta instead of Windows' Start menu. When off, Porta doesn't watch the mouse at all.</summary>
     public bool OpenFromStartButton { get; set; } = true;
+
+    /// <summary>Register per-user File Explorer context-menu commands for searching selected files and folders with Porta.</summary>
+    public bool SearchExplorerContextMenu { get; set; } = true;
     /// <summary>The Recent section under the pinned apps. Off by default; there was no switch for it before, so older files are switched off when they are read (see SettingsStore.Migrate).</summary>
     public bool ShowRecent { get; set; } = false;
 
