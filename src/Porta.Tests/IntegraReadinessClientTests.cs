@@ -155,4 +155,65 @@ public sealed class IntegraReadinessClientTests
         Assert.False(result.IsReady);
         Assert.Contains("exit code 23", result.Error, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public async Task AcceptsReadyFromExistingInstanceAfterLaunchedProcessExits()
+    {
+        var pipeName = "Porta.Tests.ExistingAfterExit." + Guid.NewGuid().ToString("N");
+        var serverListening = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var server = Task.Run(async () =>
+        {
+            await using var pipe = new NamedPipeServerStream(
+                pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+            serverListening.SetResult();
+            await pipe.WaitForConnectionAsync();
+            using var reader = new StreamReader(pipe, Encoding.UTF8, false, 1024, leaveOpen: true);
+            await using var writer = new StreamWriter(pipe, new UTF8Encoding(false), 1024, leaveOpen: true) { AutoFlush = true };
+            Assert.Equal("PING", await reader.ReadLineAsync());
+            await writer.WriteLineAsync($"READY\t{Environment.ProcessId}\t2.1.0");
+        });
+
+        await serverListening.Task;
+        using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = "cmd.exe",
+            Arguments = "/c exit 23",
+            UseShellExecute = false,
+            CreateNoWindow = true
+        });
+        Assert.NotNull(process);
+        await process.WaitForExitAsync();
+
+        var result = await IntegraReadinessClient.WaitUntilReadyAsync(
+            pipeName, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(20), launchedProcess: process);
+
+        await server;
+        Assert.True(result.IsReady, result.Error);
+        Assert.Equal("2.1.0", result.Version);
+    }
+
+    [Fact]
+    public async Task FailsQuicklyWhenLaunchedProcessExitsAndNoInstanceIsListening()
+    {
+        var pipeName = "Porta.Tests.ExitedNoInstance." + Guid.NewGuid().ToString("N");
+        using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = "cmd.exe",
+            Arguments = "/c exit 23",
+            UseShellExecute = false,
+            CreateNoWindow = true
+        });
+        Assert.NotNull(process);
+        await process.WaitForExitAsync();
+
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        var result = await IntegraReadinessClient.WaitUntilReadyAsync(
+            pipeName, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(20), launchedProcess: process);
+
+        Assert.False(result.IsReady);
+        Assert.Contains("exit code 23", result.Error, StringComparison.OrdinalIgnoreCase);
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(3),
+            $"Expected early-exit detection, but waited {stopwatch.Elapsed}.");
+    }
+
 }
