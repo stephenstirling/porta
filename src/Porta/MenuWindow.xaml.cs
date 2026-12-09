@@ -2206,6 +2206,14 @@ public sealed partial class MenuWindow : Window
         "Slate" => 1, "Plum" => 2, "Warm" => 3, "Frost" => 4, _ => 0
     };
 
+    /// <summary>Restores the shipped acrylic defaults; the existing change handlers update the live preview.</summary>
+    private void ResetGlassAppearance_Click(object sender, RoutedEventArgs e)
+    {
+        GlassSlider.Value = PortaSettings.DefaultGlassStrength;
+        GlassOpacitySlider.Value = PortaSettings.DefaultGlassOpacity;
+        GlassTintPicker.SelectedIndex = TintIndex(PortaSettings.DefaultGlassTint);
+    }
+
     private void GlassFlyout_Closed(object sender, object e)
     {
         var current = App.Settings.Current;
