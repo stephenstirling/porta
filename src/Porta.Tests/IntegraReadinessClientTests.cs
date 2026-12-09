@@ -134,4 +134,25 @@ public sealed class IntegraReadinessClientTests
                 pipeName, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(20), cancellation.Token));
     }
 
+
+    [Fact]
+    public async Task ReportsWhenLaunchedIntegraExitsBeforeReady()
+    {
+        var pipeName = "Porta.Tests.Exited." + Guid.NewGuid().ToString("N");
+        using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = "cmd.exe",
+            Arguments = "/c exit 23",
+            UseShellExecute = false,
+            CreateNoWindow = true
+        });
+        Assert.NotNull(process);
+        await process.WaitForExitAsync();
+
+        var result = await IntegraReadinessClient.WaitUntilReadyAsync(
+            pipeName, TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(20), launchedProcess: process);
+
+        Assert.False(result.IsReady);
+        Assert.Contains("exit code 23", result.Error, StringComparison.OrdinalIgnoreCase);
+    }
 }
