@@ -49,6 +49,7 @@ public partial class App : Application
         { Log.Write("couldn't register its search URI: " + ex.Message); }
 
         Settings.Load();
+        ApplyExplorerContextMenuSetting();
         if (Settings.Current.StartAtSignIn is null && Settings.LoadedExistingFile)
         {
             StartupNoticePending = true;
@@ -79,6 +80,7 @@ public partial class App : Application
             Settings.Save();
             ApplyStartAtSignIn();
         };
+        Settings.Restored += ApplyExplorerContextMenuSetting;
         ApplyStartButtonSetting();
         AppDomain.CurrentDomain.ProcessExit += (_, _) => _startButton.Dispose();
 
@@ -109,6 +111,10 @@ public partial class App : Application
         if (hook is null) return;
         if (Settings.Current.OpenFromStartButton) hook.Start(); else hook.Stop();
     }
+
+    /// <summary>Registers or removes the per-user File Explorer search commands.</summary>
+    public static void ApplyExplorerContextMenuSetting() =>
+        ExplorerContextMenuRegistration.Apply(Settings.Current.SearchExplorerContextMenu);
 
     /// <summary>Called when the user starts Porta again while it is already running.</summary>
     public static void ShowMenuFromAnotherLaunch(AppActivationArguments activation)

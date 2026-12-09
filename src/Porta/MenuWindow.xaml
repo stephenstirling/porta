@@ -671,6 +671,8 @@
                                               Toggled="CloseElsewhereToggle_Toggled" />
                                 <ToggleSwitch x:Name="StartButtonToggle" Header="Open Porta from the Start button"
                                               Toggled="StartButtonToggle_Toggled" />
+                                <ToggleSwitch x:Name="ExplorerContextMenuToggle" Header="Search with Porta in File Explorer"
+                                              Toggled="ExplorerContextMenuToggle_Toggled" />
                                 <ToggleSwitch x:Name="StartAtSignInToggle" Header="Start Porta when I sign in"
                                               Toggled="StartAtSignInToggle_Toggled" />
                                 <!-- Switched off in Windows' own list: say so, never switch it back on behind the user's back -->
