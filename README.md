@@ -101,6 +101,17 @@ It also starts again by itself at your next sign-in. (Windows' own Start search 
 Not covered: a taskbar drawn by another program (for example DisplayFusion's own taskbar), and taps with a finger or pen,
 which Windows may handle before Porta sees them.
 
+## File Explorer integration
+
+When **Search with Porta in File Explorer** is on (in the palette settings), right-click a file or folder and choose
+**Search with Porta**. Porta searches for the selected item's name, including a file's extension. The command is registered
+for the current Windows account only and does not require administrator rights. Turn the switch off to remove both entries.
+
+Windows 11 may place this standard shell command under **Show more options**. It uses the existing
+`stirling-porta://search` activation, so it opens the current Porta instance when one is already running. No file contents
+or full paths are sent online; the search term is the item's name and follows the privacy behavior of the search providers
+you have enabled.
+
 ## Search integration
 
 Porta registers the per-user `stirling-porta://search?q=...` URI when it starts. Other Stirling apps can open this
