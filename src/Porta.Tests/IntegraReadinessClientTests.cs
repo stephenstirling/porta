@@ -170,7 +170,7 @@ public sealed class IntegraReadinessClientTests
             using var reader = new StreamReader(pipe, Encoding.UTF8, false, 1024, leaveOpen: true);
             await using var writer = new StreamWriter(pipe, new UTF8Encoding(false), 1024, leaveOpen: true) { AutoFlush = true };
             Assert.Equal("PING", await reader.ReadLineAsync());
-            await writer.WriteLineAsync($"READY\\t{Environment.ProcessId}\\t2.1.0");
+            await writer.WriteLineAsync($"READY\t{Environment.ProcessId}\t2.1.0");
         });
 
         await serverListening.Task;
