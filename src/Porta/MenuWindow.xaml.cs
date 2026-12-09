@@ -124,6 +124,7 @@ public sealed partial class MenuWindow : Window
         BattleNetList.ItemsSource = _battleNet;
         CloseElsewhereToggle.IsOn = App.Settings.Current.CloseWhenClickedElsewhere;
         StartButtonToggle.IsOn = App.Settings.Current.OpenFromStartButton;
+        ExplorerContextMenuToggle.IsOn = App.Settings.Current.SearchExplorerContextMenu;
         SyncLayoutSwitches();
         BattleNetGamesToggle.IsOn = App.Settings.Current.SearchBattleNetGames;
         PathsList.ItemsSource = _paths;
@@ -159,7 +160,8 @@ public sealed partial class MenuWindow : Window
             CloseElsewhereToggle.IsOn = App.Settings.Current.CloseWhenClickedElsewhere;
             UpdateOutsideClickWatch();
             StartButtonToggle.IsOn = App.Settings.Current.OpenFromStartButton;
-        SyncLayoutSwitches();
+            ExplorerContextMenuToggle.IsOn = App.Settings.Current.SearchExplorerContextMenu;
+            SyncLayoutSwitches();
             WikipediaToggle.IsOn = App.Settings.Current.SearchWikipedia;
             IMDbToggle.IsOn = App.Settings.Current.SearchIMDb;
             AmazonToggle.IsOn = App.Settings.Current.SearchAmazon;
@@ -1670,6 +1672,14 @@ public sealed partial class MenuWindow : Window
         App.Settings.Current.OpenFromStartButton = StartButtonToggle.IsOn;
         App.Settings.Save();
         App.ApplyStartButtonSetting();
+    }
+
+    private void ExplorerContextMenuToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.SearchExplorerContextMenu == ExplorerContextMenuToggle.IsOn) return;
+        App.Settings.Current.SearchExplorerContextMenu = ExplorerContextMenuToggle.IsOn;
+        App.Settings.Save();
+        App.ApplyExplorerContextMenuSetting();
     }
 
     private void WebSearchToggle_Toggled(object sender, RoutedEventArgs e)
