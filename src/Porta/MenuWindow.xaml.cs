@@ -1548,7 +1548,7 @@ public sealed partial class MenuWindow : Window
 
         try
         {
-            if (!Integra.TryOpen(out var error))
+            if (!Integra.TryOpen(out System.Diagnostics.Process? integraProcess, out var error))
             {
                 await ShowMessageAsync("Couldn't open Integra", error +
                     "\n\nIf Integra is installed, try launching it from the Start menu or reinstalling it.");
@@ -1556,18 +1556,24 @@ public sealed partial class MenuWindow : Window
             }
 
             Log.Write("waiting for Integra readiness.");
-            var readiness = await IntegraReadinessClient.WaitUntilReadyAsync();
-            if (!readiness.IsReady)
+            using (integraProcess)
             {
-                Log.Write("Integra readiness was not confirmed: " + readiness.Error);
-                await ShowMessageAsync("Integra didn't finish starting",
-                    readiness.Error + "\n\nIntegra may still be starting in the background. Check its startup log at " +
-                    "%LOCALAPPDATA%\\Integra\\Logs\\startup.log for details.");
-                return;
-            }
+                var readiness = await IntegraReadinessClient.WaitUntilReadyAsync(launchedProcess: integraProcess);
+                if (!readiness.IsReady)
+                {
+                    Log.Write("Integra readiness was not confirmed: " + readiness.Error);
+                    await ShowMessageAsync("Integra didn't finish starting",
+                        readiness.Error + "\n\nCheck Integra's startup log at " +
+                        "%LOCALAPPDATA%\\Integra\\Logs\\startup.log for details.");
+                    return;
+                }
 
-            Log.Write($"Integra is ready (PID {readiness.ProcessId}, version {readiness.Version}).");
+                Log.Write($"Integra is ready (PID {readiness.ProcessId}, version {readiness.Version}).");
+            }
             HideMenu();
+            return;
+
+            */
         }
         catch (OperationCanceledException)
         {
