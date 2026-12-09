@@ -97,6 +97,25 @@ public sealed class SearchQualityTests
         Assert.Equal(WebSearch.UrlFor("Google", "porta"), WebSearch.UrlFor("unknown", "porta"));
     }
 
+    [Theory]
+    [InlineData("People", "https://www.linkedin.com/search/results/people/?keywords=Stephen%20Stirling")]
+    [InlineData("Companies", "https://www.linkedin.com/search/results/companies/?keywords=Stephen%20Stirling")]
+    [InlineData("Jobs", "https://www.linkedin.com/jobs/search/?keywords=Stephen%20Stirling")]
+    [InlineData("Posts", "https://www.linkedin.com/search/results/content/?keywords=Stephen%20Stirling")]
+    public void LinkedIn_category_search_builds_encoded_provider_urls(string category, string expected)
+    {
+        var actual = category switch
+        {
+            "People" => SiteSearch.LinkedInPeople(" Stephen Stirling "),
+            "Companies" => SiteSearch.LinkedInCompanies(" Stephen Stirling "),
+            "Jobs" => SiteSearch.LinkedInJobs(" Stephen Stirling "),
+            "Posts" => SiteSearch.LinkedInPosts(" Stephen Stirling "),
+            _ => throw new ArgumentOutOfRangeException(nameof(category))
+        };
+
+        Assert.Equal(expected, actual);
+    }
+
     [Fact]
     public void Phun_search_url_encodes_query_and_applies_forum_filter()
     {

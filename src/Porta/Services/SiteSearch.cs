@@ -7,8 +7,16 @@ namespace Porta.Services;
 public static class SiteSearch
 {
     /// <summary>LinkedIn's all-results page, whose own tabs narrow to People, Companies, Jobs or Posts.</summary>
-    public static string LinkedIn(string query) =>
-        "https://www.linkedin.com/search/results/all/?keywords=" + Uri.EscapeDataString(query.Trim());
+    public static string LinkedIn(string query) => LinkedInCategory("all", query);
+
+    public static string LinkedInPeople(string query) => LinkedInCategory("people", query);
+    public static string LinkedInCompanies(string query) => LinkedInCategory("companies", query);
+    public static string LinkedInJobs(string query) =>
+        "https://www.linkedin.com/jobs/search/?keywords=" + Uri.EscapeDataString(query.Trim());
+    public static string LinkedInPosts(string query) => LinkedInCategory("content", query);
+
+    private static string LinkedInCategory(string category, string query) =>
+        $"https://www.linkedin.com/search/results/{category}/?keywords={Uri.EscapeDataString(query.Trim())}";
 
     public static string Amazon(string query) =>
         "https://www.amazon.com/s?k=" + Uri.EscapeDataString(query.Trim());
