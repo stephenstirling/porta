@@ -1572,8 +1572,6 @@ public sealed partial class MenuWindow : Window
             }
             HideMenu();
             return;
-
-            */
         }
         catch (OperationCanceledException)
         {
