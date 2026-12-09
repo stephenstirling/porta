@@ -273,7 +273,7 @@
 
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="216" />
+            <ColumnDefinition Width="280" />
         </Grid.ColumnDefinitions>
         <!-- Row 0 is the strip above the panel where the account picture breaks out; the window is
              cut to the panel plus the picture's circle, so the rest of that strip isn't drawn. -->
@@ -807,7 +807,7 @@
         <!-- The one hairline around the visible panel (Windows' own border is off: it would outline the whole
              window rectangle, not the cut shape). Drawn after both panes so nothing covers it. The top edge
              is two pieces that stop 4 px short of the picture's ring, so the edge looks cut out around it:
-             the circle's centre is the middle of the 216 px right column, its ring 32 px in radius, so each
+             the circle's centre is the middle of the 280 px right column, its ring 32 px in radius, so each
              piece ends 32 + 4 = 36 px from the centre, i.e. 72 px into the column from either side. -->
         <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="0,0,144,0" Height="12" VerticalAlignment="Top"
                 BorderThickness="1,1,0,0" CornerRadius="12,0,0,0" BorderBrush="{ThemeResource PortaHairlineBrush}" IsHitTestVisible="False" />
