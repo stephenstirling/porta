@@ -15,9 +15,39 @@ public static class Program
     [DllImport("Microsoft.ui.xaml.dll")]
     private static extern void XamlCheckProcessRequirements();
 
+    private static int? TryOpenExplorerSearch(string[] args)
+    {
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (!args[i].Equals("--search-path", StringComparison.OrdinalIgnoreCase)) continue;
+            if (i + 1 >= args.Length) return 2;
+            var query = Services.ExplorerContextMenuRegistration.QueryFromPath(args[i + 1]);
+            if (string.IsNullOrWhiteSpace(query)) return 2;
+            try
+            {
+                Process.Start(new ProcessStartInfo(
+                    "stirling-porta://search?q=" + Uri.EscapeDataString(query))
+                {
+                    UseShellExecute = true,
+                });
+                return 0;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or FileNotFoundException)
+            {
+                Services.Log.Write("couldn't open Explorer search activation: " + ex.Message);
+                return 1;
+            }
+        }
+        return null;
+    }
+
     [STAThread]
     private static int Main(string[] args)
     {
+        // Explorer invokes this switch with the selected file or folder. Re-enter through the existing URI
+        // activation path so an already-running Porta receives the query instead of opening a second instance.
+        if (TryOpenExplorerSearch(args) is int searchExitCode) return searchExitCode;
+
         // --version, --status and --quit answer and exit before any UI or WinRT start-up.
         if (Cli.TryRun(args) is int exitCode) return exitCode;
 
