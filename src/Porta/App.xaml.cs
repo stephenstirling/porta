@@ -80,6 +80,7 @@ public partial class App : Application
             Settings.Save();
             ApplyStartAtSignIn();
         };
+        Settings.Restored += ApplyExplorerContextMenuSetting;
         ApplyStartButtonSetting();
         AppDomain.CurrentDomain.ProcessExit += (_, _) => _startButton.Dispose();
 
