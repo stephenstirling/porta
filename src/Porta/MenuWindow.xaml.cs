@@ -1296,10 +1296,9 @@ public sealed partial class MenuWindow : Window
                 WebUrl = url,
             });
         }
-        Add(settings.SearchLinkedIn, "LinkedIn people", SiteSearch.LinkedInPeople(query));
-        Add(settings.SearchLinkedIn, "LinkedIn companies", SiteSearch.LinkedInCompanies(query));
-        Add(settings.SearchLinkedIn, "LinkedIn jobs", SiteSearch.LinkedInJobs(query));
-        Add(settings.SearchLinkedIn, "LinkedIn posts", SiteSearch.LinkedInPosts(query));
+        var linkedInArea = SiteSearch.NormalizeLinkedInArea(settings.LinkedInSearchArea);
+        Add(settings.SearchLinkedIn, linkedInArea == "All" ? "LinkedIn" : "LinkedIn " + linkedInArea.ToLowerInvariant(),
+            SiteSearch.LinkedInFor(linkedInArea, query));
         Add(settings.SearchAmazon, "Amazon", SiteSearch.Amazon(query));
         Add(settings.SearchEbay, "eBay", SiteSearch.Ebay(query));
         Add(settings.SearchPhun, "Phun forum", SiteSearch.Phun(query));
@@ -1372,6 +1371,8 @@ public sealed partial class MenuWindow : Window
         CurrencyRatesToggle.IsEnabled = QuickAnswersToggle.IsOn; // rates only matter while quick answers are on
         WebSearchToggle.IsOn = s.SearchTheWeb;
         LinkedInSearchToggle.IsOn = s.SearchLinkedIn;
+        LinkedInAreaBox.SelectedIndex = Array.IndexOf(SiteSearch.LinkedInAreas, SiteSearch.NormalizeLinkedInArea(s.LinkedInSearchArea));
+        LinkedInAreaBox.IsEnabled = LinkedInSearchToggle.IsOn;
         PhunToggle.IsOn = s.SearchPhun;
         WebEngineBox.SelectedIndex = Array.IndexOf(WebSearch.Engines, WebSearch.Normalize(s.WebSearchEngine));
         WebEngineBox.IsEnabled = WebSearchToggle.IsOn;
@@ -1705,6 +1706,17 @@ public sealed partial class MenuWindow : Window
     {
         if (App.Settings.Current.SearchLinkedIn == LinkedInSearchToggle.IsOn) return;
         App.Settings.Current.SearchLinkedIn = LinkedInSearchToggle.IsOn;
+        App.Settings.Save();
+        LinkedInAreaBox.IsEnabled = LinkedInSearchToggle.IsOn;
+        RefreshQuickRows();
+    }
+
+    private void LinkedInAreaBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingQuickSettings || (LinkedInAreaBox.SelectedItem as ComboBoxItem)?.Content is not string chosen) return;
+        var area = SiteSearch.NormalizeLinkedInArea(chosen);
+        if (App.Settings.Current.LinkedInSearchArea == area) return;
+        App.Settings.Current.LinkedInSearchArea = area;
         App.Settings.Save();
         RefreshQuickRows();
     }

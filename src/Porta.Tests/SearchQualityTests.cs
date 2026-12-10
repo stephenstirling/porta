@@ -110,22 +110,39 @@ public sealed class SearchQualityTests
     }
 
     [Theory]
-    [InlineData("People", "https://www.linkedin.com/search/results/people/?keywords=Stephen%20Stirling")]
-    [InlineData("Companies", "https://www.linkedin.com/search/results/companies/?keywords=Stephen%20Stirling")]
-    [InlineData("Jobs", "https://www.linkedin.com/jobs/search/?keywords=Stephen%20Stirling")]
-    [InlineData("Posts", "https://www.linkedin.com/search/results/content/?keywords=Stephen%20Stirling")]
+    [InlineData("People", "https://www.linkedin.com/search/results/people/?keywords=Jane%20Example")]
+    [InlineData("Companies", "https://www.linkedin.com/search/results/companies/?keywords=Jane%20Example")]
+    [InlineData("Jobs", "https://www.linkedin.com/jobs/search/?keywords=Jane%20Example")]
+    [InlineData("Posts", "https://www.linkedin.com/search/results/content/?keywords=Jane%20Example")]
     public void LinkedIn_category_search_builds_encoded_provider_urls(string category, string expected)
     {
         var actual = category switch
         {
-            "People" => SiteSearch.LinkedInPeople(" Stephen Stirling "),
-            "Companies" => SiteSearch.LinkedInCompanies(" Stephen Stirling "),
-            "Jobs" => SiteSearch.LinkedInJobs(" Stephen Stirling "),
-            "Posts" => SiteSearch.LinkedInPosts(" Stephen Stirling "),
+            "People" => SiteSearch.LinkedInPeople(" Jane Example "),
+            "Companies" => SiteSearch.LinkedInCompanies(" Jane Example "),
+            "Jobs" => SiteSearch.LinkedInJobs(" Jane Example "),
+            "Posts" => SiteSearch.LinkedInPosts(" Jane Example "),
             _ => throw new ArgumentOutOfRangeException(nameof(category))
         };
 
         Assert.Equal(expected, actual);
+    }
+
+    [Theory]
+    [InlineData("All", "https://www.linkedin.com/search/results/all/?keywords=Jane%20Example")]
+    [InlineData("people", "https://www.linkedin.com/search/results/people/?keywords=Jane%20Example")]
+    [InlineData("Jobs", "https://www.linkedin.com/jobs/search/?keywords=Jane%20Example")]
+    [InlineData("nonsense", "https://www.linkedin.com/search/results/all/?keywords=Jane%20Example")]
+    [InlineData(null, "https://www.linkedin.com/search/results/all/?keywords=Jane%20Example")]
+    public void LinkedIn_row_opens_the_chosen_area_and_falls_back_to_all(string? area, string expected)
+    {
+        Assert.Equal(expected, SiteSearch.LinkedInFor(area, " Jane Example "));
+    }
+
+    [Fact]
+    public void LinkedIn_search_area_defaults_to_all()
+    {
+        Assert.Equal("All", new PortaSettings().LinkedInSearchArea);
     }
 
     [Fact]
