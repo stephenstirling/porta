@@ -107,6 +107,8 @@ public sealed class PortaSettings
 
     /// <summary>Offer a "Search LinkedIn" row. Nothing is sent until the row is opened in the browser.</summary>
     public bool SearchLinkedIn { get; set; } = false;
+    /// <summary>Which LinkedIn page the LinkedIn row opens: All, People, Companies, Jobs or Posts.</summary>
+    public string LinkedInSearchArea { get; set; } = "All";
 
     /// <summary>
     /// Offer a "Search Phun forum" row. Off by default: the forum has adult material. Nothing is sent until the row is

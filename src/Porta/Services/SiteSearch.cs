@@ -9,6 +9,22 @@ public static class SiteSearch
     /// <summary>LinkedIn's all-results page, whose own tabs narrow to People, Companies, Jobs or Posts.</summary>
     public static string LinkedIn(string query) => LinkedInCategory("all", query);
 
+    public static readonly string[] LinkedInAreas = { "All", "People", "Companies", "Jobs", "Posts" };
+
+    /// <summary>The area's name if it is one we know (or none was ever chosen), otherwise All.</summary>
+    public static string NormalizeLinkedInArea(string? area) =>
+        LinkedInAreas.FirstOrDefault(a => a.Equals(area, StringComparison.OrdinalIgnoreCase)) ?? "All";
+
+    /// <summary>LinkedIn's search page for the chosen area: everything, people, companies, jobs or posts.</summary>
+    public static string LinkedInFor(string? area, string query) => NormalizeLinkedInArea(area) switch
+    {
+        "People" => LinkedInPeople(query),
+        "Companies" => LinkedInCompanies(query),
+        "Jobs" => LinkedInJobs(query),
+        "Posts" => LinkedInPosts(query),
+        _ => LinkedIn(query),
+    };
+
     public static string LinkedInPeople(string query) => LinkedInCategory("people", query);
     public static string LinkedInCompanies(string query) => LinkedInCategory("companies", query);
     public static string LinkedInJobs(string query) =>
