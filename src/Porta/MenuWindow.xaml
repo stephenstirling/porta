@@ -778,7 +778,7 @@
                                 <!-- Updates: Porta never updates itself; Integra does -->
                                 <TextBlock Text="Updates" FontSize="13" FontWeight="SemiBold" Margin="0,12,0,0" />
                                 <TextBlock x:Name="UpdatesNote" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <HyperlinkButton x:Name="OpenIntegraButton" Content="Open Integra" Padding="0,4" Click="OpenIntegra_Click" />
+                                <HyperlinkButton x:Name="OpenIntegraButton" Content="Open Integra's updates" Padding="0,4" Click="OpenIntegra_Click" />
                             </StackPanel>
                             </ScrollViewer>
                         </Flyout>

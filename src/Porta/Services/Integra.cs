@@ -8,6 +8,9 @@ namespace Porta.Services;
 /// </summary>
 public static class Integra
 {
+    /// <summary>The switch that opens Integra on its Updates page. Must match Integra's AppLaunchArguments.RequestsUpdates.</summary>
+    public const string UpdatesArgument = "--updates";
+
     // Integra's installer is per user, so its Inno Setup uninstall entry (AppId in installer/Integra.iss) is under HKCU.
     private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F2B8C1E-4D7A-4C3B-9E15-7A1D3B0C9F42}_is1";
 
@@ -49,8 +52,12 @@ public static class Integra
         return started;
     }
 
-    /// <summary>Starts Integra and returns its process handle so callers can detect an early startup exit.</summary>
-    public static bool TryOpen(out System.Diagnostics.Process? process, out string error)
+    /// <summary>
+    /// Starts Integra and returns its process handle so callers can detect an early startup exit.
+    /// <paramref name="arguments"/> is passed on the command line; a running Integra receives it from the new
+    /// process, which then exits. Integra versions that don't know the switch just show their window.
+    /// </summary>
+    public static bool TryOpen(out System.Diagnostics.Process? process, out string error, string? arguments = null)
     {
         process = null;
         try
@@ -76,6 +83,7 @@ public static class Integra
                 WorkingDirectory = Path.GetDirectoryName(exe) ?? AppContext.BaseDirectory,
                 UseShellExecute = true,
             };
+            if (!string.IsNullOrWhiteSpace(arguments)) startInfo.Arguments = arguments;
 
             process = System.Diagnostics.Process.Start(startInfo);
             if (process is null)
