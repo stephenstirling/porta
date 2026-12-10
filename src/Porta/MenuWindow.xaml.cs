@@ -1561,7 +1561,7 @@ public sealed partial class MenuWindow : Window
 
         try
         {
-            if (!Integra.TryOpen(out System.Diagnostics.Process? integraProcess, out var error))
+            if (!Integra.TryOpen(out System.Diagnostics.Process? integraProcess, out var error, Integra.UpdatesArgument))
             {
                 await ShowMessageAsync("Couldn't open Integra", error +
                     "\n\nIf Integra is installed, try launching it from the Start menu or reinstalling it.");
