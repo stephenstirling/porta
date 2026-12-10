@@ -131,11 +131,11 @@ public sealed class SearchQualityTests
     [Fact]
     public void Phun_search_url_encodes_query_and_applies_forum_filter()
     {
-        var uri = new Uri(PhunSearch.BuildSearchUrl("Hilary Duff pregnant"));
+        var uri = new Uri(PhunSearch.BuildSearchUrl("sunset beach photos"));
 
         Assert.Equal("forum.phun.org", uri.Host);
         Assert.Equal("/search/", uri.AbsolutePath);
-        Assert.Contains("q=Hilary%20Duff%20pregnant", uri.Query);
+        Assert.Contains("q=sunset%20beach%20photos", uri.Query);
         Assert.Contains("o=date", uri.Query);
         Assert.Contains("c%5Bnode%5D=15", uri.Query);
     }
