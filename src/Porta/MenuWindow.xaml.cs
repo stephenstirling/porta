@@ -1571,7 +1571,9 @@ public sealed partial class MenuWindow : Window
             using (integraProcess)
             {
                 var readiness = await IntegraReadinessClient.WaitUntilReadyAsync(launchedProcess: integraProcess);
-                if (!readiness.IsReady)
+                if (readiness.Unconfirmed)
+                    Log.Write("Integra started but doesn't report readiness (an older Integra); closing the menu.");
+                else if (!readiness.IsReady)
                 {
                     Log.Write("Integra readiness was not confirmed: " + readiness.Error);
                     await ShowMessageAsync("Integra didn't finish starting",
@@ -1580,7 +1582,8 @@ public sealed partial class MenuWindow : Window
                     return;
                 }
 
-                Log.Write($"Integra is ready (PID {readiness.ProcessId}, version {readiness.Version}).");
+                else
+                    Log.Write($"Integra is ready (PID {readiness.ProcessId}, version {readiness.Version}).");
             }
             HideMenu();
             return;
