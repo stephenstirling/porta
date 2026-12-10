@@ -216,4 +216,85 @@ public sealed class IntegraReadinessClientTests
             $"Expected early-exit detection, but waited {stopwatch.Elapsed}.");
     }
 
+    private static System.Diagnostics.Process StartLongRunningProcess() =>
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = "cmd.exe",
+            Arguments = "/c ping -n 30 127.0.0.1 > nul",
+            UseShellExecute = false,
+            CreateNoWindow = true
+        })!;
+
+    [Fact]
+    public async Task RunningProcessThatNeverOpensTheEndpointIsUnconfirmedNotFailed()
+    {
+        // An Integra from before the readiness endpoint stays running and never opens the pipe.
+        var pipeName = "Porta.Tests.OldIntegra." + Guid.NewGuid().ToString("N");
+        using var process = StartLongRunningProcess();
+        try
+        {
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            var result = await IntegraReadinessClient.WaitUntilReadyAsync(
+                pipeName, TimeSpan.FromSeconds(10), TimeSpan.FromMilliseconds(20),
+                launchedProcess: process, noEndpointGrace: TimeSpan.FromMilliseconds(400));
+
+            Assert.True(result.Unconfirmed);
+            Assert.False(result.IsReady);
+            Assert.Null(result.Error);
+            Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(5), $"Waited {stopwatch.Elapsed}.");
+        }
+        finally { process.Kill(); }
+    }
+
+    [Fact]
+    public async Task ProcessThatExitedCleanlyWithNoEndpointIsUnconfirmedNotFailed()
+    {
+        // A second Integra launch hands over to the running one and exits 0.
+        var pipeName = "Porta.Tests.HandedOver." + Guid.NewGuid().ToString("N");
+        using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = "cmd.exe",
+            Arguments = "/c exit 0",
+            UseShellExecute = false,
+            CreateNoWindow = true
+        });
+        Assert.NotNull(process);
+        await process.WaitForExitAsync();
+
+        var result = await IntegraReadinessClient.WaitUntilReadyAsync(
+            pipeName, TimeSpan.FromSeconds(10), TimeSpan.FromMilliseconds(20), launchedProcess: process);
+
+        Assert.True(result.Unconfirmed);
+        Assert.Null(result.Error);
+    }
+
+    [Fact]
+    public async Task EndpointThatAppearsWithinTheGraceIsStillWaitedFor()
+    {
+        var pipeName = "Porta.Tests.SlowEndpoint." + Guid.NewGuid().ToString("N");
+        using var process = StartLongRunningProcess();
+        try
+        {
+            var server = Task.Run(async () =>
+            {
+                await Task.Delay(300);
+                await using var pipe = new NamedPipeServerStream(
+                    pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+                await pipe.WaitForConnectionAsync();
+                using var reader = new StreamReader(pipe, Encoding.UTF8, false, 1024, leaveOpen: true);
+                await using var writer = new StreamWriter(pipe, new UTF8Encoding(false), 1024, leaveOpen: true) { AutoFlush = true };
+                Assert.Equal("PING", await reader.ReadLineAsync());
+                await writer.WriteLineAsync($"READY\t{Environment.ProcessId}\t3.0.0");
+            });
+
+            var result = await IntegraReadinessClient.WaitUntilReadyAsync(
+                pipeName, TimeSpan.FromSeconds(10), TimeSpan.FromMilliseconds(20),
+                launchedProcess: process, noEndpointGrace: TimeSpan.FromSeconds(3));
+
+            await server;
+            Assert.True(result.IsReady, result.Error);
+            Assert.False(result.Unconfirmed);
+        }
+        finally { process.Kill(); }
+    }
 }

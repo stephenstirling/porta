@@ -13,6 +13,11 @@ public static class IntegraReadinessClient
     private static readonly TimeSpan ProcessExitGracePeriod = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan ConnectionAttemptTimeout = TimeSpan.FromMilliseconds(200);
 
+    // Integra versions before the readiness endpoint never open the pipe. Waiting out the whole timeout for one
+    // would report a failure for an Integra that started fine, so a launched process that is still running and has
+    // never opened the pipe after this long is treated as started but unconfirmed.
+    private static readonly TimeSpan NoEndpointGracePeriod = TimeSpan.FromSeconds(3);
+
     public static string DefaultPipeName
     {
         get
@@ -35,8 +40,12 @@ public static class IntegraReadinessClient
         TimeSpan? timeout = null,
         TimeSpan? retryInterval = null,
         CancellationToken cancellationToken = default,
-        Process? launchedProcess = null)
+        Process? launchedProcess = null,
+        TimeSpan? noEndpointGrace = null)
     {
+        var noEndpointLimit = noEndpointGrace ?? NoEndpointGracePeriod;
+        var sinceLaunch = Stopwatch.StartNew();
+        var everConnected = false;
         var name = string.IsNullOrWhiteSpace(pipeName) ? DefaultPipeName : pipeName;
         var limit = timeout ?? DefaultTimeout;
         var retry = retryInterval ?? RetryInterval;
@@ -68,17 +77,14 @@ public static class IntegraReadinessClient
                     }
                     catch (OperationCanceledException) when (!deadline.IsCancellationRequested)
                     {
-                        // The endpoint is not listening yet. Retry, while still honoring process-exit grace.
-                        if (launchedProcess is { HasExited: true })
-                        {
-                            processExitTimer ??= Stopwatch.StartNew();
-                            if (processExitTimer.Elapsed >= ProcessExitGracePeriod)
-                                return ReadinessResult.Failed(DescribeEarlyExit(launchedProcess));
-                        }
+                        if (GiveUpWaiting(launchedProcess, everConnected, sinceLaunch, noEndpointLimit, ref processExitTimer) is { } giveUp)
+                            return giveUp;
                         await Task.Delay(retry, deadline.Token);
                         continue;
                     }
                 }
+
+                everConnected = true;
 
                 using var reader = new StreamReader(client, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, bufferSize: 1024, leaveOpen: true);
                 await using var writer = new StreamWriter(client, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), bufferSize: 1024, leaveOpen: true)
@@ -125,10 +131,8 @@ public static class IntegraReadinessClient
                 // Integra may not have created its pipe yet, or may be between accepting clients.
             }
 
-            if (launchedProcess is { HasExited: true })
-                processExitTimer ??= Stopwatch.StartNew();
-            if (processExitTimer?.Elapsed >= ProcessExitGracePeriod)
-                return ReadinessResult.Failed(DescribeEarlyExit(launchedProcess!));
+            if (GiveUpWaiting(launchedProcess, everConnected, sinceLaunch, noEndpointLimit, ref processExitTimer) is { } stop)
+                return stop;
 
             try { await Task.Delay(retry, deadline.Token); }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { break; }
@@ -136,6 +140,35 @@ public static class IntegraReadinessClient
 
         cancellationToken.ThrowIfCancellationRequested();
         return ReadinessResult.Failed($"Integra did not become ready before the {limit.TotalSeconds:0.#}-second launch timeout.");
+    }
+
+    /// <summary>
+    /// Decides whether to stop polling before the timeout. Null means keep waiting. A launched process that exited
+    /// cleanly with no endpoint was handed to an Integra that was already running, and one that is still running
+    /// but never opened the endpoint is an Integra too old to have it; neither is a failure. A non-zero exit is.
+    /// </summary>
+    private static ReadinessResult? GiveUpWaiting(
+        Process? launchedProcess, bool everConnected, Stopwatch sinceLaunch, TimeSpan noEndpointLimit,
+        ref Stopwatch? processExitTimer)
+    {
+        if (launchedProcess is null) return null;
+
+        if (launchedProcess.HasExited)
+        {
+            processExitTimer ??= Stopwatch.StartNew();
+            if (processExitTimer.Elapsed < ProcessExitGracePeriod) return null;
+            return ExitCodeOf(launchedProcess) == 0 && !everConnected
+                ? ReadinessResult.NotConfirmed()
+                : ReadinessResult.Failed(DescribeEarlyExit(launchedProcess));
+        }
+
+        return !everConnected && sinceLaunch.Elapsed >= noEndpointLimit ? ReadinessResult.NotConfirmed() : null;
+    }
+
+    private static int? ExitCodeOf(Process process)
+    {
+        try { return process.ExitCode; }
+        catch (InvalidOperationException) { return null; }
     }
 
     private static string DescribeEarlyExit(Process process)
@@ -151,8 +184,10 @@ public static class IntegraReadinessClient
     }
 }
 
-public sealed record ReadinessResult(bool IsReady, int? ProcessId, string? Version, string? Error)
+/// <param name="Unconfirmed">Integra was started but never opened its readiness endpoint, as an older Integra won't. Not a failure.</param>
+public sealed record ReadinessResult(bool IsReady, int? ProcessId, string? Version, string? Error, bool Unconfirmed = false)
 {
     public static ReadinessResult Ready(int processId, string version) => new(true, processId, version, null);
     public static ReadinessResult Failed(string error) => new(false, null, null, error);
+    public static ReadinessResult NotConfirmed() => new(false, null, null, null, Unconfirmed: true);
 }
