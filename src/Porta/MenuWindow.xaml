@@ -688,6 +688,9 @@
                                               Toggled="StartButtonToggle_Toggled" />
                                 <ToggleSwitch x:Name="ExplorerContextMenuToggle" Header="Search with Porta in File Explorer"
                                               Toggled="ExplorerContextMenuToggle_Toggled" />
+                                <TextBlock Text="Right-clicking a file or folder searches for its name, and the name goes to any online search you have turned on below."
+                                           FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ToggleSwitch x:Name="StartAtSignInToggle" Header="Start Porta when I sign in"
                                               Toggled="StartAtSignInToggle_Toggled" />
                                 <!-- Switched off in Windows' own list: say so, never switch it back on behind the user's back -->
@@ -739,6 +742,14 @@
                                               Toggled="WebSearchToggle_Toggled" />
                                 <ToggleSwitch x:Name="LinkedInSearchToggle" Header="Search LinkedIn"
                                               Toggled="LinkedInSearchToggle_Toggled" />
+                                <ComboBox x:Name="LinkedInAreaBox" Header="LinkedIn search area" HorizontalAlignment="Stretch" Margin="0,0,0,4"
+                                          SelectionChanged="LinkedInAreaBox_SelectionChanged">
+                                    <ComboBoxItem Content="All" />
+                                    <ComboBoxItem Content="People" />
+                                    <ComboBoxItem Content="Companies" />
+                                    <ComboBoxItem Content="Jobs" />
+                                    <ComboBoxItem Content="Posts" />
+                                </ComboBox>
                                 <ToggleSwitch x:Name="AmazonToggle" Header="Search Amazon" Toggled="AmazonToggle_Toggled" />
                                 <ToggleSwitch x:Name="EbayToggle" Header="Search eBay" Toggled="EbayToggle_Toggled" />
                                 <ToggleSwitch x:Name="PhunToggle" Header="Search Phun forum (adult content)" Toggled="PhunToggle_Toggled" />
@@ -753,7 +764,7 @@
                                 </StackPanel>
                                 <TextBlock x:Name="EbayKeysStatus" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock Text="LinkedIn, Amazon and eBay add browser search rows. Phun search lists matching forum threads (titles only, no pictures) after you pause typing while its opt-in setting is enabled; the browser search row remains as a fallback. LinkedIn offers separate People, Companies, Jobs and Posts search rows."
+                                <TextBlock Text="LinkedIn, Amazon and eBay add browser search rows. Phun search lists matching forum threads (titles only, no pictures) after you pause typing while its opt-in setting is enabled; the browser search row remains as a fallback. The LinkedIn row opens the area you choose: All, People, Companies, Jobs or Posts."
                                            FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ComboBox x:Name="WebEngineBox" Header="Web search engine" HorizontalAlignment="Stretch" Margin="0,0,0,4"
