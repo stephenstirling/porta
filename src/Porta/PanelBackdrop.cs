@@ -32,7 +32,8 @@ internal sealed class PanelBackdrop : SystemBackdrop
         _controller = new DesktopAcrylicController { Kind = DesktopAcrylicKind.Thin };
         _controller.SetSystemBackdropConfiguration(_config);
         _controller.AddSystemBackdropTarget(connectedTarget);
-        _controller.StateChanged += (_, _) => LogState("changed");
+        var queue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+        _controller.StateChanged += (_, _) => queue?.TryEnqueue(() => LogState("changed"));
 
         _root = xamlRoot.Content as FrameworkElement;
         if (_root is not null) _root.ActualThemeChanged += OnThemeChanged;
@@ -65,15 +66,39 @@ internal sealed class PanelBackdrop : SystemBackdrop
 
     private SystemBackdropState? _loggedState;
 
+    #pragma warning disable CA1031 // Logging must never end Porta: an error thrown from a Windows callback closes the app.
     private void LogState(string when)
+    {
+        try { LogStateCore(when); }
+        catch (Exception ex)
+        {
+            try { Log.Write($"glass {when}: state not logged ({ex.GetType().Name})"); }
+            catch (Exception) { /* nothing more to do */ }
+        }
+    }
+
+    private static string EnergySaver()
+    {
+        try { return Windows.System.Power.PowerManager.EnergySaverStatus.ToString(); }
+        catch (Exception) { return "unknown"; }
+    }
+
+    private static bool? HighContrast()
+    {
+        try { return new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast; }
+        catch (Exception) { return null; }
+    }
+#pragma warning restore CA1031
+
+    private void LogStateCore(string when)
     {
         if (_controller is null) return;
         var state = _controller.State;
         if (state == _loggedState && when != "on open") return;
         _loggedState = state;
         Log.Write($"glass {when}: {state}; Windows transparency effects {OnOff(TransparencyEnabled())}, " +
-                  $"energy saver {Windows.System.Power.PowerManager.EnergySaverStatus}, " +
-                  $"high contrast {OnOff(new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast)}, " +
+                  $"energy saver {EnergySaver()}, " +
+                  $"high contrast {OnOff(HighContrast())}, " +
                   $"strength {_strength}, theme {_config.Theme}");
     }
 
