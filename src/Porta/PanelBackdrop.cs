@@ -101,7 +101,7 @@ internal sealed class PanelBackdrop : SystemBackdrop
         Log.Write($"glass {when}: {state}; Windows transparency effects {OnOff(TransparencyEnabled())}, " +
                   $"energy saver {EnergySaver()}, " +
                   $"high contrast {OnOff(HighContrast())}, " +
-                  $"strength {_strength}, theme {_config.Theme}");
+                  $"opacity {_tintOpacity}, theme {_config.Theme}");
     }
 
     private static string OnOff(bool? value) => value switch { true => "on", false => "off", null => "unknown" };
@@ -119,7 +119,6 @@ internal sealed class PanelBackdrop : SystemBackdrop
         }
     }
 
-    private int _strength = PortaSettings.DefaultGlassStrength;
     private string _tint = "Midnight";
     private int _tintOpacity = PortaSettings.DefaultGlassOpacity;
 
@@ -135,13 +134,6 @@ internal sealed class PanelBackdrop : SystemBackdrop
         set { _tintOpacity = Math.Clamp(value, 0, 100); ApplyTheme(); }
     }
 
-    /// <summary>Glass strength, 0 (clearest) to 100 (most frosted). Applies immediately.</summary>
-    public int Strength
-    {
-        get => _strength;
-        set { _strength = Math.Clamp(value, 0, 100); ApplyTheme(); }
-    }
-
     private bool IsLight => _root?.ActualTheme == ElementTheme.Light ||
                             (_root is null && Application.Current.RequestedTheme == ApplicationTheme.Light);
 
@@ -155,8 +147,7 @@ internal sealed class PanelBackdrop : SystemBackdrop
         if (_controller is null) return;
 
         // Measured over the wallpaper: only the luminosity layer covers it (0.5 hides about half, 0.9 about 90%);
-        // TintOpacity barely shows, even at 1. So opacity sets the coverage and strength frosts it a little more or
-        // less. (Windows doesn't let the blur itself be changed.)
+        // TintOpacity barely shows, even at 1. So opacity sets the coverage. (Windows doesn't let the blur be changed.)
         var tint = _tint switch
         {
             "Slate" => Color.FromArgb(255, 0x32, 0x43, 0x58),
@@ -168,41 +159,11 @@ internal sealed class PanelBackdrop : SystemBackdrop
         if (IsLight && _tint == "Midnight")
             tint = Color.FromArgb(255, 0xF7, 0xF7, 0xFA);
         _controller.TintColor = tint;
-        var coverage = Coverage(_tintOpacity, _strength);
+        var coverage = GlassLook.Coverage(_tintOpacity);
         _controller.TintOpacity = coverage;
         _controller.LuminosityOpacity = coverage;
         _controller.FallbackColor = IsLight
             ? Color.FromArgb(255, 0xF3, 0xF3, 0xF6)
             : tint;
-    }
-
-    /// <summary>
-    /// How much of the wallpaper the tint covers, 0 to 1. Opacity 0 is the clearest glass (about 2.5%), 100 the most
-    /// covered (about 62%, never over 65%, so some wallpaper always shows). The gentle curve (power 1.25) takes small
-    /// steps at the clear end. Strength scales it from 0.75x (0) to 1.35x (100); the default 42 is 1x.
-    /// </summary>
-    public static float Coverage(int opacity, int strength) =>
-        Math.Clamp((0.025f + 0.6f * MathF.Pow(opacity / 100f, 1.25f)) * (0.75f + 0.6f * strength / 100f), 0.02f, 0.65f);
-
-    /// <summary>
-    /// Moves an opacity saved for the version 3 range (about 3% to 90% coverage, straight line) to the same place on
-    /// today's range: the share of the old range it covered becomes the same share of the new one. Steps of 5.
-    /// </summary>
-    public static int OpacityOnNewRange(int oldOpacity)
-    {
-        float share = Math.Clamp(oldOpacity, 0, 100) / 100f;
-        float opacity = 100f * MathF.Pow(share, 1f / 1.25f);
-        return Math.Clamp((int)MathF.Round(opacity / 5f) * 5, 0, 100);
-    }
-
-    /// <summary>
-    /// The opacity (on the version 3 range) that gives the look Porta had before opacity worked: coverage then came
-    /// from strength alone (0.04 + 0.56 x strength, dark theme). Rounded to the slider's steps of 5.
-    /// </summary>
-    public static int OpacityMatchingOldLook(int strength)
-    {
-        float old = 0.04f + 0.56f * strength / 100f;
-        float opacity = (old / (0.75f + 0.6f * strength / 100f) - 0.03f) / 0.87f * 100f;
-        return Math.Clamp((int)MathF.Round(opacity / 5f) * 5, 0, 100);
     }
 }

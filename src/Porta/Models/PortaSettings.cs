@@ -1,10 +1,12 @@
+using System.Text.Json.Serialization;
+
 namespace Porta.Models;
 
 /// <summary>Everything Porta saves. Stored as JSON in %LocalAppData%\Porta\settings.json.</summary>
 public sealed class PortaSettings
 {
-    /// <summary>Settings layout version. 2: the menu got its new look (Recent, clock card and lock button became switches, glass default changed). 3: glass opacity sets how much the tint covers. 4: a more see-through opacity range.</summary>
-    public int Version { get; set; } = 4;
+    /// <summary>Settings layout version. 2: the menu got its new look (Recent, clock card and lock button became switches, glass default changed). 3: glass opacity sets how much the tint covers. 4: a more see-through opacity range. 5: Glass strength folded into opacity.</summary>
+    public int Version { get; set; } = 5;
     public bool FirstRunDone { get; set; }
 
     // General
@@ -126,9 +128,12 @@ public sealed class PortaSettings
     public string Theme { get; set; } = "System";
     public string? AccentColor { get; set; }
 
-    /// <summary>How frosted the menu's glass is: 0 clearest, 100 most frosted.</summary>
-    public int GlassStrength { get; set; } = DefaultGlassStrength;
-    public const int DefaultGlassStrength = 42;
+    /// <summary>
+    /// Only read from settings saved before version 5, when a Glass strength slider scaled the opacity; migration folds
+    /// it into GlassOpacity and clears it, so it is no longer written. Missing means that version's default, 42.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? GlassStrength { get; set; }
     public const int DefaultGlassOpacity = 20; // about 10% of the wallpaper covered: a light frosting, plainly see-through
     public const string DefaultGlassTint = "Midnight";
     /// <summary>Named acrylic tint preset: Midnight, Slate, Plum, Warm or Frost.</summary>

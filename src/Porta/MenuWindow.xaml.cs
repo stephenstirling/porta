@@ -73,7 +73,7 @@ public sealed partial class MenuWindow : Window
         InitializeComponent();
         _hwnd = WindowNative.GetWindowHandle(this);
 
-        _backdrop = new PanelBackdrop { Strength = App.Settings.Current.GlassStrength, Tint = App.Settings.Current.GlassTint, TintOpacity = App.Settings.Current.GlassOpacity };
+        _backdrop = new PanelBackdrop { Tint = App.Settings.Current.GlassTint, TintOpacity = App.Settings.Current.GlassOpacity };
         SystemBackdrop = _backdrop;
         ExtendsContentIntoTitleBar = true;
 
@@ -156,8 +156,7 @@ public sealed partial class MenuWindow : Window
         {
             RebuildPinned();
             if (App.Catalog.IsLoaded) RebuildAllApps();
-            GlassSlider.Value = App.Settings.Current.GlassStrength; // also updates the glass
-            GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
+            GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity; // also updates the glass
             GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
             CloseElsewhereToggle.IsOn = App.Settings.Current.CloseWhenClickedElsewhere;
             UpdateOutsideClickWatch();
@@ -187,7 +186,6 @@ public sealed partial class MenuWindow : Window
         });
         try
         {
-            GlassSlider.Value = App.Settings.Current.GlassStrength;
             GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
             GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
         }
@@ -1544,7 +1542,6 @@ public sealed partial class MenuWindow : Window
     {
         UpdateStartupNote();
         UpdateUpdatesNote();
-        GlassSlider.Value = App.Settings.Current.GlassStrength;
         GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
         GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
     }
@@ -2213,16 +2210,11 @@ public sealed partial class MenuWindow : Window
 
     // ---------- Right-hand panel ----------
 
-    // These three also fire while InitializeComponent builds the controls (the opacity slider's Minimum="5" moves its
+    // These two also fire while InitializeComponent builds the controls (the opacity slider's Minimum="5" moves its
     // value off 0), before the glass exists; that crashed 0.3.7-0.3.9 at startup. The constructor sets them from
     // settings once the glass is made.
 
     /// <summary>Live preview while adjusting acrylic; preferences are saved when the flyout closes.</summary>
-    private void GlassSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
-    {
-        if (_backdrop is not null) _backdrop.Strength = (int)e.NewValue;
-    }
-
     private void GlassOpacitySlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
     {
         if (_backdrop is not null) _backdrop.TintOpacity = (int)e.NewValue;
@@ -2242,7 +2234,6 @@ public sealed partial class MenuWindow : Window
     /// <summary>Restores the shipped acrylic defaults; the existing change handlers update the live preview.</summary>
     private void ResetGlassAppearance_Click(object sender, RoutedEventArgs e)
     {
-        GlassSlider.Value = PortaSettings.DefaultGlassStrength;
         GlassOpacitySlider.Value = PortaSettings.DefaultGlassOpacity;
         GlassTintPicker.SelectedIndex = TintIndex(PortaSettings.DefaultGlassTint);
     }
@@ -2250,10 +2241,8 @@ public sealed partial class MenuWindow : Window
     private void GlassFlyout_Closed(object sender, object e)
     {
         var current = App.Settings.Current;
-        bool changed = current.GlassStrength != _backdrop.Strength ||
-                       current.GlassOpacity != _backdrop.TintOpacity ||
+        bool changed = current.GlassOpacity != _backdrop.TintOpacity ||
                        current.GlassTint != _backdrop.Tint;
-        current.GlassStrength = _backdrop.Strength;
         current.GlassOpacity = _backdrop.TintOpacity;
         current.GlassTint = _backdrop.Tint;
         if (changed) App.Settings.Save();
