@@ -31,7 +31,9 @@ internal sealed class PanelBackdrop : SystemBackdrop
         // Thin is Windows' lighter, more see-through acrylic recipe.
         _controller = new DesktopAcrylicController { Kind = DesktopAcrylicKind.Thin };
         _controller.SetSystemBackdropConfiguration(_config);
-        _controller.AddSystemBackdropTarget(connectedTarget);
+        bool added = _controller.AddSystemBackdropTarget(connectedTarget);
+        Log.Write($"glass created: desktop acrylic ({_controller.Kind}), supported {DesktopAcrylicController.IsSupported()}, " +
+                  $"attached {added}, state {_controller.State}");
         var queue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
         _controller.StateChanged += (_, _) => queue?.TryEnqueue(() => LogState("changed"));
 
