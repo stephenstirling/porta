@@ -264,6 +264,7 @@ public sealed partial class MenuWindow : Window
     {
         _confirmDialog?.Hide(); // don't leave a Restart/Shut down question waiting in the hidden menu
         _excludeDialog?.Hide();
+        PaletteFlyout.Hide(); // its Closed handler saves the glass settings; hiding the window alone never closes it
         _focusTimer.Stop();
         _isOpen = false;
         UpdateOutsideClickWatch();
