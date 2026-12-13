@@ -667,7 +667,8 @@
                     <Button.Flyout>
                         <Flyout x:Name="PaletteFlyout" Placement="Top" Opening="PaletteFlyout_Opening" Closed="GlassFlyout_Closed">
                             <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto">
-                            <StackPanel Width="220" Spacing="4">
+                            <!-- Right margin: a gutter of its own for the scroll bar, which otherwise draws over the controls -->
+                            <StackPanel Width="220" Spacing="4" Margin="0,0,20,0">
                                 <TextBlock Text="Glass strength" FontSize="13" FontWeight="SemiBold" />
                                 <Slider x:Name="GlassSlider" Minimum="0" Maximum="100" StepFrequency="5"
                                         AutomationProperties.Name="Glass strength" ValueChanged="GlassSlider_ValueChanged" />
