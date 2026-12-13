@@ -177,15 +177,27 @@ internal sealed class PanelBackdrop : SystemBackdrop
     }
 
     /// <summary>
-    /// How much of the wallpaper the tint covers, 0 to 1. Opacity 0 is the clearest glass (about 3%), 100 nearly solid
-    /// (about 90% at the default strength). Strength scales it from 0.75x (0) to 1.35x (100); the default 42 is 1x.
+    /// How much of the wallpaper the tint covers, 0 to 1. Opacity 0 is the clearest glass (about 2.5%), 100 the most
+    /// covered (about 62%, never over 65%, so some wallpaper always shows). The gentle curve (power 1.25) takes small
+    /// steps at the clear end. Strength scales it from 0.75x (0) to 1.35x (100); the default 42 is 1x.
     /// </summary>
     public static float Coverage(int opacity, int strength) =>
-        Math.Clamp((0.03f + 0.87f * opacity / 100f) * (0.75f + 0.6f * strength / 100f), 0.02f, 0.92f);
+        Math.Clamp((0.025f + 0.6f * MathF.Pow(opacity / 100f, 1.25f)) * (0.75f + 0.6f * strength / 100f), 0.02f, 0.65f);
 
     /// <summary>
-    /// The opacity that gives the look Porta had before opacity worked: coverage then came from strength alone
-    /// (0.04 + 0.56 x strength, dark theme). Rounded to the slider's steps of 5.
+    /// Moves an opacity saved for the version 3 range (about 3% to 90% coverage, straight line) to the same place on
+    /// today's range: the share of the old range it covered becomes the same share of the new one. Steps of 5.
+    /// </summary>
+    public static int OpacityOnNewRange(int oldOpacity)
+    {
+        float share = Math.Clamp(oldOpacity, 0, 100) / 100f;
+        float opacity = 100f * MathF.Pow(share, 1f / 1.25f);
+        return Math.Clamp((int)MathF.Round(opacity / 5f) * 5, 0, 100);
+    }
+
+    /// <summary>
+    /// The opacity (on the version 3 range) that gives the look Porta had before opacity worked: coverage then came
+    /// from strength alone (0.04 + 0.56 x strength, dark theme). Rounded to the slider's steps of 5.
     /// </summary>
     public static int OpacityMatchingOldLook(int strength)
     {

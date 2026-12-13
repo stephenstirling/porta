@@ -3,8 +3,8 @@ namespace Porta.Models;
 /// <summary>Everything Porta saves. Stored as JSON in %LocalAppData%\Porta\settings.json.</summary>
 public sealed class PortaSettings
 {
-    /// <summary>Settings layout version. 2: the menu got its new look (Recent, clock card and lock button became switches, glass default changed). 3: glass opacity sets how much the tint covers.</summary>
-    public int Version { get; set; } = 3;
+    /// <summary>Settings layout version. 2: the menu got its new look (Recent, clock card and lock button became switches, glass default changed). 3: glass opacity sets how much the tint covers. 4: a more see-through opacity range.</summary>
+    public int Version { get; set; } = 4;
     public bool FirstRunDone { get; set; }
 
     // General

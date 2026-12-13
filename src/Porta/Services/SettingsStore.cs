@@ -44,6 +44,8 @@ public sealed class SettingsStore
     /// strength (30) moves to the new default; a strength the user picked themselves is kept.
     /// Version 2 -> 3: glass opacity now really sets how much the tint covers the wallpaper (before, strength did),
     /// so the saved opacity is replaced by the one that keeps the glass looking as it did.
+    /// Version 3 -> 4: the opacity range became more see-through (top about 62% instead of 90%); the saved opacity moves
+    /// to the same place on the new range, and the old default (25) moves to the new one.
     /// </summary>
     private static void Migrate(PortaSettings settings)
     {
@@ -53,7 +55,13 @@ public sealed class SettingsStore
             if (settings.GlassStrength == 30) settings.GlassStrength = PortaSettings.DefaultGlassStrength;
         }
         if (settings.Version < 3) settings.GlassOpacity = PanelBackdrop.OpacityMatchingOldLook(settings.GlassStrength);
-        settings.Version = Math.Max(settings.Version, 3);
+        if (settings.Version < 4)
+        {
+            settings.GlassOpacity = settings.GlassOpacity == 25
+                ? PortaSettings.DefaultGlassOpacity
+                : PanelBackdrop.OpacityOnNewRange(settings.GlassOpacity);
+        }
+        settings.Version = Math.Max(settings.Version, 4);
     }
 
     public void Save()
