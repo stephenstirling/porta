@@ -121,7 +121,7 @@ internal sealed class PanelBackdrop : SystemBackdrop
 
     private int _strength = PortaSettings.DefaultGlassStrength;
     private string _tint = "Midnight";
-    private int _tintOpacity = 22;
+    private int _tintOpacity = PortaSettings.DefaultGlassOpacity;
 
     public string Tint
     {
