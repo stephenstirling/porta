@@ -2203,16 +2203,24 @@ public sealed partial class MenuWindow : Window
 
     // ---------- Right-hand panel ----------
 
-    /// <summary>Live preview while adjusting acrylic; preferences are saved when the flyout closes.</summary>
-    private void GlassSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e) =>
-        _backdrop.Strength = (int)e.NewValue;
+    // These three also fire while InitializeComponent builds the controls (the opacity slider's Minimum="5" moves its
+    // value off 0), before the glass exists; that crashed 0.3.7-0.3.9 at startup. The constructor sets them from
+    // settings once the glass is made.
 
-    private void GlassOpacitySlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e) =>
-        _backdrop.TintOpacity = (int)e.NewValue;
+    /// <summary>Live preview while adjusting acrylic; preferences are saved when the flyout closes.</summary>
+    private void GlassSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        if (_backdrop is not null) _backdrop.Strength = (int)e.NewValue;
+    }
+
+    private void GlassOpacitySlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        if (_backdrop is not null) _backdrop.TintOpacity = (int)e.NewValue;
+    }
 
     private void GlassTintPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (GlassTintPicker.SelectedItem is ComboBoxItem item && item.Content is string tint)
+        if (_backdrop is not null && GlassTintPicker.SelectedItem is ComboBoxItem item && item.Content is string tint)
             _backdrop.Tint = tint;
     }
 
