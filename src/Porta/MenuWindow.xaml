@@ -4,7 +4,6 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:m="using:Porta.Models"
-    xmlns:local="using:Porta"
     Title="Porta">
 
     <Grid x:Name="Root" PreviewKeyDown="Root_PreviewKeyDown">
@@ -385,10 +384,8 @@
                                         </Border>
                                         <Image Source="{x:Bind Icon, Mode=OneWay}" Width="40" Height="40" />
                                     </Grid>
-                                    <local:TextHalo>
-                                        <TextBlock Text="{x:Bind Name}" FontSize="14" HorizontalAlignment="Center" LineHeight="18" LineStackingStrategy="BlockLineHeight"
-                                                   TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="2" />
-                                    </local:TextHalo>
+                                    <TextBlock Text="{x:Bind Name}" FontSize="14" HorizontalAlignment="Center" LineHeight="18" LineStackingStrategy="BlockLineHeight"
+                                               TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="2" />
                                 </StackPanel>
                             </DataTemplate>
                         </GridView.ItemTemplate>
@@ -406,13 +403,9 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <Image Source="{x:Bind Icon, Mode=OneWay}" Width="24" Height="24" />
-                                    <local:TextHalo Grid.Column="1">
-                                        <TextBlock Text="{x:Bind Name}" HorizontalAlignment="Left" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                    </local:TextHalo>
-                                    <local:TextHalo Grid.Column="2">
-                                        <TextBlock Text="{x:Bind When}" VerticalAlignment="Center" FontSize="12"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    </local:TextHalo>
+                                    <TextBlock Grid.Column="1" Text="{x:Bind Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2" Text="{x:Bind When}" VerticalAlignment="Center" FontSize="12"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>
@@ -607,40 +600,38 @@
             </Grid.RowDefinitions>
 
             <!-- The picture itself sits on the panel's top edge (below); the name goes under it. -->
-            <local:TextHalo Margin="0,0,0,18">
-                <TextBlock x:Name="UserNameText" FontSize="22" FontWeight="Light"
-                           HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
-            </local:TextHalo>
+            <TextBlock x:Name="UserNameText" Margin="0,0,0,18" FontSize="22" FontWeight="Light"
+                       HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
 
             <StackPanel Grid.Row="1" Spacing="0">
                 <Button Style="{StaticResource RailButton}" Tag="shell:Personal" Click="Folder_Click">
-                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE8A5;" FontSize="18" /><local:TextHalo><TextBlock Text="Documents" /></local:TextHalo></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE8A5;" FontSize="18" /><TextBlock Text="Documents" /></StackPanel>
                 </Button>
                 <Button Style="{StaticResource RailButton}" Tag="shell:Downloads" Click="Folder_Click">
-                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE896;" FontSize="18" /><local:TextHalo><TextBlock Text="Downloads" /></local:TextHalo></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE896;" FontSize="18" /><TextBlock Text="Downloads" /></StackPanel>
                 </Button>
                 <Button Style="{StaticResource RailButton}" Tag="shell:My Music" Click="Folder_Click">
-                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE8D6;" FontSize="18" /><local:TextHalo><TextBlock Text="Music" /></local:TextHalo></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE8D6;" FontSize="18" /><TextBlock Text="Music" /></StackPanel>
                 </Button>
                 <Button Style="{StaticResource RailButton}" Tag="shell:My Pictures" Click="Folder_Click">
-                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE8B9;" FontSize="18" /><local:TextHalo><TextBlock Text="Pictures" /></local:TextHalo></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE8B9;" FontSize="18" /><TextBlock Text="Pictures" /></StackPanel>
                 </Button>
                 <!-- The user's own folder ("Show user folder link" turns it off) -->
                 <Button x:Name="UserFolderRow" Style="{StaticResource RailButton}" Tag="shell:UsersFilesFolder" Click="Folder_Click">
-                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE77B;" FontSize="18" /><local:TextHalo><TextBlock x:Name="UserFolderText" Text="Your folder" TextTrimming="CharacterEllipsis" MaxWidth="130" /></local:TextHalo></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE77B;" FontSize="18" /><TextBlock x:Name="UserFolderText" Text="Your folder" TextTrimming="CharacterEllipsis" MaxWidth="130" /></StackPanel>
                 </Button>
                 <Button Style="{StaticResource RailButton}" Tag="shell:MyComputerFolder" Click="Folder_Click">
-                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE977;" FontSize="18" /><local:TextHalo><TextBlock Text="PC" /></local:TextHalo></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE977;" FontSize="18" /><TextBlock Text="PC" /></StackPanel>
                 </Button>
                 <!-- "Show Control Panel" turns it off -->
                 <Button x:Name="ControlPanelRow" Style="{StaticResource RailButton}" Click="ControlPanel_Click">
-                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE9E9;" FontSize="18" /><local:TextHalo><TextBlock Text="Control Panel" /></local:TextHalo></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE9E9;" FontSize="18" /><TextBlock Text="Control Panel" /></StackPanel>
                 </Button>
                 <Button Style="{StaticResource RailButton}" Click="WindowsSettings_Click">
-                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE713;" FontSize="18" /><local:TextHalo><TextBlock Text="Settings" /></local:TextHalo></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE713;" FontSize="18" /><TextBlock Text="Settings" /></StackPanel>
                 </Button>
                 <Button Style="{StaticResource RailButton}" Click="Run_Click">
-                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE756;" FontSize="18" /><local:TextHalo><TextBlock Text="Run…" /></local:TextHalo></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE756;" FontSize="18" /><TextBlock Text="Run…" /></StackPanel>
                 </Button>
             </StackPanel>
 
