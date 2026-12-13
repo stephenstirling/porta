@@ -185,9 +185,18 @@ public sealed partial class MenuWindow : Window
             LoadQuickSettings();
             RefreshArchiveRows();
         });
-        GlassSlider.Value = App.Settings.Current.GlassStrength;
-        GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
-        GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
+        try
+        {
+            GlassSlider.Value = App.Settings.Current.GlassStrength;
+            GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
+            GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
+        }
+#pragma warning disable CA1031 // a glass setting that won't apply leaves the default look, not a closed Porta
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            Log.Write("couldn't apply the saved glass settings: " + ex);
+        }
     }
 
     /// <summary>Window handle, for file pickers opened from the tray menu.</summary>

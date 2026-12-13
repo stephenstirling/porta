@@ -36,6 +36,17 @@ public partial class App : Application
         _current = this;
         // Porta lives in the background; hiding the menu must not quit the app.
         DispatcherShutdownMode = DispatcherShutdownMode.OnExplicitShutdown;
+        UnhandledException += OnUnhandledException;
+    }
+
+    /// <summary>
+    /// An error nothing else caught, from an event handler or callback on the UI thread (a slider, the glass, a
+    /// settings switch): log it and keep running, so one part going wrong can't close Porta and leave the Win key dead.
+    /// </summary>
+    private static void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
+    {
+        Log.Write("unexpected error, Porta kept running: " + (e.Exception?.ToString() ?? e.Message));
+        e.Handled = true;
     }
 
     /// <summary>Settings from an older Porta just had "Start Porta when I sign in" switched on: say so once in the menu.</summary>
@@ -60,7 +71,17 @@ public partial class App : Application
         UiDispatcher = DispatcherQueue.GetForCurrentThread();
         Icons = new IconLoader(UiDispatcher);
 
-        _menu = new MenuWindow();
+        // Without its window Porta can't work: say why in porta.log and quit before taking the Win key,
+        // so the normal Start menu keeps working.
+        try { _menu = new MenuWindow(); }
+#pragma warning disable CA1031 // any failure here, reported with its cause, beats an unexplained crash
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            Log.Write("couldn't build the menu window, Porta is closing: " + ex);
+            Exit();
+            return;
+        }
 
         _hook = new KeyboardHook();
         _hook.WinKeyTapped += () => _menu.DispatcherQueue.TryEnqueue(() =>
@@ -86,7 +107,15 @@ public partial class App : Application
 
         CreateTrayIcon();
 
-        await Catalog.LoadAsync();
+        // An error here would skip OnUnhandledException (it comes back through the dispatcher) and close Porta.
+        // Without the app list the menu still opens, with pins, search and power.
+        try { await Catalog.LoadAsync(); }
+#pragma warning disable CA1031 // logged; one missing list must not end Porta
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            Log.Write("couldn't read the installed apps: " + ex);
+        }
         Games.RefreshIfStale(Catalog.Apps);
         if (InitialSearchQuery is { Length: > 0 } query)
         {
