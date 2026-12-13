@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Porta.Interop;
 using Porta.Models;
 
@@ -74,12 +75,27 @@ public static class Launcher
     /// <summary>Every user holds the shutdown privilege, but a program has to switch it on before InitiateShutdownW accepts the call.</summary>
     private static void EnableShutdownPrivilege()
     {
-        if (!Native.OpenProcessToken(Native.GetCurrentProcess(), Native.TOKEN_ADJUST_PRIVILEGES | Native.TOKEN_QUERY, out var token)) return;
+        if (!Native.OpenProcessToken(Native.GetCurrentProcess(), Native.TOKEN_ADJUST_PRIVILEGES | Native.TOKEN_QUERY, out var token))
+        {
+            Log.Write($"shutdown privilege: OpenProcessToken failed, Win32 error {Marshal.GetLastWin32Error()}");
+            return;
+        }
         try
         {
-            if (!Native.LookupPrivilegeValueW(null, "SeShutdownPrivilege", out var luid)) return;
-            var privileges = new Native.TOKEN_PRIVILEGES { PrivilegeCount = 1, Luid = luid, Attributes = Native.SE_PRIVILEGE_ENABLED };
-            Native.AdjustTokenPrivileges(token, false, ref privileges, 0, IntPtr.Zero, IntPtr.Zero);
+            if (!Native.LookupPrivilegeValueW(null, "SeShutdownPrivilege", out var luid))
+            {
+                Log.Write($"shutdown privilege: LookupPrivilegeValue failed, Win32 error {Marshal.GetLastWin32Error()}");
+                return;
+            }
+            var privileges = new Native.TOKEN_PRIVILEGES
+            {
+                PrivilegeCount = 1, LuidLowPart = (uint)luid, LuidHighPart = (int)(luid >> 32), Attributes = Native.SE_PRIVILEGE_ENABLED,
+            };
+            // AdjustTokenPrivileges reports success even when it switched nothing on; only the last error says so (1300).
+            var ok = Native.AdjustTokenPrivileges(token, false, ref privileges, 0, IntPtr.Zero, IntPtr.Zero);
+            var error = Marshal.GetLastWin32Error();
+            if (!ok || error == Native.ERROR_NOT_ALL_ASSIGNED)
+                Log.Write($"shutdown privilege: AdjustTokenPrivileges didn't switch it on, Win32 error {error}");
         }
         finally { Native.CloseHandle(token); }
     }

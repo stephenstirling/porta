@@ -188,13 +188,18 @@ internal static class Native
 
     public const uint TOKEN_ADJUST_PRIVILEGES = 0x20, TOKEN_QUERY = 0x08, SE_PRIVILEGE_ENABLED = 0x02;
 
+    // The LUID is two 4-byte halves, not a long: a long would be padded to an 8-byte boundary, making the struct
+    // 24 bytes instead of Windows' 16, and AdjustTokenPrivileges would read the wrong privilege (error 1300).
     [StructLayout(LayoutKind.Sequential)]
     public struct TOKEN_PRIVILEGES
     {
         public uint PrivilegeCount;
-        public long Luid;
+        public uint LuidLowPart;
+        public int LuidHighPart;
         public uint Attributes;
     }
+
+    public const int ERROR_NOT_ALL_ASSIGNED = 1300;
 
     [DllImport("advapi32.dll", SetLastError = true)]
     public static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
