@@ -129,7 +129,7 @@ public sealed class PortaSettings
     /// <summary>How frosted the menu's glass is: 0 clearest, 100 most frosted.</summary>
     public int GlassStrength { get; set; } = DefaultGlassStrength;
     public const int DefaultGlassStrength = 42;
-    public const int DefaultGlassOpacity = 25; // about a quarter of the wallpaper covered: frosted but see-through
+    public const int DefaultGlassOpacity = 20; // about 10% of the wallpaper covered: a light frosting, plainly see-through
     public const string DefaultGlassTint = "Midnight";
     /// <summary>Named acrylic tint preset: Midnight, Slate, Plum, Warm or Frost.</summary>
     public string GlassTint { get; set; } = DefaultGlassTint;
