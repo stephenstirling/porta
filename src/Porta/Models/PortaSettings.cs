@@ -134,7 +134,7 @@ public sealed class PortaSettings
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? GlassStrength { get; set; }
-    public const int DefaultGlassOpacity = 20; // about 10% of the wallpaper covered: a light frosting, plainly see-through
+    public const int DefaultGlassOpacity = 45; // about 25% of the wallpaper covered: frosted, wallpaper showing, text readable
     public const string DefaultGlassTint = "Midnight";
     /// <summary>Named acrylic tint preset: Midnight, Slate, Plum, Warm or Frost.</summary>
     public string GlassTint { get; set; } = DefaultGlassTint;
