@@ -132,7 +132,7 @@ internal sealed class PanelBackdrop : SystemBackdrop
     public int TintOpacity
     {
         get => _tintOpacity;
-        set { _tintOpacity = Math.Clamp(value, 5, 65); ApplyTheme(); }
+        set { _tintOpacity = Math.Clamp(value, 0, 100); ApplyTheme(); }
     }
 
     /// <summary>Glass strength, 0 (clearest) to 100 (most frosted). Applies immediately.</summary>
@@ -154,10 +154,9 @@ internal sealed class PanelBackdrop : SystemBackdrop
         _config.Theme = IsLight ? SystemBackdropTheme.Light : SystemBackdropTheme.Dark;
         if (_controller is null) return;
 
-        // Tint and luminosity rise together with strength. The curve is low on purpose: even the middle of the
-        // slider lets the wallpaper's colours clearly show through, and only near 100 does it turn into a
-        // soft frosted tint. (Windows doesn't let the blur itself be changed, only how much tint sits on top.)
-        float s = _strength / 100f;
+        // Measured over the wallpaper: only the luminosity layer covers it (0.5 hides about half, 0.9 about 90%);
+        // TintOpacity barely shows, even at 1. So opacity sets the coverage and strength frosts it a little more or
+        // less. (Windows doesn't let the blur itself be changed.)
         var tint = _tint switch
         {
             "Slate" => Color.FromArgb(255, 0x32, 0x43, 0x58),
@@ -169,10 +168,29 @@ internal sealed class PanelBackdrop : SystemBackdrop
         if (IsLight && _tint == "Midnight")
             tint = Color.FromArgb(255, 0xF7, 0xF7, 0xFA);
         _controller.TintColor = tint;
-        _controller.TintOpacity = (_tintOpacity / 100f) * (0.35f + 0.65f * s);
-        _controller.LuminosityOpacity = (IsLight ? 0.10f : 0.04f) + (IsLight ? 0.60f : 0.56f) * s;
+        var coverage = Coverage(_tintOpacity, _strength);
+        _controller.TintOpacity = coverage;
+        _controller.LuminosityOpacity = coverage;
         _controller.FallbackColor = IsLight
             ? Color.FromArgb(255, 0xF3, 0xF3, 0xF6)
             : tint;
+    }
+
+    /// <summary>
+    /// How much of the wallpaper the tint covers, 0 to 1. Opacity 0 is the clearest glass (about 3%), 100 nearly solid
+    /// (about 90% at the default strength). Strength scales it from 0.75x (0) to 1.35x (100); the default 42 is 1x.
+    /// </summary>
+    public static float Coverage(int opacity, int strength) =>
+        Math.Clamp((0.03f + 0.87f * opacity / 100f) * (0.75f + 0.6f * strength / 100f), 0.02f, 0.92f);
+
+    /// <summary>
+    /// The opacity that gives the look Porta had before opacity worked: coverage then came from strength alone
+    /// (0.04 + 0.56 x strength, dark theme). Rounded to the slider's steps of 5.
+    /// </summary>
+    public static int OpacityMatchingOldLook(int strength)
+    {
+        float old = 0.04f + 0.56f * strength / 100f;
+        float opacity = (old / (0.75f + 0.6f * strength / 100f) - 0.03f) / 0.87f * 100f;
+        return Math.Clamp((int)MathF.Round(opacity / 5f) * 5, 0, 100);
     }
 }

@@ -42,13 +42,18 @@ public sealed class SettingsStore
     /// Brings settings written by an older Porta up to date. Version 1 -> 2 (the new menu look): Recent was always
     /// shown with no way to change it, so it is switched off to match the new default, and the old default glass
     /// strength (30) moves to the new default; a strength the user picked themselves is kept.
+    /// Version 2 -> 3: glass opacity now really sets how much the tint covers the wallpaper (before, strength did),
+    /// so the saved opacity is replaced by the one that keeps the glass looking as it did.
     /// </summary>
     private static void Migrate(PortaSettings settings)
     {
-        if (settings.Version >= 2) return;
-        settings.ShowRecent = false;
-        if (settings.GlassStrength == 30) settings.GlassStrength = PortaSettings.DefaultGlassStrength;
-        settings.Version = 2;
+        if (settings.Version < 2)
+        {
+            settings.ShowRecent = false;
+            if (settings.GlassStrength == 30) settings.GlassStrength = PortaSettings.DefaultGlassStrength;
+        }
+        if (settings.Version < 3) settings.GlassOpacity = PanelBackdrop.OpacityMatchingOldLook(settings.GlassStrength);
+        settings.Version = Math.Max(settings.Version, 3);
     }
 
     public void Save()

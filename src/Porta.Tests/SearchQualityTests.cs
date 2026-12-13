@@ -15,7 +15,7 @@ public sealed class SearchQualityTests
         Assert.Equal(PortaSettings.DefaultGlassOpacity, settings.GlassOpacity);
         Assert.Equal(PortaSettings.DefaultGlassTint, settings.GlassTint);
         Assert.InRange(settings.GlassStrength, 0, 100);
-        Assert.InRange(settings.GlassOpacity, 5, 65);
+        Assert.InRange(settings.GlassOpacity, 0, 100);
     }
 
     [Theory]

@@ -667,7 +667,7 @@
                                     <TextBlock Text="Frosted" FontSize="12" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </Grid>
                                 <TextBlock Text="Glass opacity" FontSize="13" FontWeight="SemiBold" Margin="0,10,0,0" />
-                                <Slider x:Name="GlassOpacitySlider" Minimum="5" Maximum="65" StepFrequency="5"
+                                <Slider x:Name="GlassOpacitySlider" Minimum="0" Maximum="100" StepFrequency="5"
                                         AutomationProperties.Name="Glass opacity" ValueChanged="GlassOpacitySlider_ValueChanged" />
                                 <TextBlock Text="Tint colour" FontSize="13" FontWeight="SemiBold" Margin="0,6,0,0" />
                                 <ComboBox x:Name="GlassTintPicker" SelectedIndex="0" SelectionChanged="GlassTintPicker_SelectionChanged">

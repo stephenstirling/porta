@@ -3,8 +3,8 @@ namespace Porta.Models;
 /// <summary>Everything Porta saves. Stored as JSON in %LocalAppData%\Porta\settings.json.</summary>
 public sealed class PortaSettings
 {
-    /// <summary>Settings layout version. 2: the menu got its new look (Recent, clock card and lock button became switches, glass default changed).</summary>
-    public int Version { get; set; } = 2;
+    /// <summary>Settings layout version. 2: the menu got its new look (Recent, clock card and lock button became switches, glass default changed). 3: glass opacity sets how much the tint covers.</summary>
+    public int Version { get; set; } = 3;
     public bool FirstRunDone { get; set; }
 
     // General
@@ -133,7 +133,7 @@ public sealed class PortaSettings
     public const string DefaultGlassTint = "Midnight";
     /// <summary>Named acrylic tint preset: Midnight, Slate, Plum, Warm or Frost.</summary>
     public string GlassTint { get; set; } = DefaultGlassTint;
-    /// <summary>Base acrylic tint opacity, from 5 to 65 percent.</summary>
+    /// <summary>How much the tint covers the wallpaper: 0 clearest, 100 nearly solid.</summary>
     public int GlassOpacity { get; set; } = DefaultGlassOpacity;
 
     // Start button (used from milestone 2)
