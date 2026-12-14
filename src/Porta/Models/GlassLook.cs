@@ -16,18 +16,18 @@ public static class GlassLook
         0.025f + 0.6f * MathF.Pow(Math.Clamp(opacity, 0, 100) / 100f, 1.25f);
 
     /// <summary>
-    /// With "Blur behind menu" off, the tint's alpha never goes below this. Without blur the wallpaper shows sharp, and
-    /// over its brightest parts (up to white) a 58% Midnight tint is what keeps white text at 4.5:1, the usual minimum
-    /// for small text. Lower lets fine wallpaper detail through, but text can become unreadable over bright areas.
+    /// With "Blur behind menu" off, the tint's alpha never goes below this, chosen so the wallpaper shows clearly. Over
+    /// mid-tone wallpaper white text keeps 4.5:1 (the usual minimum for small text); over bright or white areas it drops
+    /// (about 1.7:1 over white at this floor) until the opacity is raised. 58% would keep 4.5:1 even over white.
     /// </summary>
-    public const float ClearFloor = 0.58f;
+    public const float ClearFloor = 0.25f;
 
     /// <summary>Tint alpha at opacity 100 with "Blur behind menu" off.</summary>
     public const float ClearTop = 0.90f;
 
     /// <summary>
     /// The tint's alpha, 0 to 1, with "Blur behind menu" off: the opacity slider runs from <see cref="ClearFloor"/>
-    /// at 0 to <see cref="ClearTop"/> at 100, so the clearest end is still readable.
+    /// at 0 to <see cref="ClearTop"/> at 100.
     /// </summary>
     public static float ClearAlpha(int opacity) =>
         ClearFloor + (ClearTop - ClearFloor) * Math.Clamp(opacity, 0, 100) / 100f;

@@ -668,6 +668,9 @@
                                     <TextBlock Text="Frosted" FontSize="12" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </Grid>
                                 <ToggleSwitch x:Name="GlassBlurToggle" Header="Blur behind menu" Toggled="GlassBlurToggle_Toggled" />
+                                <TextBlock Text="Turn it off to make the menu truly see-through: the wallpaper shows sharp behind it."
+                                           FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <TextBlock Text="Tint colour" FontSize="13" FontWeight="SemiBold" Margin="0,6,0,0" />
                                 <ComboBox x:Name="GlassTintPicker" SelectedIndex="0" SelectionChanged="GlassTintPicker_SelectionChanged">
                                     <ComboBoxItem Content="Midnight" />
