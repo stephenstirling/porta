@@ -140,6 +140,8 @@ public sealed class PortaSettings
     public string GlassTint { get; set; } = DefaultGlassTint;
     /// <summary>How much the tint covers the wallpaper: 0 clearest, 100 nearly solid.</summary>
     public int GlassOpacity { get; set; } = DefaultGlassOpacity;
+    /// <summary>"Blur behind menu": on is Windows' frosted glass; off is a flat see-through tint, wallpaper sharp behind it.</summary>
+    public bool GlassBlur { get; set; } = true;
 
     // Start button (used from milestone 2)
     public bool ReplaceStartButton { get; set; } = true;

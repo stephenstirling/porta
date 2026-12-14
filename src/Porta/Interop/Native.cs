@@ -219,6 +219,20 @@ internal static class Native
     [DllImport("kernel32.dll")] public static extern IntPtr GetCurrentProcess();
     [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr handle);
 
+    // ---- System composition (ClearBackdrop) ----
+    // A Windows.UI.Composition compositor needs a Windows.System dispatcher queue on its thread; WinUI's own queue
+    // is a different one, so without this "new Compositor()" throws.
+    [StructLayout(LayoutKind.Sequential)]
+    public struct DispatcherQueueOptions
+    {
+        public int Size;
+        public int ThreadType;    // 2 = DQTYPE_THREAD_CURRENT
+        public int ApartmentType; // 2 = DQTAT_COM_STA
+    }
+
+    [DllImport("CoreMessaging.dll")]
+    public static extern int CreateDispatcherQueueController(DispatcherQueueOptions options, out IntPtr controller);
+
     // ---- User ----
     [DllImport("secur32.dll", CharSet = CharSet.Unicode)]
     private static extern bool GetUserNameEx(int nameFormat, StringBuilder name, ref uint size);

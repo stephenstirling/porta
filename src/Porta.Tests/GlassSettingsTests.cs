@@ -52,6 +52,35 @@ public sealed class GlassSettingsTests
         Assert.Equal(35, settings.GlassOpacity);
     }
 
+    [Theory]
+    [InlineData("""{ "Version": 4, "GlassStrength": 45, "GlassOpacity": 45 }""")]
+    [InlineData("""{ "Version": 2, "GlassStrength": 55, "GlassOpacity": 40 }""")]
+    [InlineData("""{ "Version": 5, "GlassOpacity": 45 }""")]
+    public void Old_settings_load_with_blur_on(string json)
+    {
+        Assert.True(LoadOld(json).GlassBlur);
+    }
+
+    [Fact]
+    public void Without_blur_white_text_stays_readable_over_a_white_wallpaper_at_every_opacity()
+    {
+        for (int opacity = 0; opacity <= 100; opacity += 5)
+        {
+            // Midnight (luma about 20) over pure white, blended as the window draws it.
+            double background = (1 - GlassLook.ClearAlpha(opacity)) * 255 + GlassLook.ClearAlpha(opacity) * 20;
+            Assert.True(WhiteTextContrast(background) >= 4.45, $"opacity {opacity}: {WhiteTextContrast(background):0.00}:1");
+        }
+        Assert.Equal(GlassLook.ClearFloor, GlassLook.ClearAlpha(0));
+        Assert.Equal(GlassLook.ClearTop, GlassLook.ClearAlpha(100));
+    }
+
+    private static double WhiteTextContrast(double luma)
+    {
+        double c = luma / 255;
+        double linear = c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+        return 1.05 / (linear + 0.05);
+    }
+
     [Fact]
     public void Coverage_runs_from_clear_to_mostly_covered()
     {

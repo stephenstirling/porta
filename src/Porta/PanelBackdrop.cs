@@ -148,16 +148,7 @@ internal sealed class PanelBackdrop : SystemBackdrop
 
         // Measured over the wallpaper: only the luminosity layer covers it (0.5 hides about half, 0.9 about 90%);
         // TintOpacity barely shows, even at 1. So opacity sets the coverage. (Windows doesn't let the blur be changed.)
-        var tint = _tint switch
-        {
-            "Slate" => Color.FromArgb(255, 0x32, 0x43, 0x58),
-            "Plum" => Color.FromArgb(255, 0x4A, 0x2B, 0x50),
-            "Warm" => Color.FromArgb(255, 0x55, 0x38, 0x2B),
-            "Frost" => Color.FromArgb(255, 0xD8, 0xE3, 0xF0),
-            _ => Color.FromArgb(255, 0x12, 0x14, 0x1C)
-        };
-        if (IsLight && _tint == "Midnight")
-            tint = Color.FromArgb(255, 0xF7, 0xF7, 0xFA);
+        var tint = TintColor(_tint, IsLight);
         _controller.TintColor = tint;
         var coverage = GlassLook.Coverage(_tintOpacity);
         _controller.TintOpacity = coverage;
@@ -166,4 +157,15 @@ internal sealed class PanelBackdrop : SystemBackdrop
             ? Color.FromArgb(255, 0xF3, 0xF3, 0xF6)
             : tint;
     }
+
+    /// <summary>The colour of a named tint; Midnight turns a soft white in light mode. Shared with ClearBackdrop.</summary>
+    public static Color TintColor(string tint, bool light) => tint switch
+    {
+        "Slate" => Color.FromArgb(255, 0x32, 0x43, 0x58),
+        "Plum" => Color.FromArgb(255, 0x4A, 0x2B, 0x50),
+        "Warm" => Color.FromArgb(255, 0x55, 0x38, 0x2B),
+        "Frost" => Color.FromArgb(255, 0xD8, 0xE3, 0xF0),
+        _ when light => Color.FromArgb(255, 0xF7, 0xF7, 0xFA),
+        _ => Color.FromArgb(255, 0x12, 0x14, 0x1C)
+    };
 }
