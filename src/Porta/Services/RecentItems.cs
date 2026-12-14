@@ -208,7 +208,7 @@ public static class RecentItems
         lock (Gate) { pinned = _pinned; dirty = _pinnedDirty; }
         if (dirty)
         {
-            pinned = ReadPinnedFolders();
+            pinned = Sta.Shell(ReadPinnedFolders).GetAwaiter().GetResult(); // already off the UI thread
             lock (Gate) { _pinned = pinned; _pinnedDirty = false; }
         }
         foreach (var (name, path) in pinned)

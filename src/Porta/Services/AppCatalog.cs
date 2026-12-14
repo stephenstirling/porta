@@ -22,7 +22,7 @@ public sealed class AppCatalog
     /// <summary>Call from the UI thread.</summary>
     public async Task LoadAsync()
     {
-        var found = await Sta.Run(Enumerate);
+        var found = await Sta.Shell(Enumerate);
 
         Apps.Clear();
         _byId.Clear();

@@ -658,17 +658,19 @@
                     <Button.Flyout>
                         <Flyout x:Name="PaletteFlyout" Placement="Top" Opening="PaletteFlyout_Opening" Closed="GlassFlyout_Closed">
                             <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto">
-                            <StackPanel Width="220" Spacing="4">
-                                <TextBlock Text="Glass strength" FontSize="13" FontWeight="SemiBold" />
-                                <Slider x:Name="GlassSlider" Minimum="0" Maximum="100" StepFrequency="5"
-                                        AutomationProperties.Name="Glass strength" ValueChanged="GlassSlider_ValueChanged" />
+                            <!-- Right margin: a gutter of its own for the scroll bar, which otherwise draws over the controls -->
+                            <StackPanel Width="220" Spacing="4" Margin="0,0,20,0">
+                                <TextBlock Text="Glass opacity" FontSize="13" FontWeight="SemiBold" />
+                                <Slider x:Name="GlassOpacitySlider" Minimum="0" Maximum="100" StepFrequency="5"
+                                        AutomationProperties.Name="Glass opacity" ValueChanged="GlassOpacitySlider_ValueChanged" />
                                 <Grid>
                                     <TextBlock Text="Clear" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                     <TextBlock Text="Frosted" FontSize="12" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </Grid>
-                                <TextBlock Text="Glass opacity" FontSize="13" FontWeight="SemiBold" Margin="0,10,0,0" />
-                                <Slider x:Name="GlassOpacitySlider" Minimum="5" Maximum="65" StepFrequency="5"
-                                        AutomationProperties.Name="Glass opacity" ValueChanged="GlassOpacitySlider_ValueChanged" />
+                                <ToggleSwitch x:Name="GlassBlurToggle" Header="Blur behind menu" Toggled="GlassBlurToggle_Toggled" />
+                                <TextBlock Text="Turn it off to make the menu truly see-through: the wallpaper shows sharp behind it."
+                                           FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <TextBlock Text="Tint colour" FontSize="13" FontWeight="SemiBold" Margin="0,6,0,0" />
                                 <ComboBox x:Name="GlassTintPicker" SelectedIndex="0" SelectionChanged="GlassTintPicker_SelectionChanged">
                                     <ComboBoxItem Content="Midnight" />

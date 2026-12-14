@@ -42,13 +42,26 @@ public sealed class SettingsStore
     /// Brings settings written by an older Porta up to date. Version 1 -> 2 (the new menu look): Recent was always
     /// shown with no way to change it, so it is switched off to match the new default, and the old default glass
     /// strength (30) moves to the new default; a strength the user picked themselves is kept.
+    /// Version 2 -> 3: glass opacity now really sets how much the tint covers the wallpaper (before, strength did),
+    /// so the saved opacity is replaced by the one that keeps the glass looking as it did.
+    /// Version 3 -> 4: the opacity range became more see-through (top about 62% instead of 90%); the saved opacity moves
+    /// to the same place on the new range, and the old default (25) moves to that version's default (20).
+    /// Version 4 -> 5: Glass strength was removed; the opacity that gives the same coverage on its own replaces it.
     /// </summary>
-    private static void Migrate(PortaSettings settings)
+    public static void Migrate(PortaSettings settings)
     {
-        if (settings.Version >= 2) return;
-        settings.ShowRecent = false;
-        if (settings.GlassStrength == 30) settings.GlassStrength = PortaSettings.DefaultGlassStrength;
-        settings.Version = 2;
+        int strength = settings.GlassStrength ?? 42; // 42: the default strength before version 5
+        if (settings.Version < 2)
+        {
+            settings.ShowRecent = false;
+            if (strength == 30) strength = 42;
+        }
+        if (settings.Version < 3) settings.GlassOpacity = GlassLook.OpacityMatchingOldLook(strength);
+        if (settings.Version < 4)
+            settings.GlassOpacity = settings.GlassOpacity == 25 ? 20 : GlassLook.OpacityOnNewRange(settings.GlassOpacity);
+        if (settings.Version < 5) settings.GlassOpacity = GlassLook.FoldStrength(settings.GlassOpacity, strength);
+        settings.GlassStrength = null;
+        settings.Version = Math.Max(settings.Version, 5);
     }
 
     public void Save()

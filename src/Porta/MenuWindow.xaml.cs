@@ -29,6 +29,7 @@ public sealed partial class MenuWindow : Window
 
     private readonly IntPtr _hwnd;
     private readonly PanelBackdrop _backdrop;
+    private readonly ClearBackdrop _clearBackdrop;
     private readonly ObservableCollection<AppEntry> _pinned = [];
     private readonly ObservableCollection<RecentItem> _recent = [];
     private readonly ObservableCollection<AppEntry> _results = [];
@@ -73,8 +74,10 @@ public sealed partial class MenuWindow : Window
         InitializeComponent();
         _hwnd = WindowNative.GetWindowHandle(this);
 
-        _backdrop = new PanelBackdrop { Strength = App.Settings.Current.GlassStrength, Tint = App.Settings.Current.GlassTint, TintOpacity = App.Settings.Current.GlassOpacity };
-        SystemBackdrop = _backdrop;
+        _backdrop = new PanelBackdrop { Tint = App.Settings.Current.GlassTint, TintOpacity = App.Settings.Current.GlassOpacity };
+        _clearBackdrop = new ClearBackdrop { Tint = App.Settings.Current.GlassTint, TintOpacity = App.Settings.Current.GlassOpacity };
+        _clearBackdrop.Failed += () => { SystemBackdrop = _backdrop; GlassBlurToggle.IsOn = true; };
+        SystemBackdrop = App.Settings.Current.GlassBlur ? _backdrop : _clearBackdrop;
         ExtendsContentIntoTitleBar = true;
 
         var presenter = OverlappedPresenter.Create();
@@ -156,9 +159,9 @@ public sealed partial class MenuWindow : Window
         {
             RebuildPinned();
             if (App.Catalog.IsLoaded) RebuildAllApps();
-            GlassSlider.Value = App.Settings.Current.GlassStrength; // also updates the glass
-            GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
+            GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity; // also updates the glass
             GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
+            GlassBlurToggle.IsOn = App.Settings.Current.GlassBlur;
             CloseElsewhereToggle.IsOn = App.Settings.Current.CloseWhenClickedElsewhere;
             UpdateOutsideClickWatch();
             StartButtonToggle.IsOn = App.Settings.Current.OpenFromStartButton;
@@ -185,9 +188,18 @@ public sealed partial class MenuWindow : Window
             LoadQuickSettings();
             RefreshArchiveRows();
         });
-        GlassSlider.Value = App.Settings.Current.GlassStrength;
-        GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
-        GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
+        try
+        {
+            GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
+            GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
+            GlassBlurToggle.IsOn = App.Settings.Current.GlassBlur;
+        }
+#pragma warning disable CA1031 // a glass setting that won't apply leaves the default look, not a closed Porta
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            Log.Write("couldn't apply the saved glass settings: " + ex);
+        }
     }
 
     /// <summary>Window handle, for file pickers opened from the tray menu.</summary>
@@ -255,6 +267,7 @@ public sealed partial class MenuWindow : Window
     {
         _confirmDialog?.Hide(); // don't leave a Restart/Shut down question waiting in the hidden menu
         _excludeDialog?.Hide();
+        PaletteFlyout.Hide(); // its Closed handler saves the glass settings; hiding the window alone never closes it
         _focusTimer.Stop();
         _isOpen = false;
         UpdateOutsideClickWatch();
@@ -1534,8 +1547,8 @@ public sealed partial class MenuWindow : Window
     {
         UpdateStartupNote();
         UpdateUpdatesNote();
-        GlassSlider.Value = App.Settings.Current.GlassStrength;
         GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
+        GlassBlurToggle.IsOn = App.Settings.Current.GlassBlur;
         GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
     }
 
@@ -2203,17 +2216,30 @@ public sealed partial class MenuWindow : Window
 
     // ---------- Right-hand panel ----------
 
-    /// <summary>Live preview while adjusting acrylic; preferences are saved when the flyout closes.</summary>
-    private void GlassSlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e) =>
-        _backdrop.Strength = (int)e.NewValue;
+    // These also fire while InitializeComponent builds the controls (the opacity slider's Minimum="5" moves its
+    // value off 0), before the glass exists; that crashed 0.3.7-0.3.9 at startup. The constructor sets them from
+    // settings once the glass is made.
 
-    private void GlassOpacitySlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e) =>
-        _backdrop.TintOpacity = (int)e.NewValue;
+    /// <summary>Live preview while adjusting acrylic; preferences are saved when the flyout closes.</summary>
+    private void GlassOpacitySlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        if (_backdrop is not null) _backdrop.TintOpacity = (int)e.NewValue;
+        if (_clearBackdrop is not null) _clearBackdrop.TintOpacity = (int)e.NewValue;
+    }
+
+    private void GlassBlurToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_backdrop is null || _clearBackdrop is null) return;
+        SystemBackdrop = GlassBlurToggle.IsOn ? _backdrop : _clearBackdrop;
+    }
 
     private void GlassTintPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (GlassTintPicker.SelectedItem is ComboBoxItem item && item.Content is string tint)
+        if (_backdrop is not null && GlassTintPicker.SelectedItem is ComboBoxItem item && item.Content is string tint)
+        {
             _backdrop.Tint = tint;
+            if (_clearBackdrop is not null) _clearBackdrop.Tint = tint;
+        }
     }
 
     private static int TintIndex(string? tint) => tint switch
@@ -2224,18 +2250,18 @@ public sealed partial class MenuWindow : Window
     /// <summary>Restores the shipped acrylic defaults; the existing change handlers update the live preview.</summary>
     private void ResetGlassAppearance_Click(object sender, RoutedEventArgs e)
     {
-        GlassSlider.Value = PortaSettings.DefaultGlassStrength;
         GlassOpacitySlider.Value = PortaSettings.DefaultGlassOpacity;
         GlassTintPicker.SelectedIndex = TintIndex(PortaSettings.DefaultGlassTint);
+        GlassBlurToggle.IsOn = true;
     }
 
     private void GlassFlyout_Closed(object sender, object e)
     {
         var current = App.Settings.Current;
-        bool changed = current.GlassStrength != _backdrop.Strength ||
-                       current.GlassOpacity != _backdrop.TintOpacity ||
-                       current.GlassTint != _backdrop.Tint;
-        current.GlassStrength = _backdrop.Strength;
+        bool changed = current.GlassOpacity != _backdrop.TintOpacity ||
+                       current.GlassTint != _backdrop.Tint ||
+                       current.GlassBlur != GlassBlurToggle.IsOn;
+        current.GlassBlur = GlassBlurToggle.IsOn;
         current.GlassOpacity = _backdrop.TintOpacity;
         current.GlassTint = _backdrop.Tint;
         if (changed) App.Settings.Save();

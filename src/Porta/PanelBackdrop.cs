@@ -31,7 +31,9 @@ internal sealed class PanelBackdrop : SystemBackdrop
         // Thin is Windows' lighter, more see-through acrylic recipe.
         _controller = new DesktopAcrylicController { Kind = DesktopAcrylicKind.Thin };
         _controller.SetSystemBackdropConfiguration(_config);
-        _controller.AddSystemBackdropTarget(connectedTarget);
+        bool added = _controller.AddSystemBackdropTarget(connectedTarget);
+        Log.Write($"glass created: desktop acrylic ({_controller.Kind}), supported {DesktopAcrylicController.IsSupported()}, " +
+                  $"attached {added}, state {_controller.State}");
         var queue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
         _controller.StateChanged += (_, _) => queue?.TryEnqueue(() => LogState("changed"));
 
@@ -99,7 +101,7 @@ internal sealed class PanelBackdrop : SystemBackdrop
         Log.Write($"glass {when}: {state}; Windows transparency effects {OnOff(TransparencyEnabled())}, " +
                   $"energy saver {EnergySaver()}, " +
                   $"high contrast {OnOff(HighContrast())}, " +
-                  $"strength {_strength}, theme {_config.Theme}");
+                  $"opacity {_tintOpacity}, theme {_config.Theme}");
     }
 
     private static string OnOff(bool? value) => value switch { true => "on", false => "off", null => "unknown" };
@@ -117,9 +119,8 @@ internal sealed class PanelBackdrop : SystemBackdrop
         }
     }
 
-    private int _strength = PortaSettings.DefaultGlassStrength;
     private string _tint = "Midnight";
-    private int _tintOpacity = 22;
+    private int _tintOpacity = PortaSettings.DefaultGlassOpacity;
 
     public string Tint
     {
@@ -130,14 +131,7 @@ internal sealed class PanelBackdrop : SystemBackdrop
     public int TintOpacity
     {
         get => _tintOpacity;
-        set { _tintOpacity = Math.Clamp(value, 5, 65); ApplyTheme(); }
-    }
-
-    /// <summary>Glass strength, 0 (clearest) to 100 (most frosted). Applies immediately.</summary>
-    public int Strength
-    {
-        get => _strength;
-        set { _strength = Math.Clamp(value, 0, 100); ApplyTheme(); }
+        set { _tintOpacity = Math.Clamp(value, 0, 100); ApplyTheme(); }
     }
 
     private bool IsLight => _root?.ActualTheme == ElementTheme.Light ||
@@ -152,25 +146,26 @@ internal sealed class PanelBackdrop : SystemBackdrop
         _config.Theme = IsLight ? SystemBackdropTheme.Light : SystemBackdropTheme.Dark;
         if (_controller is null) return;
 
-        // Tint and luminosity rise together with strength. The curve is low on purpose: even the middle of the
-        // slider lets the wallpaper's colours clearly show through, and only near 100 does it turn into a
-        // soft frosted tint. (Windows doesn't let the blur itself be changed, only how much tint sits on top.)
-        float s = _strength / 100f;
-        var tint = _tint switch
-        {
-            "Slate" => Color.FromArgb(255, 0x32, 0x43, 0x58),
-            "Plum" => Color.FromArgb(255, 0x4A, 0x2B, 0x50),
-            "Warm" => Color.FromArgb(255, 0x55, 0x38, 0x2B),
-            "Frost" => Color.FromArgb(255, 0xD8, 0xE3, 0xF0),
-            _ => Color.FromArgb(255, 0x12, 0x14, 0x1C)
-        };
-        if (IsLight && _tint == "Midnight")
-            tint = Color.FromArgb(255, 0xF7, 0xF7, 0xFA);
+        // Measured over the wallpaper: only the luminosity layer covers it (0.5 hides about half, 0.9 about 90%);
+        // TintOpacity barely shows, even at 1. So opacity sets the coverage. (Windows doesn't let the blur be changed.)
+        var tint = TintColor(_tint, IsLight);
         _controller.TintColor = tint;
-        _controller.TintOpacity = (_tintOpacity / 100f) * (0.35f + 0.65f * s);
-        _controller.LuminosityOpacity = (IsLight ? 0.10f : 0.04f) + (IsLight ? 0.60f : 0.56f) * s;
+        var coverage = GlassLook.Coverage(_tintOpacity);
+        _controller.TintOpacity = coverage;
+        _controller.LuminosityOpacity = coverage;
         _controller.FallbackColor = IsLight
             ? Color.FromArgb(255, 0xF3, 0xF3, 0xF6)
             : tint;
     }
+
+    /// <summary>The colour of a named tint; Midnight turns a soft white in light mode. Shared with ClearBackdrop.</summary>
+    public static Color TintColor(string tint, bool light) => tint switch
+    {
+        "Slate" => Color.FromArgb(255, 0x32, 0x43, 0x58),
+        "Plum" => Color.FromArgb(255, 0x4A, 0x2B, 0x50),
+        "Warm" => Color.FromArgb(255, 0x55, 0x38, 0x2B),
+        "Frost" => Color.FromArgb(255, 0xD8, 0xE3, 0xF0),
+        _ when light => Color.FromArgb(255, 0xF7, 0xF7, 0xFA),
+        _ => Color.FromArgb(255, 0x12, 0x14, 0x1C)
+    };
 }

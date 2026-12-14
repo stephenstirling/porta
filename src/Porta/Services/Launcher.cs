@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Porta.Interop;
 using Porta.Models;
 
@@ -59,27 +60,76 @@ public static class Launcher
     public static void ShutDown() => RunShutdown("/s /hybrid /t 0"); // /hybrid keeps Fast Startup working
 
     /// <summary>Installs the waiting Windows updates, then restarts. Returns a Win32 error code (0 = started).</summary>
-    public static uint UpdateAndRestart() => ShutdownInstallingUpdates(Native.SHUTDOWN_RESTART);
+    public static uint UpdateAndRestart() => ShutdownInstallingUpdates(restart: true);
 
     /// <summary>Installs the waiting Windows updates, then turns the PC off. Returns a Win32 error code (0 = started).</summary>
-    public static uint UpdateAndShutDown() => ShutdownInstallingUpdates(Native.SHUTDOWN_POWEROFF);
+    public static uint UpdateAndShutDown() => ShutdownInstallingUpdates(restart: false);
 
-    private static uint ShutdownInstallingUpdates(uint how)
+    /// <summary>
+    /// Tries InitiateShutdownW (the only call that installs the updates), then ExitWindowsEx, then shutdown.exe.
+    /// The fallbacks still restart or turn off, and Windows finishes updates that only wait for a restart.
+    /// Each refusal goes to porta.log with its Win32 error code. Returns the first error if all three fail.
+    /// </summary>
+    private static uint ShutdownInstallingUpdates(bool restart)
     {
+        var what = restart ? "update and restart" : "update and shut down";
+        const uint reason = Native.SHTDN_REASON_FLAG_PLANNED | Native.SHTDN_REASON_MAJOR_OPERATINGSYSTEM | Native.SHTDN_REASON_MINOR_UPGRADE;
         EnableShutdownPrivilege();
-        return Native.InitiateShutdownW(null, null, 0, how | Native.SHUTDOWN_INSTALL_UPDATES,
-            Native.SHTDN_REASON_FLAG_PLANNED | Native.SHTDN_REASON_MAJOR_OPERATINGSYSTEM | Native.SHTDN_REASON_MINOR_UPGRADE);
+
+        var error = Native.InitiateShutdownW(null, null, 0,
+            (restart ? Native.SHUTDOWN_RESTART : Native.SHUTDOWN_POWEROFF) | Native.SHUTDOWN_INSTALL_UPDATES, reason);
+        if (error == 0) { Log.Write($"{what}: started by InitiateShutdownW"); return 0; }
+        Log.Write($"{what}: InitiateShutdownW refused, Win32 error {error} ({new Win32Exception((int)error).Message}); trying ExitWindowsEx");
+
+        if (Native.ExitWindowsEx(restart ? Native.EWX_REBOOT : Native.EWX_POWEROFF, reason))
+        {
+            Log.Write($"{what}: started by ExitWindowsEx");
+            return 0;
+        }
+        var exitError = Marshal.GetLastWin32Error();
+        Log.Write($"{what}: ExitWindowsEx refused, Win32 error {exitError} ({new Win32Exception(exitError).Message}); trying shutdown.exe");
+
+        try
+        {
+            using var process = Process.Start(new ProcessStartInfo("shutdown.exe", restart ? "/r /t 0" : "/s /t 0") { CreateNoWindow = true, UseShellExecute = false });
+            if (process is not null && process.WaitForExit(10_000) && process.ExitCode == 0)
+            {
+                Log.Write($"{what}: started by shutdown.exe");
+                return 0;
+            }
+            Log.Write($"{what}: shutdown.exe failed, exit code {(process is { HasExited: true } ? process.ExitCode : "none")}");
+        }
+        catch (Win32Exception ex)
+        {
+            Log.Write($"{what}: couldn't run shutdown.exe, Win32 error {ex.NativeErrorCode} ({ex.Message})");
+        }
+        return error;
     }
 
     /// <summary>Every user holds the shutdown privilege, but a program has to switch it on before InitiateShutdownW accepts the call.</summary>
     private static void EnableShutdownPrivilege()
     {
-        if (!Native.OpenProcessToken(Native.GetCurrentProcess(), Native.TOKEN_ADJUST_PRIVILEGES | Native.TOKEN_QUERY, out var token)) return;
+        if (!Native.OpenProcessToken(Native.GetCurrentProcess(), Native.TOKEN_ADJUST_PRIVILEGES | Native.TOKEN_QUERY, out var token))
+        {
+            Log.Write($"shutdown privilege: OpenProcessToken failed, Win32 error {Marshal.GetLastWin32Error()}");
+            return;
+        }
         try
         {
-            if (!Native.LookupPrivilegeValueW(null, "SeShutdownPrivilege", out var luid)) return;
-            var privileges = new Native.TOKEN_PRIVILEGES { PrivilegeCount = 1, Luid = luid, Attributes = Native.SE_PRIVILEGE_ENABLED };
-            Native.AdjustTokenPrivileges(token, false, ref privileges, 0, IntPtr.Zero, IntPtr.Zero);
+            if (!Native.LookupPrivilegeValueW(null, "SeShutdownPrivilege", out var luid))
+            {
+                Log.Write($"shutdown privilege: LookupPrivilegeValue failed, Win32 error {Marshal.GetLastWin32Error()}");
+                return;
+            }
+            var privileges = new Native.TOKEN_PRIVILEGES
+            {
+                PrivilegeCount = 1, LuidLowPart = (uint)luid, LuidHighPart = (int)(luid >> 32), Attributes = Native.SE_PRIVILEGE_ENABLED,
+            };
+            // AdjustTokenPrivileges reports success even when it switched nothing on; only the last error says so (1300).
+            var ok = Native.AdjustTokenPrivileges(token, false, ref privileges, 0, IntPtr.Zero, IntPtr.Zero);
+            var error = Marshal.GetLastWin32Error();
+            if (!ok || error == Native.ERROR_NOT_ALL_ASSIGNED)
+                Log.Write($"shutdown privilege: AdjustTokenPrivileges didn't switch it on, Win32 error {error}");
         }
         finally { Native.CloseHandle(token); }
     }

@@ -11,11 +11,10 @@ public sealed class SearchQualityTests
     {
         var settings = new PortaSettings();
 
-        Assert.Equal(PortaSettings.DefaultGlassStrength, settings.GlassStrength);
+        Assert.Null(settings.GlassStrength);
         Assert.Equal(PortaSettings.DefaultGlassOpacity, settings.GlassOpacity);
         Assert.Equal(PortaSettings.DefaultGlassTint, settings.GlassTint);
-        Assert.InRange(settings.GlassStrength, 0, 100);
-        Assert.InRange(settings.GlassOpacity, 5, 65);
+        Assert.InRange(settings.GlassOpacity, 0, 100);
     }
 
     [Theory]

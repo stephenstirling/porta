@@ -186,15 +186,26 @@ internal static class Native
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     public static extern uint InitiateShutdownW(string? machineName, string? message, uint gracePeriod, uint shutdownFlags, uint reason);
 
+    // ExitWindowsEx: fallback when InitiateShutdownW is refused. Can't install updates; needs the same privilege.
+    public const uint EWX_REBOOT = 0x02, EWX_POWEROFF = 0x08;
+
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool ExitWindowsEx(uint flags, uint reason);
+
     public const uint TOKEN_ADJUST_PRIVILEGES = 0x20, TOKEN_QUERY = 0x08, SE_PRIVILEGE_ENABLED = 0x02;
 
+    // The LUID is two 4-byte halves, not a long: a long would be padded to an 8-byte boundary, making the struct
+    // 24 bytes instead of Windows' 16, and AdjustTokenPrivileges would read the wrong privilege (error 1300).
     [StructLayout(LayoutKind.Sequential)]
     public struct TOKEN_PRIVILEGES
     {
         public uint PrivilegeCount;
-        public long Luid;
+        public uint LuidLowPart;
+        public int LuidHighPart;
         public uint Attributes;
     }
+
+    public const int ERROR_NOT_ALL_ASSIGNED = 1300;
 
     [DllImport("advapi32.dll", SetLastError = true)]
     public static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
@@ -207,6 +218,20 @@ internal static class Native
 
     [DllImport("kernel32.dll")] public static extern IntPtr GetCurrentProcess();
     [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr handle);
+
+    // ---- System composition (ClearBackdrop) ----
+    // A Windows.UI.Composition compositor needs a Windows.System dispatcher queue on its thread; WinUI's own queue
+    // is a different one, so without this "new Compositor()" throws.
+    [StructLayout(LayoutKind.Sequential)]
+    public struct DispatcherQueueOptions
+    {
+        public int Size;
+        public int ThreadType;    // 2 = DQTYPE_THREAD_CURRENT
+        public int ApartmentType; // 2 = DQTAT_COM_STA
+    }
+
+    [DllImport("CoreMessaging.dll")]
+    public static extern int CreateDispatcherQueueController(DispatcherQueueOptions options, out IntPtr controller);
 
     // ---- User ----
     [DllImport("secur32.dll", CharSet = CharSet.Unicode)]
