@@ -74,6 +74,13 @@ jobs:
         if: always()
         run: Remove-Item (Join-Path $env:RUNNER_TEMP 'porta-signing.pfx') -Force -ErrorAction SilentlyContinue
 
+      - name: Check the build starts and keeps running
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          # Refuses to publish a build that stops within 15 s of starting, logs an unexpected error, or won't close on --quit.
+          ./tools/Test-ReleaseStarts.ps1 -ZipPath (Join-Path $env:RUNNER_TEMP "release/Porta-$env:VERSION-win-x64.zip") -Seconds 15
+
       - name: Check integra-app.json against the build
         env:
           VERSION: ${{ steps.ver.outputs.version }}
