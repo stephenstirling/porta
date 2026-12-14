@@ -29,6 +29,7 @@ public sealed partial class MenuWindow : Window
 
     private readonly IntPtr _hwnd;
     private readonly PanelBackdrop _backdrop;
+    private readonly ClearBackdrop _clearBackdrop;
     private readonly ObservableCollection<AppEntry> _pinned = [];
     private readonly ObservableCollection<RecentItem> _recent = [];
     private readonly ObservableCollection<AppEntry> _results = [];
@@ -74,7 +75,9 @@ public sealed partial class MenuWindow : Window
         _hwnd = WindowNative.GetWindowHandle(this);
 
         _backdrop = new PanelBackdrop { Tint = App.Settings.Current.GlassTint, TintOpacity = App.Settings.Current.GlassOpacity };
-        SystemBackdrop = _backdrop;
+        _clearBackdrop = new ClearBackdrop { Tint = App.Settings.Current.GlassTint, TintOpacity = App.Settings.Current.GlassOpacity };
+        _clearBackdrop.Failed += () => { SystemBackdrop = _backdrop; GlassBlurToggle.IsOn = true; };
+        SystemBackdrop = App.Settings.Current.GlassBlur ? _backdrop : _clearBackdrop;
         ExtendsContentIntoTitleBar = true;
 
         var presenter = OverlappedPresenter.Create();
@@ -158,6 +161,7 @@ public sealed partial class MenuWindow : Window
             if (App.Catalog.IsLoaded) RebuildAllApps();
             GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity; // also updates the glass
             GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
+            GlassBlurToggle.IsOn = App.Settings.Current.GlassBlur;
             CloseElsewhereToggle.IsOn = App.Settings.Current.CloseWhenClickedElsewhere;
             UpdateOutsideClickWatch();
             StartButtonToggle.IsOn = App.Settings.Current.OpenFromStartButton;
@@ -188,6 +192,7 @@ public sealed partial class MenuWindow : Window
         {
             GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
             GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
+            GlassBlurToggle.IsOn = App.Settings.Current.GlassBlur;
         }
 #pragma warning disable CA1031 // a glass setting that won't apply leaves the default look, not a closed Porta
         catch (Exception ex)
@@ -1543,6 +1548,7 @@ public sealed partial class MenuWindow : Window
         UpdateStartupNote();
         UpdateUpdatesNote();
         GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
+        GlassBlurToggle.IsOn = App.Settings.Current.GlassBlur;
         GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
     }
 
@@ -2210,7 +2216,7 @@ public sealed partial class MenuWindow : Window
 
     // ---------- Right-hand panel ----------
 
-    // These two also fire while InitializeComponent builds the controls (the opacity slider's Minimum="5" moves its
+    // These also fire while InitializeComponent builds the controls (the opacity slider's Minimum="5" moves its
     // value off 0), before the glass exists; that crashed 0.3.7-0.3.9 at startup. The constructor sets them from
     // settings once the glass is made.
 
@@ -2218,12 +2224,22 @@ public sealed partial class MenuWindow : Window
     private void GlassOpacitySlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
     {
         if (_backdrop is not null) _backdrop.TintOpacity = (int)e.NewValue;
+        if (_clearBackdrop is not null) _clearBackdrop.TintOpacity = (int)e.NewValue;
+    }
+
+    private void GlassBlurToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_backdrop is null || _clearBackdrop is null) return;
+        SystemBackdrop = GlassBlurToggle.IsOn ? _backdrop : _clearBackdrop;
     }
 
     private void GlassTintPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_backdrop is not null && GlassTintPicker.SelectedItem is ComboBoxItem item && item.Content is string tint)
+        {
             _backdrop.Tint = tint;
+            if (_clearBackdrop is not null) _clearBackdrop.Tint = tint;
+        }
     }
 
     private static int TintIndex(string? tint) => tint switch
@@ -2236,13 +2252,16 @@ public sealed partial class MenuWindow : Window
     {
         GlassOpacitySlider.Value = PortaSettings.DefaultGlassOpacity;
         GlassTintPicker.SelectedIndex = TintIndex(PortaSettings.DefaultGlassTint);
+        GlassBlurToggle.IsOn = true;
     }
 
     private void GlassFlyout_Closed(object sender, object e)
     {
         var current = App.Settings.Current;
         bool changed = current.GlassOpacity != _backdrop.TintOpacity ||
-                       current.GlassTint != _backdrop.Tint;
+                       current.GlassTint != _backdrop.Tint ||
+                       current.GlassBlur != GlassBlurToggle.IsOn;
+        current.GlassBlur = GlassBlurToggle.IsOn;
         current.GlassOpacity = _backdrop.TintOpacity;
         current.GlassTint = _backdrop.Tint;
         if (changed) App.Settings.Save();

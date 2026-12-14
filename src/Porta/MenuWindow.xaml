@@ -667,6 +667,7 @@
                                     <TextBlock Text="Clear" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                     <TextBlock Text="Frosted" FontSize="12" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </Grid>
+                                <ToggleSwitch x:Name="GlassBlurToggle" Header="Blur behind menu" Toggled="GlassBlurToggle_Toggled" />
                                 <TextBlock Text="Tint colour" FontSize="13" FontWeight="SemiBold" Margin="0,6,0,0" />
                                 <ComboBox x:Name="GlassTintPicker" SelectedIndex="0" SelectionChanged="GlassTintPicker_SelectionChanged">
                                     <ComboBoxItem Content="Midnight" />
