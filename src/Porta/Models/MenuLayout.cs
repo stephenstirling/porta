@@ -25,4 +25,23 @@ public static class MenuLayout
     public static double PinnedCellWidth(double gridWidth) => Math.Floor(Math.Max(0, gridWidth) / PinnedColumns);
 
     public static int PinnedRows(int pins) => (Math.Max(0, pins) + PinnedColumns - 1) / PinnedColumns;
+
+    /// <summary>One Recent row (40 px item plus the list item's margins), and the fewest Recent rows ever shown.</summary>
+    public const int RecentRowHeight = 44;
+    public const int RecentMinRows = 3;
+
+    /// <summary>
+    /// Shares <paramref name="height"/> (the space for the pinned grid and the Recent list together) between them: the
+    /// grid takes the rows its pins need, Recent fills the rest and shows that many items. Recent never drops below
+    /// <see cref="RecentMinRows"/>; with many pins the grid stops there and scrolls. With Recent off the grid takes it all.
+    /// </summary>
+    public static (double GridHeight, int RecentRows) SplitPinnedAndRecent(double height, int pins, bool showRecent)
+    {
+        height = Math.Max(0, height);
+        if (!showRecent) return (height, 0);
+        double gridMax = Math.Max(0, height - RecentMinRows * RecentRowHeight);
+        double grid = Math.Min(PinnedRows(pins) * PinnedCellHeight, gridMax);
+        int recent = Math.Max(RecentMinRows, (int)((height - grid) / RecentRowHeight));
+        return (grid, recent);
+    }
 }

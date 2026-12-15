@@ -85,6 +85,37 @@ public sealed class MenuLayoutTests
         Assert.True(item <= MenuLayout.PinnedCellHeight - 2 * ItemMargin, $"item {item} px, cell leaves {MenuLayout.PinnedCellHeight - 2 * ItemMargin} px");
     }
 
+    // The pinned grid and Recent share what's left under the "Recent" heading: at 100% on a 1080-line screen about
+    // 570 px for the grid area, less the heading (22) and the panel's row spacing (3 x 6).
+    private const double SharedHeight = 570 - 22 - 18;
+
+    [Theory]
+    [InlineData(1, 1, 9)]     // one row of pins: Recent fills the rest with 9 rows
+    [InlineData(7, 3, 5)]     // three rows of pins: Recent shrinks to 5
+    [InlineData(30, 4, 3)]    // many pins: Recent keeps its 3 rows, the grid shows 4 rows and scrolls
+    public void Recent_fills_the_space_the_pins_leave_but_keeps_three_rows(int pins, int gridRows, int recentRows)
+    {
+        var (grid, recent) = MenuLayout.SplitPinnedAndRecent(SharedHeight, pins, showRecent: true);
+
+        Assert.Equal(gridRows, (int)(grid / MenuLayout.PinnedCellHeight));
+        Assert.Equal(recentRows, recent);
+        Assert.True(grid + recent * MenuLayout.RecentRowHeight <= SharedHeight, "nothing is pushed out of the panel");
+    }
+
+    [Fact]
+    public void Recent_never_drops_below_three_rows_even_in_a_short_panel()
+    {
+        var (grid, recent) = MenuLayout.SplitPinnedAndRecent(100, 30, showRecent: true);
+        Assert.Equal(0, grid);
+        Assert.Equal(MenuLayout.RecentMinRows, recent);
+    }
+
+    [Fact]
+    public void With_Recent_off_the_pins_get_all_the_space()
+    {
+        Assert.Equal((SharedHeight, 0), MenuLayout.SplitPinnedAndRecent(SharedHeight, 30, showRecent: false));
+    }
+
     [Fact]
     public void The_scroll_bar_fits_in_the_gutter_beside_the_last_column()
     {

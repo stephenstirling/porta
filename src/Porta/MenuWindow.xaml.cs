@@ -113,6 +113,7 @@ public sealed partial class MenuWindow : Window
         _outsideClicks.ClickedElsewhere += () => DispatcherQueue.TryEnqueue(OnClickedElsewhere);
 
         PinnedGrid.ItemsSource = _pinned;
+        _pinned.CollectionChanged += (_, _) => UpdatePinnedAndRecentSplit();
         RecentList.ItemsSource = _recent;
         ResultsList.ItemsSource = _results;
         GamesList.ItemsSource = _games;
@@ -446,6 +447,29 @@ public sealed partial class MenuWindow : Window
         }
     }
 
+    private const double RecentHeaderHeight = 22; // the "Recent" heading and its margin
+
+    private int _recentRows = MenuLayout.RecentMinRows;
+
+    private void PinnedPanel_SizeChanged(object sender, SizeChangedEventArgs e) => UpdatePinnedAndRecentSplit();
+
+    /// <summary>Gives the pinned grid the rows its pins need and Recent the rest, reloading Recent when its row count changes.</summary>
+    private void UpdatePinnedAndRecentSplit()
+    {
+        if (PinnedPanel.ActualHeight <= 0) return;
+        bool showRecent = App.Settings.Current.ShowRecent;
+        double used = 3 * PinnedPanel.RowSpacing
+                      + (showRecent ? RecentHeaderHeight : 0)
+                      + (StartupInfoBar.IsOpen ? StartupInfoBar.ActualHeight : 0);
+        var (grid, rows) = MenuLayout.SplitPinnedAndRecent(PinnedPanel.ActualHeight - used, _pinned.Count, showRecent);
+        PinnedGrid.Height = grid;
+        if (showRecent && rows != _recentRows)
+        {
+            _recentRows = rows;
+            RefreshRecent();
+        }
+    }
+
     private void RefreshRecent()
     {
         _recent.Clear();
@@ -454,7 +478,7 @@ public sealed partial class MenuWindow : Window
         RecentList.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (!show) return;
 
-        foreach (var item in RecentFiles.Load(3))
+        foreach (var item in RecentFiles.Load(_recentRows))
         {
             _recent.Add(item);
             App.Icons.Request(item, item.LinkPath, 32);
@@ -1453,6 +1477,7 @@ public sealed partial class MenuWindow : Window
         App.Settings.Current.ShowRecent = ShowRecentToggle.IsOn;
         App.Settings.Save();
         ApplyLayoutSettings();
+        UpdatePinnedAndRecentSplit();
     }
 
     private void ShowUserFolderToggle_Toggled(object sender, RoutedEventArgs e)
