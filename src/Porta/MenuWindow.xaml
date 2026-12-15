@@ -371,18 +371,18 @@
                               DragItemsStarting="PinnedGrid_DragItemsStarting" DragItemsCompleted="PinnedGrid_DragItemsCompleted">
                         <GridView.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3" ItemWidth="128" ItemHeight="108" />
+                                <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3" ItemWidth="112" ItemHeight="84" />
                             </ItemsPanelTemplate>
                         </GridView.ItemsPanel>
                         <GridView.ItemTemplate>
                             <DataTemplate x:DataType="m:AppEntry">
-                                <StackPanel Width="120" Spacing="6" VerticalAlignment="Top" Background="Transparent"
+                                <StackPanel Width="104" Spacing="4" Padding="0,6,0,0" VerticalAlignment="Top" Background="Transparent"
                                             RightTapped="Item_RightTapped" ToolTipService.ToolTip="{x:Bind Name}">
-                                    <Grid Width="48" Height="48" HorizontalAlignment="Center">
-                                        <Border CornerRadius="12" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
+                                    <Grid Width="36" Height="36" HorizontalAlignment="Center">
+                                        <Border CornerRadius="9" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
                                             <TextBlock Text="{x:Bind Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
-                                        <Image Source="{x:Bind Icon, Mode=OneWay}" Width="40" Height="40" />
+                                        <Image Source="{x:Bind Icon, Mode=OneWay}" Width="34" Height="34" />
                                     </Grid>
                                     <TextBlock Text="{x:Bind Name}" FontSize="14" HorizontalAlignment="Center" LineHeight="18" LineStackingStrategy="BlockLineHeight"
                                                TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="2" />
