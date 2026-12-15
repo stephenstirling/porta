@@ -19,7 +19,7 @@ public static class MenuLayout
     public const int PinnedScrollGutter = 14;
 
     public const int PinnedColumns = 3;
-    public const int PinnedCellHeight = 84;
+    public const int PinnedCellHeight = 92;   // icon tile and up to three lines of name
 
     /// <summary>Each column's width: the grid's width shared evenly, so the columns always fill it.</summary>
     public static double PinnedCellWidth(double gridWidth) => Math.Floor(Math.Max(0, gridWidth) / PinnedColumns);

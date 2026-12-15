@@ -15,7 +15,9 @@ public sealed class MenuLayoutTests
     // "Pinned" header line, and the spacing between those rows.
     private const double PictureStrip = 32, TopPadding = 26, BottomPadding = 18, SearchBox = 48, HeaderLine = 32, RowSpacing = 16;
     private const double ItemMargin = 2;      // GridViewItem margin in the grid
-    private const double ScrollBarWidth = 12; // WinUI's scroll bar at its widest (while the pointer is over it)
+    private const double ScrollBarWidth = 12;
+    // A pinned item, top to bottom (MenuWindow.xaml): padding, icon tile, spacing, then the name's lines.
+    private const double ItemTopPadding = 3, IconTile = 36, IconToName = 4, NameLineHeight = 15, NameMaxLines = 3; // WinUI's scroll bar at its widest (while the pointer is over it)
 
     private sealed record Layout(double LeftPanel, double GridWidth, double Cell, double GridHeight);
 
@@ -77,6 +79,13 @@ public sealed class MenuLayoutTests
     }
 
     [Fact]
+    public void A_three_line_name_fits_the_cell_without_being_cut()
+    {
+        double item = ItemTopPadding + IconTile + IconToName + NameMaxLines * NameLineHeight;
+        Assert.True(item <= MenuLayout.PinnedCellHeight - 2 * ItemMargin, $"item {item} px, cell leaves {MenuLayout.PinnedCellHeight - 2 * ItemMargin} px");
+    }
+
+    [Fact]
     public void The_scroll_bar_fits_in_the_gutter_beside_the_last_column()
     {
         Assert.True(MenuLayout.PinnedScrollGutter >= ScrollBarWidth);
@@ -96,6 +105,10 @@ public sealed class MenuLayoutTests
         Assert.Matches($"MaximumRowsOrColumns=\"{MenuLayout.PinnedColumns}\" ItemWidth=\"\\d+\" ItemHeight=\"{MenuLayout.PinnedCellHeight}\"", xaml);
         Assert.Matches($"<Setter Property=\"Margin\" Value=\"{ItemMargin}\" />", xaml);
         Assert.Matches(new Regex($"x:Name=\"SearchBox\"[^>]*Height=\"{SearchBox}\""), xaml);
+        Assert.Contains($"<StackPanel Spacing=\"{IconToName}\" Padding=\"0,{ItemTopPadding},0,0\"", xaml);
+        Assert.Contains($"<Grid Width=\"{IconTile}\" Height=\"{IconTile}\" HorizontalAlignment=\"Center\">", xaml);
+        Assert.Contains($"FontSize=\"12\" HorizontalAlignment=\"Center\" LineHeight=\"{NameLineHeight}\"", xaml);
+        Assert.Contains($"MaxLines=\"{NameMaxLines}\"", xaml);
     }
 
     private static string SourceDir([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;

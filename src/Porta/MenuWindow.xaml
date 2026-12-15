@@ -374,7 +374,7 @@
                               DragItemsStarting="PinnedGrid_DragItemsStarting" DragItemsCompleted="PinnedGrid_DragItemsCompleted">
                         <GridView.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3" ItemWidth="128" ItemHeight="84" />
+                                <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3" ItemWidth="128" ItemHeight="92" />
                             </ItemsPanelTemplate>
                         </GridView.ItemsPanel>
                         <!-- An even 2 px around each item (the default is 0,0,4,4), so the cells sit symmetrically -->
@@ -385,7 +385,7 @@
                         </GridView.ItemContainerStyle>
                         <GridView.ItemTemplate>
                             <DataTemplate x:DataType="m:AppEntry">
-                                <StackPanel Spacing="4" Padding="0,6,0,0" VerticalAlignment="Top" Background="Transparent"
+                                <StackPanel Spacing="4" Padding="0,3,0,0" VerticalAlignment="Top" Background="Transparent"
                                             RightTapped="Item_RightTapped" ToolTipService.ToolTip="{x:Bind Name}">
                                     <Grid Width="36" Height="36" HorizontalAlignment="Center">
                                         <Border CornerRadius="9" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
@@ -393,8 +393,9 @@
                                         </Border>
                                         <Image Source="{x:Bind Icon, Mode=OneWay}" Width="34" Height="34" />
                                     </Grid>
-                                    <TextBlock Text="{x:Bind Name}" FontSize="14" HorizontalAlignment="Center" LineHeight="18" LineStackingStrategy="BlockLineHeight"
-                                               TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="2" />
+                                    <!-- 12 px names wrap; up to three lines fit the cell, so only a name longer than that ends in "…" -->
+                                    <TextBlock Text="{x:Bind Name}" FontSize="12" HorizontalAlignment="Center" LineHeight="15" LineStackingStrategy="BlockLineHeight"
+                                               TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="3" />
                                 </StackPanel>
                             </DataTemplate>
                         </GridView.ItemTemplate>
