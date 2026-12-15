@@ -21,11 +21,11 @@ namespace Porta;
 /// <summary>The Start menu itself. Created once at startup and shown or hidden, never closed.</summary>
 public sealed partial class MenuWindow : Window
 {
-    private const int MenuWidth = 820;   // device-independent pixels
-    private const int MenuHeight = 700;
-    private const int AvatarOverhang = 50; // half the account picture's circle sticks out above the panel
-    private const int RightPaneWidth = 280;
-    private const int GapAboveTaskbar = 12;
+    private const int MenuWidth = MenuLayout.MenuWidth;   // device-independent pixels
+    private const int MenuHeight = MenuLayout.MenuHeight;
+    private const int AvatarOverhang = MenuLayout.AvatarOverhang;
+    private const int RightPaneWidth = MenuLayout.RightPaneWidth;
+    private const int GapAboveTaskbar = MenuLayout.GapAboveTaskbar;
 
     private readonly IntPtr _hwnd;
     private readonly PanelBackdrop _backdrop;
@@ -2206,6 +2206,13 @@ public sealed partial class MenuWindow : Window
         menu.Items.Add(hide);
         menu.ShowAt(element, e.GetPosition(element));
         e.Handled = true;
+    }
+
+    /// <summary>The three columns share the grid's width evenly, so they fill the panel at any size or scaling.</summary>
+    private void PinnedGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (PinnedGrid.ItemsPanelRoot is ItemsWrapGrid panel)
+            panel.ItemWidth = MenuLayout.PinnedCellWidth(e.NewSize.Width - PinnedGrid.Padding.Left - PinnedGrid.Padding.Right);
     }
 
     private void PinnedGrid_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs args)

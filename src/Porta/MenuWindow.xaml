@@ -283,7 +283,7 @@
         </Grid.RowDefinitions>
 
         <!-- ===== Left: search, pinned, all apps ===== -->
-        <Grid Grid.Row="1" Padding="28,26,22,18" RowSpacing="16">
+        <Grid Grid.Row="1" Padding="18,26,18,18" RowSpacing="16">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -365,18 +365,27 @@
                         </StackPanel>
                     </InfoBar>
 
-                    <GridView x:Name="PinnedGrid" HorizontalAlignment="Center"
+                    <!-- The three columns share the full width (PinnedGrid_SizeChanged sets ItemWidth; 128 is the value at the
+                         normal size). The grid reaches 14 px into the panel's right padding, and its own right padding of 14
+                         keeps the cells clear of that strip, so the scroll bar sits there instead of over the last column. -->
+                    <GridView x:Name="PinnedGrid" Margin="0,0,-14,0" Padding="0,0,14,0"
                               SelectionMode="None" IsItemClickEnabled="True" ItemClick="App_ItemClick"
-                              CanDragItems="True" CanReorderItems="True" AllowDrop="True"
+                              CanDragItems="True" CanReorderItems="True" AllowDrop="True" SizeChanged="PinnedGrid_SizeChanged"
                               DragItemsStarting="PinnedGrid_DragItemsStarting" DragItemsCompleted="PinnedGrid_DragItemsCompleted">
                         <GridView.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3" ItemWidth="112" ItemHeight="84" />
+                                <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3" ItemWidth="128" ItemHeight="84" />
                             </ItemsPanelTemplate>
                         </GridView.ItemsPanel>
+                        <!-- An even 2 px around each item (the default is 0,0,4,4), so the cells sit symmetrically -->
+                        <GridView.ItemContainerStyle>
+                            <Style TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
+                                <Setter Property="Margin" Value="2" />
+                            </Style>
+                        </GridView.ItemContainerStyle>
                         <GridView.ItemTemplate>
                             <DataTemplate x:DataType="m:AppEntry">
-                                <StackPanel Width="104" Spacing="4" Padding="0,6,0,0" VerticalAlignment="Top" Background="Transparent"
+                                <StackPanel Spacing="4" Padding="0,6,0,0" VerticalAlignment="Top" Background="Transparent"
                                             RightTapped="Item_RightTapped" ToolTipService.ToolTip="{x:Bind Name}">
                                     <Grid Width="36" Height="36" HorizontalAlignment="Center">
                                         <Border CornerRadius="9" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
