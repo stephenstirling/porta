@@ -30,7 +30,7 @@
                 <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="HorizontalAlignment" Value="Stretch" />
                 <Setter Property="HorizontalContentAlignment" Value="Left" />
-                <Setter Property="Height" Value="46" />
+                <Setter Property="Height" Value="38" />
                 <Setter Property="FontSize" Value="14" />
                 <Setter Property="Padding" Value="12,0" />
                 <Setter Property="CornerRadius" Value="10" />
@@ -296,16 +296,16 @@
                 <TextBox x:Name="SearchBox"
                          PlaceholderText="Search apps and files"
                          AutomationProperties.Name="Search"
-                         Height="48" CornerRadius="24" Padding="44,11,10,0"
+                         Height="40" CornerRadius="20" Padding="40,8,10,0"
                          IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" InputScope="SearchIncremental"
                          TextChanged="SearchBox_TextChanged">
                     <TextBox.Resources>
                         <ResourceDictionary>
                             <ResourceDictionary.ThemeDictionaries>
                                 <ResourceDictionary x:Key="Default">
-                                    <SolidColorBrush x:Key="TextControlBackground" Color="#000000" Opacity="0.38" />
-                                    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#000000" Opacity="0.42" />
-                                    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#000000" Opacity="0.50" />
+                                    <SolidColorBrush x:Key="TextControlBackground" Color="#000000" Opacity="0.50" />
+                                    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#000000" Opacity="0.55" />
+                                    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#000000" Opacity="0.60" />
                                     <SolidColorBrush x:Key="TextControlElevationBorderBrush" Color="#FFFFFF" Opacity="0.16" />
                                     <SolidColorBrush x:Key="TextControlBorderBrush" Color="#FFFFFF" Opacity="0.16" />
                                     <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#FFFFFF" Opacity="0.24" />
@@ -316,8 +316,8 @@
                                     <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#FFFFFF" Opacity="0.45" />
                                 </ResourceDictionary>
                                 <ResourceDictionary x:Key="Light">
-                                    <SolidColorBrush x:Key="TextControlBackground" Color="#0F1428" Opacity="0.10" />
-                                    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#0F1428" Opacity="0.13" />
+                                    <SolidColorBrush x:Key="TextControlBackground" Color="#0F1428" Opacity="0.14" />
+                                    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#0F1428" Opacity="0.17" />
                                     <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFF" Opacity="0.75" />
                                     <SolidColorBrush x:Key="TextControlElevationBorderBrush" Color="#0F1428" Opacity="0.16" />
                                     <SolidColorBrush x:Key="TextControlBorderBrush" Color="#0F1428" Opacity="0.16" />
@@ -335,7 +335,7 @@
                         </ResourceDictionary>
                     </TextBox.Resources>
                 </TextBox>
-                <FontIcon Glyph="&#xE721;" FontSize="14" Margin="16,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                <FontIcon Glyph="&#xE721;" FontSize="14" Margin="15,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" IsHitTestVisible="False" />
             </Grid>
 
@@ -610,7 +610,7 @@
             </Grid.RowDefinitions>
 
             <!-- The picture itself sits on the panel's top edge (below); the name goes under it. -->
-            <TextBlock x:Name="UserNameText" Margin="0,0,0,18" FontSize="22" FontWeight="Light"
+            <TextBlock x:Name="UserNameText" Margin="0,0,0,12" FontSize="22" FontWeight="Light"
                        HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
 
             <StackPanel Grid.Row="1" Spacing="0">

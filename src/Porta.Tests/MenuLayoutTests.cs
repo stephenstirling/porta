@@ -13,7 +13,7 @@ public sealed class MenuLayoutTests
 {
     // Heights in the left panel above the grid (MenuWindow.xaml): picture strip, top and bottom padding, search box,
     // "Pinned" header line, and the spacing between those rows.
-    private const double PictureStrip = 32, TopPadding = 26, BottomPadding = 18, SearchBox = 48, HeaderLine = 32, RowSpacing = 16;
+    private const double PictureStrip = 32, TopPadding = 26, BottomPadding = 18, SearchBox = 40, HeaderLine = 32, RowSpacing = 16;
     private const double ItemMargin = 2;      // GridViewItem margin in the grid
     private const double ScrollBarWidth = 12;
     // A pinned item, top to bottom (MenuWindow.xaml): padding, icon tile, spacing, then the name's lines.
