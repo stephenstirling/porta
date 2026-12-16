@@ -16,7 +16,8 @@
                     <!-- Right pane: a slightly lighter frosted tint than the left, with a soft border of its own -->
                     <SolidColorBrush x:Key="PortaRailBrush" Color="#FFFFFF" Opacity="0.05" />
                     <SolidColorBrush x:Key="PortaRailBorderBrush" Color="#FFFFFF" Opacity="0.06" />
-                    <SolidColorBrush x:Key="PortaHairlineBrush" Color="#FFFFFF" Opacity="0.15" />
+                    <!-- The edge line: very faint, so the glass has an edge without a bright rim -->
+                    <SolidColorBrush x:Key="PortaHairlineBrush" Color="#FFFFFF" Opacity="0.05" />
                     <!-- Search magnifier, two colours: a periwinkle lens (ring, and a lighter see-through fill) and a teal-green handle -->
                     <SolidColorBrush x:Key="PortaSearchLensBrush" Color="#8AA8FF" />
                     <SolidColorBrush x:Key="PortaSearchLensFillBrush" Color="#C4D3FF" Opacity="0.35" />
@@ -25,7 +26,7 @@
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="PortaRailBrush" Color="#FFFFFF" Opacity="0.22" />
                     <SolidColorBrush x:Key="PortaRailBorderBrush" Color="#0F1428" Opacity="0.05" />
-                    <SolidColorBrush x:Key="PortaHairlineBrush" Color="#0F1428" Opacity="0.08" />
+                    <SolidColorBrush x:Key="PortaHairlineBrush" Color="#0F1428" Opacity="0.04" />
                     <!-- Deeper in light mode so both parts stand out on white glass (at least 3:1 over white) -->
                     <SolidColorBrush x:Key="PortaSearchLensBrush" Color="#4F6BD8" />
                     <SolidColorBrush x:Key="PortaSearchLensFillBrush" Color="#8AA8FF" Opacity="0.30" />

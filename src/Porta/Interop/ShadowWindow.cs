@@ -61,8 +61,10 @@ internal sealed class ShadowWindow : IDisposable
     /// <summary>Draws the shadow around <paramref name="shape"/> and shows it directly behind <paramref name="menu"/>.</summary>
     public void Show(IntPtr menu, Shape shape, double scale, bool lightTheme)
     {
-        double blur = 22 * scale, offset = 6 * scale;
-        double peak = lightTheme ? 0.22 : 0.34;
+        // Soft and wide like Windows' own menus: spread over 32 px, a little lower than the menu, and light where it
+        // meets the edge so it doesn't outline it.
+        double blur = 32 * scale, offset = 8 * scale;
+        double peak = lightTheme ? 0.14 : 0.24;
         int pad = (int)Math.Ceiling(blur + offset) + 2;
 
         // The window covers the panel and the picture's circle, plus room for the soft edge all round.
