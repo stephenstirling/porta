@@ -117,7 +117,7 @@ public sealed class SleepButtonTests
 
         // The palette icon starts where the Documents icon does: panel padding 12 + button padding 12 = 24 px,
         // and panel padding 12 + margin 3 + (32 - 14) / 2 inside the button = 24 px.
-        Assert.Contains("<Grid Padding=\"12,58,12,14\" RowSpacing=\"4\">", xaml);
+        Assert.Contains("<Grid Padding=\"12,20,12,14\" RowSpacing=\"4\">", xaml);
         Assert.Contains("<Setter Property=\"Padding\" Value=\"12,0\" />", xaml);
         Assert.Matches("Width=\"32\" Height=\"32\" Margin=\"3,0,0,0\" HorizontalAlignment=\"Left\" VerticalAlignment=\"Center\"", xaml);
         Assert.Equal(12 + 12, 12 + 3 + (32 - 14) / 2);

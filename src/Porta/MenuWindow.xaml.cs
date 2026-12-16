@@ -23,7 +23,6 @@ public sealed partial class MenuWindow : Window
 {
     private const int MenuWidth = MenuLayout.MenuWidth;   // device-independent pixels
     private const int MenuHeight = MenuLayout.MenuHeight;
-    private const int AvatarOverhang = MenuLayout.AvatarOverhang;
     private const int RightPaneWidth = MenuLayout.RightPaneWidth;
     private const int GapAboveTaskbar = MenuLayout.GapAboveTaskbar;
 
@@ -89,17 +88,11 @@ public sealed partial class MenuWindow : Window
         AppWindow.SetPresenter(presenter);
         AppWindow.IsShownInSwitchers = false; // keep it out of Alt+Tab and the taskbar
 
-        // The window is cut to the panel plus the avatar circle (CutWindowToPanelAndPicture). Windows would
-        // still draw its border around the whole window rectangle, so it's turned off; the menu draws its
-        // own hairline around the panel shape (MenuWindow.xaml).
-        Native.HideBorder(_hwnd);
+        // Windows draws the frame: smooth rounded corners, its thin border and its shadow.
+        int frame = Native.UseWindowsFrame(_hwnd);
+        if (frame != 0) Log.Write($"Windows didn't take the rounded frame (error 0x{frame:X8}); the menu shows square corners");
         // A plain tool window, so title-bar add-ons (e.g. DisplayFusion's buttons) don't draw over the menu.
         Native.MakeToolWindow(_hwnd);
-        // Keep the cut in step with the window: after any move or resize, including a DPI change.
-        AppWindow.Changed += (_, e) =>
-        {
-            if (e.DidSizeChange || e.DidPositionChange) CutWindowToPanelAndPicture(Root.XamlRoot?.RasterizationScale ?? _scale);
-        };
 
         AppWindow.Closing += (_, e) => { e.Cancel = true; HideMenu(); }; // Alt+F4 hides instead of quitting
         Activated += (_, e) =>
@@ -233,11 +226,6 @@ public sealed partial class MenuWindow : Window
         AppWindow.Show(true);
         Native.ForceForeground(_hwnd);
         _backdrop.OnShown();
-        try { _shadow.Show(_hwnd, _shape, _scale, Root.ActualTheme == ElementTheme.Light); }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException or OutOfMemoryException)
-        {
-            Log.Write("couldn't draw the shadow: " + ex.Message); // the menu works without it
-        }
         PlayOpenAnimation();
         SearchBox.Focus(FocusState.Programmatic);
         _isOpen = true;
@@ -272,7 +260,6 @@ public sealed partial class MenuWindow : Window
         _focusTimer.Stop();
         _isOpen = false;
         UpdateOutsideClickWatch();
-        _shadow.Hide();
         AppWindow.Hide();
     }
 
@@ -342,48 +329,11 @@ public sealed partial class MenuWindow : Window
 
         var work = area.WorkArea;
         int width = Math.Min((int)(MenuWidth * scale), work.Width);
-        int height = Math.Min((int)((MenuHeight + AvatarOverhang) * scale), Math.Max(1, work.Height - (int)(GapAboveTaskbar * scale)));
+        int height = Math.Min((int)(MenuHeight * scale), Math.Max(1, work.Height - (int)(GapAboveTaskbar * scale)));
         int x = work.X + (work.Width - width) / 2;
         int y = work.Y + work.Height - height - (int)(GapAboveTaskbar * scale);
 
-        _scale = scale;
         AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
-        CutWindowToPanelAndPicture(scale);
-    }
-
-    private double _scale = 1.0; // display scale the menu was last placed at
-    private readonly ShadowWindow _shadow = new();
-    private ShadowWindow.Shape _shape;
-
-    /// <summary>
-    /// Cuts the window to the panel plus the account picture's circle above its top edge, so the strip
-    /// above the panel is neither drawn nor clickable. Windows draws a cut window without its own
-    /// rounded corners, border or shadow, and the cut edges aren't smoothed.
-    /// </summary>
-    private void CutWindowToPanelAndPicture(double scale)
-    {
-        Native.GetWindowRect(_hwnd, out var window);
-        var origin = new Native.POINT();
-        Native.ClientToScreen(_hwnd, ref origin);
-        Native.GetClientRect(_hwnd, out var client);
-        int dx = origin.X - window.Left, dy = origin.Y - window.Top; // region is relative to the window, content to the client
-
-        int overhang = (int)Math.Round(AvatarOverhang * scale);
-        int corner = (int)Math.Round(24 * scale); // 12 px radius
-        var panel = Native.CreateRoundRectRgn(dx, dy + overhang, dx + client.Right + 1, dy + client.Bottom + 1, corner, corner);
-
-        int radius = (int)Math.Round(MenuLayout.AvatarRing / 2.0 * scale); // the whole ring, or its top is cut flat
-        int cx = dx + client.Right - (int)Math.Round(RightPaneWidth / 2.0 * scale);
-        int cy = dy + overhang;
-        var circle = Native.CreateEllipticRgn(cx - radius, cy - radius, cx + radius + 1, cy + radius + 1);
-
-        // Remember the shape in screen pixels: the shadow behind the menu follows it.
-        _shape = new ShadowWindow.Shape(origin.X, origin.Y + overhang, origin.X + client.Right + 1, origin.Y + client.Bottom + 1,
-            corner / 2.0, origin.X + client.Right - Math.Round(RightPaneWidth / 2.0 * scale), origin.Y + overhang, radius);
-
-        Native.CombineRgn(panel, panel, circle, Native.RGN_OR);
-        Native.DeleteObject(circle);
-        Native.SetWindowRgn(_hwnd, panel, true); // Windows owns the region from here
     }
 
     private void ResetView()

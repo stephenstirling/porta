@@ -16,7 +16,7 @@
                     <!-- Right pane: a slightly lighter frosted tint than the left, with a soft border of its own -->
                     <SolidColorBrush x:Key="PortaRailBrush" Color="#FFFFFF" Opacity="0.05" />
                     <SolidColorBrush x:Key="PortaRailBorderBrush" Color="#FFFFFF" Opacity="0.06" />
-                    <!-- The edge line: very faint, so the glass has an edge without a bright rim -->
+                    <!-- The picture's thin ring -->
                     <SolidColorBrush x:Key="PortaHairlineBrush" Color="#FFFFFF" Opacity="0.05" />
                     <!-- Search magnifier, two colours: a periwinkle lens (ring, and a lighter see-through fill) and a teal-green handle -->
                     <SolidColorBrush x:Key="PortaSearchLensBrush" Color="#8AA8FF" />
@@ -289,15 +289,8 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="280" />
         </Grid.ColumnDefinitions>
-        <!-- Row 0 is the strip above the panel where the account picture breaks out; the window is
-             cut to the panel plus the picture's circle, so the rest of that strip isn't drawn. -->
-        <Grid.RowDefinitions>
-            <RowDefinition Height="50" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-
         <!-- ===== Left: search, pinned, all apps ===== -->
-        <Grid Grid.Row="1" Padding="18,26,18,18" RowSpacing="16">
+        <Grid Padding="18,26,18,18" RowSpacing="16">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -624,23 +617,34 @@
         </Grid>
 
         <!-- ===== Right: account, places, power ===== -->
-        <Border Grid.Row="1" Grid.Column="1" CornerRadius="0,12,12,0"
+        <!-- Windows rounds the window's corners and draws its border and shadow (Native.UseWindowsFrame), so the panes are square. -->
+        <Border Grid.Column="1"
                 Background="{ThemeResource PortaRailBrush}"
                 BorderThickness="1,0,0,0" BorderBrush="{ThemeResource PortaRailBorderBrush}">
-        <Grid Padding="12,58,12,14" RowSpacing="4">
+        <Grid Padding="12,20,12,14" RowSpacing="4">
+            <!-- Picture and name, the places (they scroll only if a short screen leaves too little room), an empty row,
+                 the clock card, and the bottom row -->
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!-- The picture itself sits on the panel's top edge (below); the name goes under it. -->
-            <TextBlock x:Name="UserNameText" Margin="0,0,0,12" FontSize="22" FontWeight="Light"
-                       HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <!-- The account picture at the top of the panel (a 94 px photo in a thin ring, 100 px across: equal width and
+                 height keep it a clean circle), the name centred under it -->
+            <StackPanel Spacing="8" Margin="0,0,0,12">
+                <Grid x:Name="AvatarRing" Width="100" Height="100" HorizontalAlignment="Center">
+                    <Ellipse Fill="{ThemeResource PortaRailBrush}" Stroke="{ThemeResource PortaHairlineBrush}" StrokeThickness="3" />
+                    <PersonPicture x:Name="Avatar" Width="94" Height="94" />
+                </Grid>
+                <TextBlock x:Name="UserNameText" FontSize="22" FontWeight="Light"
+                           HorizontalAlignment="Center" TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
 
-            <StackPanel Grid.Row="1" Spacing="0">
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="0" VerticalAlignment="Top">
                 <Button Style="{StaticResource RailButton}" Tag="shell:Personal" Click="Folder_Click">
                     <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE8A5;" FontSize="18" /><TextBlock Text="Documents" /></StackPanel>
                 </Button>
@@ -671,6 +675,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE756;" FontSize="18" /><TextBlock Text="Run…" /></StackPanel>
                 </Button>
             </StackPanel>
+            </ScrollViewer>
 
             <!-- Clock and date ("Show clock card" turns it on) -->
             <Border x:Name="ClockCard" Grid.Row="3" Visibility="Collapsed" CornerRadius="12" Padding="14,12" Margin="0,0,0,8" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
@@ -902,26 +907,5 @@
             </Grid>
         </Grid>
         </Border>
-
-        <!-- The one hairline around the visible panel (Windows' own border is off: it would outline the whole
-             window rectangle, not the cut shape). Drawn after both panes so nothing covers it. The top edge
-             is two pieces that stop 4 px short of the picture's ring, so the edge looks cut out around it:
-             the circle's centre is the middle of the 280 px right column, its ring 50 px in radius, so each
-             piece ends 50 + 4 = 54 px from the centre: the left one 140 + 54 = 194 px from the window's right
-             edge, the right one 140 - 54 = 86 px long. -->
-        <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="0,0,194,0" Height="12" VerticalAlignment="Top"
-                BorderThickness="1,1,0,0" CornerRadius="12,0,0,0" BorderBrush="{ThemeResource PortaHairlineBrush}" IsHitTestVisible="False" />
-        <Border Grid.Row="1" Grid.Column="1" Width="86" Height="12" HorizontalAlignment="Right" VerticalAlignment="Top"
-                BorderThickness="0,1,1,0" CornerRadius="0,12,0,0" BorderBrush="{ThemeResource PortaHairlineBrush}" IsHitTestVisible="False" />
-        <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="0,12,0,0"
-                BorderThickness="1,0,1,1" CornerRadius="0,0,12,12" BorderBrush="{ThemeResource PortaHairlineBrush}" IsHitTestVisible="False" />
-
-        <!-- Account picture, centred on the right pane's top edge (94 px with a thin ring = 100 px circle).
-             Last in the file so it's drawn above both panes and the hairline: nothing crosses the photo. -->
-        <Grid x:Name="AvatarRing" Grid.RowSpan="2" Grid.Column="1" Width="100" Height="100" Margin="0,0,0,0"
-              HorizontalAlignment="Center" VerticalAlignment="Top">
-            <Ellipse Fill="{ThemeResource PortaRailBrush}" Stroke="{ThemeResource PortaHairlineBrush}" StrokeThickness="3" />
-            <PersonPicture x:Name="Avatar" Width="94" Height="94" />
-        </Grid>
     </Grid>
 </Window>

@@ -11,9 +11,9 @@ namespace Porta.Tests;
 /// </summary>
 public sealed class MenuLayoutTests
 {
-    // Heights in the left panel above the grid (MenuWindow.xaml): picture strip, top and bottom padding, search box,
+    // Heights in the left panel above the grid (MenuWindow.xaml): top and bottom padding, search box,
     // "Pinned" header line, and the spacing between those rows.
-    private const double PictureStrip = MenuLayout.AvatarOverhang, TopPadding = 26, BottomPadding = 18, SearchBox = 40, HeaderLine = 32, RowSpacing = 16;
+    private const double TopPadding = 26, BottomPadding = 18, SearchBox = 40, HeaderLine = 32, RowSpacing = 16;
     private const double ItemMargin = 2;      // GridViewItem margin in the grid
     private const double ScrollBarWidth = 12;
     // A pinned item, top to bottom (MenuWindow.xaml): padding, icon tile, spacing, then the name's lines.
@@ -26,11 +26,11 @@ public sealed class MenuLayoutTests
     {
         int workHeight = screenHeight - (int)(48 * scale);   // the taskbar is 48 px at 100%
         int width = Math.Min((int)(MenuLayout.MenuWidth * scale), screenWidth);
-        int height = Math.Min((int)((MenuLayout.MenuHeight + MenuLayout.AvatarOverhang) * scale), workHeight - (int)(MenuLayout.GapAboveTaskbar * scale));
+        int height = Math.Min((int)(MenuLayout.MenuHeight * scale), workHeight - (int)(MenuLayout.GapAboveTaskbar * scale));
 
         double left = width / scale - MenuLayout.RightPaneWidth;
         double grid = left - 2 * MenuLayout.LeftPanelSidePadding;
-        double gridHeight = height / scale - PictureStrip - TopPadding - BottomPadding - SearchBox - HeaderLine - 2 * RowSpacing;
+        double gridHeight = height / scale - TopPadding - BottomPadding - SearchBox - HeaderLine - 2 * RowSpacing;
         return new Layout(left, grid, MenuLayout.PinnedCellWidth(grid), gridHeight);
     }
 
@@ -117,40 +117,57 @@ public sealed class MenuLayoutTests
         Assert.Equal((SharedHeight, 0), MenuLayout.SplitPinnedAndRecent(SharedHeight, 30, showRecent: false));
     }
 
-    [Theory]
-    [InlineData(1.0)]
-    [InlineData(1.25)]
-    [InlineData(1.5)]
-    public void The_account_picture_is_a_whole_circle_inside_the_window(double scale)
-    {
-        // As MenuWindow.CutWindowToPanelAndPicture works it out, in screen pixels from the window's top.
-        int centre = (int)Math.Round(MenuLayout.AvatarOverhang * scale);
-        int cutRadius = (int)Math.Round(MenuLayout.AvatarRing / 2.0 * scale);
-        double drawnRadius = MenuLayout.AvatarRing / 2.0 * scale;
-
-        Assert.True(centre - drawnRadius >= -0.5, "the circle's top is inside the window, not above it");
-        Assert.True(cutRadius >= drawnRadius - 0.5, "the window's cut-out circle is as big as the ring, so its top isn't cut flat");
-        Assert.True(cutRadius <= drawnRadius + 0.5, "and no bigger, so no glass shows around the ring");
-        Assert.True(MenuLayout.AvatarPicture < MenuLayout.AvatarRing, "the photo or letter sits inside the ring");
-    }
-
     [Fact]
-    public void The_picture_is_square_and_the_name_sits_below_it()
+    public void The_picture_is_a_clean_circle_at_the_top_of_the_right_panel_with_the_name_centred_under_it()
     {
         var xaml = File.ReadAllText(Path.Combine(SourceDir(), "..", "Porta", "MenuWindow.xaml"));
         int ring = MenuLayout.AvatarRing, photo = MenuLayout.AvatarPicture;
 
         // Equal width and height: the photo and the letter placeholder (both drawn by PersonPicture) stay round, not stretched.
-        Assert.Contains($"x:Name=\"AvatarRing\" Grid.RowSpan=\"2\" Grid.Column=\"1\" Width=\"{ring}\" Height=\"{ring}\"", xaml);
-        Assert.Contains($"<PersonPicture x:Name=\"Avatar\" Width=\"{photo}\" Height=\"{photo}\" />", xaml);
+        Assert.True(photo < ring, "the photo or letter sits inside the ring");
+        var top = Regex.Match(xaml, @"<StackPanel Spacing=""8"" Margin=""0,0,0,12"">.*?</StackPanel>", RegexOptions.Singleline).Value;
+        Assert.Contains($"<Grid x:Name=\"AvatarRing\" Width=\"{ring}\" Height=\"{ring}\" HorizontalAlignment=\"Center\">", top);
+        Assert.Contains($"<PersonPicture x:Name=\"Avatar\" Width=\"{photo}\" Height=\"{photo}\" />", top);
+        Assert.Matches(@"x:Name=""UserNameText""[^>]*HorizontalAlignment=""Center"" TextAlignment=""Center""", top);
+        Assert.True(top.IndexOf("AvatarRing", StringComparison.Ordinal) < top.IndexOf("UserNameText", StringComparison.Ordinal), "the name is under the picture");
 
-        // The right panel's content starts below the half of the circle that hangs into the panel.
-        var top = int.Parse(Regex.Match(xaml, @"<Grid Padding=""12,(\d+),12,14"" RowSpacing=""4"">").Groups[1].Value);
-        Assert.True(top >= ring / 2 + 4, $"name starts {top} px into the panel, the picture reaches {ring / 2}");
+        // Nothing sticks out above the panel any more: one row, no strip for the picture.
+        Assert.DoesNotContain("<RowDefinition Height=\"50\" />", xaml);
+        Assert.DoesNotContain("Grid.RowSpan=\"2\" Grid.Column=\"1\"", xaml);
+    }
 
-        // The hairline along the panel's top stops 4 px short of the ring on both sides.
-        Assert.Contains($"Margin=\"0,0,{MenuLayout.RightPaneWidth / 2 + ring / 2 + 4},0\" Height=\"12\"", xaml);
-        Assert.Contains($"Width=\"{MenuLayout.RightPaneWidth / 2 - ring / 2 - 4}\" Height=\"12\" HorizontalAlignment=\"Right\"", xaml);
+    // The right panel, top to bottom (MenuWindow.xaml): padding, picture, gap, name, its margin, the place rows (38 px
+    // each, evenly spaced), the panel's row spacing, the bottom row with its margin, and the bottom padding.
+    private const double RailTop = 20, NameLine = 30, NameMargin = 12, PictureGap = 8, PlaceRow = 38, RailSpacing = 4 * 4,
+                         BottomRow = 6 + 40, RailBottom = 14;
+
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(1.25)]
+    [InlineData(1.5)]
+    public void The_right_panel_fits_at_every_scale(double scale)
+    {
+        double panel = For(scale).GridHeight + TopPadding + BottomPadding + SearchBox + HeaderLine + 2 * RowSpacing;
+        double content = RailTop + MenuLayout.AvatarRing + PictureGap + NameLine + NameMargin + 10 * PlaceRow + RailSpacing + BottomRow + RailBottom;
+
+        Assert.True(content <= panel, $"right panel content {content} px, panel {panel:0} px at {scale:P0}");
+    }
+
+    [Fact]
+    public void Windows_draws_the_frame_with_no_hand_cut_shape_shadow_window_or_edge_line()
+    {
+        var porta = Path.Combine(SourceDir(), "..", "Porta");
+        var menu = File.ReadAllText(Path.Combine(porta, "MenuWindow.xaml.cs"));
+        var native = File.ReadAllText(Path.Combine(porta, "Interop", "Native.cs"));
+
+        Assert.Contains("Native.UseWindowsFrame(_hwnd)", menu);
+        Assert.Contains("int round = 2; // DWMWCP_ROUND", native);
+        Assert.Contains("int ncEnabled = 2; // DWMNCRP_ENABLED", native);
+        Assert.Contains("(style | WS_THICKFRAME)", native);   // the frame Windows draws the shadow for
+        Assert.DoesNotContain("SetWindowRgn", native + menu);
+        Assert.DoesNotContain("ShadowWindow", menu);
+        Assert.False(File.Exists(Path.Combine(porta, "Interop", "ShadowWindow.cs")));
+        Assert.DoesNotContain("BorderBrush=\"{ThemeResource PortaHairlineBrush}\"", File.ReadAllText(Path.Combine(porta, "MenuWindow.xaml")));
     }
 
     [Fact]
@@ -167,8 +184,9 @@ public sealed class MenuLayoutTests
         int side = MenuLayout.LeftPanelSidePadding, gutter = MenuLayout.PinnedScrollGutter;
 
         Assert.Contains($"<ColumnDefinition Width=\"{MenuLayout.RightPaneWidth}\" />", xaml);
-        Assert.Contains($"<Grid Grid.Row=\"1\" Padding=\"{side},{TopPadding},{side},{BottomPadding}\"", xaml);
-        Assert.Contains($"<RowDefinition Height=\"{PictureStrip}\" />", xaml);
+        Assert.Contains($"<Grid Padding=\"{side},{TopPadding},{side},{BottomPadding}\"", xaml);
+        Assert.Contains($"<Grid Padding=\"12,{RailTop},12,{RailBottom}\" RowSpacing=\"4\">", xaml);
+        Assert.Contains($"<StackPanel Spacing=\"{PictureGap}\" Margin=\"0,0,0,{NameMargin}\">", xaml);
         Assert.Matches($"x:Name=\"PinnedGrid\" Margin=\"0,0,-{gutter},0\" Padding=\"0,0,{gutter},0\"", xaml);
         Assert.Matches($"MaximumRowsOrColumns=\"{MenuLayout.PinnedColumns}\" ItemWidth=\"\\d+\" ItemHeight=\"{MenuLayout.PinnedCellHeight}\"", xaml);
         Assert.Matches($"<Setter Property=\"Margin\" Value=\"{ItemMargin}\" />", xaml);
