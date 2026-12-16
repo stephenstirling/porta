@@ -151,16 +151,22 @@ internal sealed class PanelBackdrop : SystemBackdrop
         var tint = TintColor(_tint, IsLight);
         _controller.TintColor = tint;
         var coverage = GlassLook.Coverage(_tintOpacity);
-        _controller.TintOpacity = coverage;
+        // Wallpaper: no colour layer, only the neutral brightness veil, so the glass keeps the wallpaper's own colours.
+        _controller.TintOpacity = _tint == "Wallpaper" ? 0f : coverage;
         _controller.LuminosityOpacity = coverage;
         _controller.FallbackColor = IsLight
             ? Color.FromArgb(255, 0xF3, 0xF3, 0xF6)
             : tint;
     }
 
-    /// <summary>The colour of a named tint; Midnight turns a soft white in light mode. Shared with ClearBackdrop.</summary>
+    /// <summary>
+    /// The colour of a named tint; Midnight turns a soft white in light mode. Wallpaper is neutral (no hue of its own),
+    /// dark or light with the theme, so it only veils the wallpaper and its colours show. Shared with ClearBackdrop.
+    /// </summary>
     public static Color TintColor(string tint, bool light) => tint switch
     {
+        "Wallpaper" when light => Color.FromArgb(255, 0xFA, 0xFA, 0xFA),
+        "Wallpaper" => Color.FromArgb(255, 0x10, 0x10, 0x10),
         "Slate" => Color.FromArgb(255, 0x32, 0x43, 0x58),
         "Plum" => Color.FromArgb(255, 0x4A, 0x2B, 0x50),
         "Warm" => Color.FromArgb(255, 0x55, 0x38, 0x2B),

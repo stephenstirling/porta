@@ -75,6 +75,37 @@ public sealed class GlassSettingsTests
         Assert.Equal(GlassLook.ClearTop, GlassLook.ClearAlpha(100));
     }
 
+    [Fact]
+    public void Without_blur_the_clearest_setting_is_lower_and_saved_settings_keep_their_look()
+    {
+        Assert.Equal(0.10f, GlassLook.ClearAlpha(0));   // was 25%
+        for (int opacity = 0; opacity < 100; opacity += 5)
+            Assert.True(GlassLook.ClearAlpha(opacity + 5) > GlassLook.ClearAlpha(opacity));
+        // The earlier straight line from 25% to 90%: the default and the upper half stay within about 3 points of it.
+        foreach (var opacity in new[] { 45, 60, 80, 100 })
+            Assert.InRange(GlassLook.ClearAlpha(opacity) - (0.25f + 0.65f * opacity / 100f), -0.03f, 0.03f);
+
+        // White text at the clearest setting (Midnight, luma 20): about 4.6:1 over mid-grey, about 1.2:1 over white.
+        double over(double wallpaper) => WhiteTextContrast((1 - GlassLook.ClearFloor) * wallpaper + GlassLook.ClearFloor * 20);
+        Assert.InRange(over(128), 4.5, 4.8);
+        Assert.InRange(over(255), 1.1, 1.3);
+    }
+
+    [Fact]
+    public void The_Wallpaper_tint_is_offered_and_loads_from_settings()
+    {
+        Assert.Equal("Wallpaper", LoadOld("""{ "Version": 5, "GlassTint": "Wallpaper" }""").GlassTint);
+        var xaml = File.ReadAllText(Path.Combine(SourceDir(), "MenuWindow.xaml"));
+        Assert.Contains("<ComboBoxItem Content=\"Wallpaper\" />", xaml);
+        var code = File.ReadAllText(Path.Combine(SourceDir(), "MenuWindow.xaml.cs"));
+        Assert.Contains("\"Wallpaper\" => 5", code);   // the picker shows it again when the menu reopens
+        var backdrop = File.ReadAllText(Path.Combine(SourceDir(), "PanelBackdrop.cs"));
+        Assert.Contains("_tint == \"Wallpaper\" ? 0f : coverage", backdrop);   // no colour layer, only the veil
+    }
+
+    private static string SourceDir([System.Runtime.CompilerServices.CallerFilePath] string here = "") =>
+        Path.Combine(Path.GetDirectoryName(here)!, "..", "Porta");
+
     private static double WhiteTextContrast(double luma)
     {
         double c = luma / 255;

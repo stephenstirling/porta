@@ -697,6 +697,7 @@
                                     <ComboBoxItem Content="Plum" />
                                     <ComboBoxItem Content="Warm" />
                                     <ComboBoxItem Content="Frost" />
+                                    <ComboBoxItem Content="Wallpaper" />
                                 </ComboBox>
                                 <TextBlock Text="Changes preview as you adjust them." FontSize="11"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0,4,0,0" />

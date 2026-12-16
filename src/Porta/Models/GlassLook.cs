@@ -17,20 +17,22 @@ public static class GlassLook
 
     /// <summary>
     /// With "Blur behind menu" off, the tint's alpha never goes below this, chosen so the wallpaper shows clearly. Over
-    /// mid-tone wallpaper white text keeps 4.5:1 (the usual minimum for small text); over bright or white areas it drops
-    /// (about 1.7:1 over white at this floor) until the opacity is raised. 58% would keep 4.5:1 even over white.
+    /// mid-tone wallpaper white text keeps about 4.6:1 (the usual minimum for small text is 4.5:1); over bright areas
+    /// it drops (about 2:1 over a bright wallpaper, 1.2:1 over pure white) until the opacity is raised. About 80%
+    /// would keep 4.5:1 even over white.
     /// </summary>
-    public const float ClearFloor = 0.25f;
+    public const float ClearFloor = 0.10f;
 
     /// <summary>Tint alpha at opacity 100 with "Blur behind menu" off.</summary>
     public const float ClearTop = 0.90f;
 
     /// <summary>
     /// The tint's alpha, 0 to 1, with "Blur behind menu" off: the opacity slider runs from <see cref="ClearFloor"/>
-    /// at 0 to <see cref="ClearTop"/> at 100.
+    /// at 0 to <see cref="ClearTop"/> at 100. The curve (power 0.75) keeps the middle where the earlier straight line
+    /// from 25% had it (opacity 45 is 54% either way), so saved settings look the same; only the clear end goes lower.
     /// </summary>
     public static float ClearAlpha(int opacity) =>
-        ClearFloor + (ClearTop - ClearFloor) * Math.Clamp(opacity, 0, 100) / 100f;
+        ClearFloor + (ClearTop - ClearFloor) * MathF.Pow(Math.Clamp(opacity, 0, 100) / 100f, 0.75f);
 
     /// <summary>The opacity, in the slider's steps of 5, whose coverage is closest to <paramref name="coverage"/>.</summary>
     public static int OpacityForCoverage(float coverage)

@@ -2314,7 +2314,7 @@ public sealed partial class MenuWindow : Window
 
     private static int TintIndex(string? tint) => tint switch
     {
-        "Slate" => 1, "Plum" => 2, "Warm" => 3, "Frost" => 4, _ => 0
+        "Slate" => 1, "Plum" => 2, "Warm" => 3, "Frost" => 4, "Wallpaper" => 5, _ => 0
     };
 
     /// <summary>Restores the shipped acrylic defaults; the existing change handlers update the live preview.</summary>
