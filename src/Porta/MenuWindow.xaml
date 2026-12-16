@@ -654,7 +654,7 @@
                 </StackPanel>
             </Border>
 
-            <!-- Bottom, on one centre line: Porta's settings (small and quiet) on the left, its icon lined up with the
+            <!-- Bottom, on one centre line: Porta's settings (small, at full strength like the pill) on the left, its icon lined up with the
                  icons above (12 px panel padding + 3 px margin + 9 px inside the 32 px button = 24 px, the same as
                  Documents: 12 px panel padding + 12 px button padding); the Sleep | Power pill on the right, ending at
                  the panel's right margin ("Show lock button" adds a lock button to its left) -->
@@ -666,7 +666,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- Glass strength and Porta's switches (moves to Settings when that window exists) -->
-                <Button Style="{StaticResource RailIconButton}" Width="32" Height="32" Opacity="0.6" Margin="3,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                <Button Style="{StaticResource RailIconButton}" Width="32" Height="32" Margin="3,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
                         AutomationProperties.Name="Porta settings" ToolTipService.ToolTip="Porta settings">
                     <FontIcon Glyph="&#xE790;" FontSize="14" />
                     <Button.Flyout>
