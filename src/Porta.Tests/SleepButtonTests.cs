@@ -46,10 +46,17 @@ public sealed class SleepButtonTests
     {
         var xaml = Source("MenuWindow.xaml");
         var button = Regex.Match(xaml, "<Button x:Name=\"SleepButton\"[^>]*>").Value;
+        var whole = Regex.Match(xaml, "<Button x:Name=\"SleepButton\".*?</Button>", RegexOptions.Singleline).Value;
 
         Assert.Contains("Click=\"Sleep_Click\"", button);                 // the same action as Sleep in the power menu
         Assert.Contains("AutomationProperties.Name=\"Sleep\"", button);   // read out by screen readers
-        Assert.Contains("ToolTipService.ToolTip=\"Sleep\"", button);
+        Assert.Contains("ToolTipService.ToolTip=\"Put the PC to sleep\"", button);
+
+        // A pill: the moon and the word, fully rounded (corner radius half the height).
+        Assert.Contains("<TextBlock Text=\"Sleep\"", whole);
+        Assert.Contains("Glyph=\"&#xE708;\"", whole);
+        var height = int.Parse(Regex.Match(button, @"Height=""(\d+)""").Groups[1].Value);
+        Assert.Contains($"CornerRadius=\"{height / 2}\"", button);
         Assert.Contains("Style=\"{StaticResource RailIconButton}\"", button); // looks like the power button, reachable with Tab
         Assert.DoesNotContain("Flyout", button);
 
