@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:m="using:Porta.Models"
+    xmlns:local="using:Porta"
     Title="Porta">
 
     <Grid x:Name="Root" PreviewKeyDown="Root_PreviewKeyDown">
@@ -62,19 +63,23 @@
                 </Grid>
             </DataTemplate>
 
-            <!-- One Phun forum thread in search -->
+            <!-- One Phun forum thread in search. Under the mouse the row shows the hand pointer and its title looks like a
+                 link: underlined, in the accent colour (kept in Tag so it follows light and dark mode); PhunRow_PointerEntered. -->
             <DataTemplate x:Key="PhunRowTemplate" x:DataType="m:PhunEntry">
-                <Grid ColumnSpacing="12" MinHeight="66">
+                <local:HandCursorGrid ColumnSpacing="12" MinHeight="66" Background="Transparent"
+                                      PointerEntered="PhunRow_PointerEntered" PointerExited="PhunRow_PointerExited"
+                                      PointerCanceled="PhunRow_PointerExited" PointerCaptureLost="PhunRow_PointerExited">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="40" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <Border Width="40" Height="40" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}" VerticalAlignment="Top">
                         <FontIcon Glyph="&#xE8F2;" FontSize="18" />
                     </Border>
                     <StackPanel Grid.Column="1" Spacing="2">
-                        <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" />
+                        <TextBlock x:Name="PhunTitle" Text="{x:Bind Title}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2"
+                                   Tag="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                         <TextBlock Text="{x:Bind Metadata}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{x:Bind Snippet}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" MaxLines="2" />
                     </StackPanel>
-                </Grid>
+                </local:HandCursorGrid>
             </DataTemplate>
 
             <!-- One Wikipedia article in search -->

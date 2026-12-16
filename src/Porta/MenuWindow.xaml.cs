@@ -915,6 +915,21 @@ public sealed partial class MenuWindow : Window
         Launcher.Open(PhunSearch.BuildSearchUrl(query));
     }
 
+    /// <summary>The mouse is over a Phun row: its title (only) looks like a link, underlined in the accent colour.</summary>
+    private void PhunRow_PointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.FindName("PhunTitle") is not TextBlock title) return;
+        title.TextDecorations = Windows.UI.Text.TextDecorations.Underline;
+        if (title.Tag is Brush accent) title.Foreground = accent;
+    }
+
+    private void PhunRow_PointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.FindName("PhunTitle") is not TextBlock title) return;
+        title.TextDecorations = Windows.UI.Text.TextDecorations.None;
+        title.ClearValue(TextBlock.ForegroundProperty);
+    }
+
     private void Phun_ItemClick(object sender, ItemClickEventArgs e)
     {
         if (e.ClickedItem is not PhunEntry thread) return;

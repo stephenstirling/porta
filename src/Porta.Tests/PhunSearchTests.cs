@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using Porta.Services;
 using Xunit;
 
@@ -92,6 +94,38 @@ public sealed class PhunSearchTests
 
         Assert.Empty(PhunSearch.ParseHtml(html));
     }
+
+    [Fact]
+    public void Under_the_mouse_only_the_title_looks_like_a_link()
+    {
+        var xaml = Source("MenuWindow.xaml");
+        var row = Regex.Match(xaml, "<DataTemplate x:Key=\"PhunRowTemplate\".*?</DataTemplate>", RegexOptions.Singleline).Value;
+
+        // The row shows the hand pointer and reacts to the mouse coming and going.
+        Assert.Contains("<local:HandCursorGrid", row);
+        foreach (var e in new[] { "PointerEntered=\"PhunRow_PointerEntered\"", "PointerExited=\"PhunRow_PointerExited\"",
+                                  "PointerCanceled=\"PhunRow_PointerExited\"", "PointerCaptureLost=\"PhunRow_PointerExited\"" })
+            Assert.Contains(e, row);
+
+        // Only the title is named, and it carries the accent colour (periwinkle) for the hover.
+        Assert.Single(Regex.Matches(row, "x:Name="));
+        Assert.Matches(@"x:Name=""PhunTitle"" Text=""\{x:Bind Title\}""[^>]*Tag=""\{ThemeResource AccentTextFillColorPrimaryBrush\}""", row);
+
+        // Entering underlines it in that colour; leaving puts both back.
+        var code = Source("MenuWindow.xaml.cs");
+        var enter = Regex.Match(code, @"void PhunRow_PointerEntered\(.*?\n    }", RegexOptions.Singleline).Value;
+        var leave = Regex.Match(code, @"void PhunRow_PointerExited\(.*?\n    }", RegexOptions.Singleline).Value;
+        Assert.Contains("FindName(\"PhunTitle\")", enter);
+        Assert.Contains("TextDecorations.Underline", enter);
+        Assert.Contains("title.Foreground = accent", enter);
+        Assert.Contains("TextDecorations.None", leave);
+        Assert.Contains("ClearValue(TextBlock.ForegroundProperty)", leave);
+
+        Assert.Contains("InputSystemCursorShape.Hand", Source("HandCursorGrid.cs"));
+    }
+
+    private static string Source(string relative, [CallerFilePath] string here = "") =>
+        File.ReadAllText(Path.Combine(Path.GetDirectoryName(here)!, "..", "Porta", relative));
 
     [Fact]
     public void Searches_are_at_least_ten_seconds_apart()
