@@ -54,7 +54,19 @@ public static class Launcher
         OpenFolder("shell:::{2559a1f3-21d7-11d4-bdaf-00c04f60b9f0}");
 
     public static void Lock() => Native.LockWorkStation();
-    public static void Sleep() => Native.SetSuspendState(false, false, false);
+    /// <summary>
+    /// Sleep, never hibernate: SetSuspendState with hibernate off asks for sleep (S3 on this kind of PC) even when
+    /// hibernation is on. (Run through rundll32 the same call can hibernate, because rundll32 garbles the arguments.)
+    /// A refusal goes to porta.log with its Win32 error code.
+    /// </summary>
+    public static void Sleep()
+    {
+        if (!Native.SetSuspendState(hibernate: false, forceCritical: false, disableWakeEvent: false))
+        {
+            var error = Marshal.GetLastWin32Error();
+            Log.Write($"sleep: SetSuspendState refused, Win32 error {error} ({new Win32Exception(error).Message})");
+        }
+    }
     public static void SignOut() => RunShutdown("/l");
     public static void Restart() => RunShutdown("/r /t 0");
     public static void ShutDown() => RunShutdown("/s /hybrid /t 0"); // /hybrid keeps Fast Startup working

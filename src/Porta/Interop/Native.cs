@@ -177,7 +177,12 @@ internal static class Native
 
     // ---- Power and session ----
     [DllImport("user32.dll")] public static extern bool LockWorkStation();
-    [DllImport("powrprof.dll")] public static extern bool SetSuspendState(bool hibernate, bool forceCritical, bool disableWakeEvent);
+    // Takes and returns BOOLEAN (1 byte), not BOOL (4 bytes): U1 passes each switch, "hibernate: no" above all, and
+    // reads the result exactly as Windows gives them; the default 4-byte read could report a failure as success.
+    [DllImport("powrprof.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public static extern bool SetSuspendState([MarshalAs(UnmanagedType.U1)] bool hibernate,
+        [MarshalAs(UnmanagedType.U1)] bool forceCritical, [MarshalAs(UnmanagedType.U1)] bool disableWakeEvent);
 
     // InitiateShutdownW: restart or shut down, installing waiting updates first. No SHUTDOWN_FORCE_* flag, so apps get asked.
     public const uint SHUTDOWN_RESTART = 0x04, SHUTDOWN_POWEROFF = 0x08, SHUTDOWN_INSTALL_UPDATES = 0x40;
