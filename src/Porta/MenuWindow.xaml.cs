@@ -890,7 +890,7 @@ public sealed partial class MenuWindow : Window
         _phunSearch = cts;
         try
         {
-            await Task.Delay(350, cts.Token);
+            await Task.Delay(1000, cts.Token); // only once typing has paused for a second
             var results = await PhunSearch.SearchAsync(query, cts.Token);
             if (cts.IsCancellationRequested || !ReferenceEquals(_phunSearch, cts) ||
                 SearchBox.Text.Trim() != query || !App.Settings.Current.SearchPhun) return;

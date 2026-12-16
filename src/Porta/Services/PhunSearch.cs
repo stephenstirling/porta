@@ -8,7 +8,9 @@ namespace Porta.Services;
 /// <summary>
 /// Reads public XenForo search results only. No login, cookies, browser session or scraping of thread contents.
 /// If the forum blocks anonymous requests or changes its markup, no preview cards are returned and the
-/// existing browser-search fallback remains available.
+/// existing browser-search fallback remains available. The forum runs XenForo 1: guests may search, results come
+/// newest first, and each result is one post (title, snippet, forum, date). At most one search every
+/// <see cref="MinGap"/>, so the forum's own flood limit is never reached.
 /// </summary>
 public static class PhunSearch
 {
@@ -17,6 +19,8 @@ public static class PhunSearch
     private const int MaxResults = 5;
     private static readonly HttpClient Http = CreateClient();
     private static readonly TimeSpan CacheFor = TimeSpan.FromMinutes(3);
+    public static readonly TimeSpan MinGap = TimeSpan.FromSeconds(10);
+    private static DateTime _lastRequest = DateTime.MinValue;
     private static readonly Dictionary<string, (DateTime At, List<PhunEntry> Results)> Cache =
         new(StringComparer.OrdinalIgnoreCase);
 
@@ -29,8 +33,19 @@ public static class PhunSearch
         return client;
     }
 
+    /// <summary>
+    /// XenForo's search action (not /search/?q=, which only shows the empty form): it runs the search and forwards to
+    /// the results page, newest first (o=date), in forum section 15 (nodes[]=15). Used for the browser button too.
+    /// </summary>
     public static string BuildSearchUrl(string query) =>
-        $"https://{ForumHost}/search/?q={Uri.EscapeDataString(query.Trim())}&o=date&c%5Bnode%5D=15";
+        $"https://{ForumHost}/search/search?keywords={Uri.EscapeDataString(query.Trim())}&o=date&nodes%5B%5D=15";
+
+    /// <summary>How long to wait before the next search may go to the forum: nothing once <see cref="MinGap"/> has passed.</summary>
+    public static TimeSpan WaitBeforeNextRequest(DateTime lastRequest, DateTime now)
+    {
+        var wait = lastRequest + MinGap - now;
+        return wait > TimeSpan.Zero ? wait : TimeSpan.Zero;
+    }
 
     public static async Task<List<PhunEntry>> SearchAsync(string query, CancellationToken ct)
     {
@@ -43,9 +58,15 @@ public static class PhunSearch
                 return hit.Results.ToList();
         }
 
+        // Spaced out: a search typed soon after the last one waits (and is cancelled if the typing goes on).
+        TimeSpan wait;
+        lock (Cache) wait = WaitBeforeNextRequest(_lastRequest, DateTime.UtcNow);
+        if (wait > TimeSpan.Zero) await Task.Delay(wait, ct).ConfigureAwait(false);
+        lock (Cache) _lastRequest = DateTime.UtcNow;
+
         try
         {
-            // XenForo's search route accepts the query and node filter without needing a session.
+            // XenForo's search action accepts the query and section filter without needing a session.
             var url = BuildSearchUrl(query);
             using var response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
 
@@ -113,8 +134,8 @@ public static class PhunSearch
         }
     }
 
-    // Kept separate from network access so markup handling can be exercised against saved XenForo fixtures.
-    internal static List<PhunEntry> ParseHtml(string html)
+    // Kept separate from network access so markup handling can be exercised against made-up XenForo pages.
+    public static List<PhunEntry> ParseHtml(string html)
     {
         var document = new HtmlDocument();
         document.LoadHtml(html);
@@ -122,7 +143,8 @@ public static class PhunSearch
         var results = new List<PhunEntry>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var rows = document.DocumentNode.SelectNodes(
-            "//*[contains(concat(' ', normalize-space(@class), ' '), ' block-row ') or " +
+            "//*[contains(concat(' ', normalize-space(@class), ' '), ' searchResult ') or " +
+            "contains(concat(' ', normalize-space(@class), ' '), ' block-row ') or " +
             "contains(concat(' ', normalize-space(@class), ' '), ' structItem ')]");
 
         if (rows is not null)
@@ -138,13 +160,13 @@ public static class PhunSearch
         // Older XenForo themes do not always wrap search results in the standard row classes.
         if (results.Count < MaxResults)
         {
-            var links = document.DocumentNode.SelectNodes("//a[contains(@href, '/threads/')]");
+            var links = document.DocumentNode.SelectNodes("//a[contains(@href, 'threads/') or contains(@href, 'posts/')]");
             if (links is not null)
             {
                 foreach (var link in links)
                 {
                     var row = link.Ancestors().FirstOrDefault(n =>
-                        HasClass(n, "contentRow") || HasClass(n, "block-row") || HasClass(n, "structItem"))
+                        HasClass(n, "searchResult") || HasClass(n, "contentRow") || HasClass(n, "block-row") || HasClass(n, "structItem"))
                         ?? link.ParentNode;
                     if (row is not null) AddResult(row, link, results, seen);
                     if (results.Count >= MaxResults) break;
@@ -157,12 +179,15 @@ public static class PhunSearch
 
     private static HtmlNode? FindThreadLink(HtmlNode row)
     {
+        // XenForo 1 links are relative ("posts/123/", "threads/name.45/"), so no leading slash is required.
+        const string Thread = "(contains(@href, 'threads/') or contains(@href, 'posts/'))";
         var preferred = row.SelectSingleNode(
-            ".//a[contains(@href, '/threads/') and (" +
+            $".//a[{Thread} and (" +
             "contains(concat(' ', normalize-space(@class), ' '), ' contentRow-title ') or " +
             "contains(concat(' ', normalize-space(@class), ' '), ' PreviewTooltip ') or " +
-            "contains(concat(' ', normalize-space(@class), ' '), ' title '))]");
-        return preferred ?? row.SelectSingleNode(".//a[contains(@href, '/threads/')]");
+            "contains(concat(' ', normalize-space(@class), ' '), ' title '))]")
+            ?? row.SelectSingleNode($".//h3[contains(concat(' ', normalize-space(@class), ' '), ' title ')]//a[{Thread}]");
+        return preferred ?? row.SelectSingleNode($".//a[{Thread}]");
     }
 
     private static void AddResult(HtmlNode row, HtmlNode link, List<PhunEntry> results, HashSet<string> seen)
@@ -170,9 +195,13 @@ public static class PhunSearch
         var href = WebUtility.HtmlDecode(link.GetAttributeValue("href", "")).Trim();
         if (!Uri.TryCreate(new Uri($"https://{ForumHost}/"), href, out var uri) ||
             uri.Scheme != Uri.UriSchemeHttps || !uri.Host.Equals(ForumHost, StringComparison.OrdinalIgnoreCase) ||
-            !uri.AbsolutePath.Contains("/threads/", StringComparison.OrdinalIgnoreCase))
+            !(uri.AbsolutePath.Contains("/threads/", StringComparison.OrdinalIgnoreCase) ||
+              uri.AbsolutePath.Contains("/posts/", StringComparison.OrdinalIgnoreCase)))
             return;
 
+        // The thread's prefix label ("Pictures", "Video", ...) isn't part of its title.
+        foreach (var prefix in link.SelectNodes(".//span[contains(concat(' ', normalize-space(@class), ' '), ' prefix ')]")?.ToList() ?? [])
+            prefix.Remove();
         var title = Clean(link.InnerText);
         if (string.IsNullOrWhiteSpace(title))
             title = Clean(link.GetAttributeValue("title", "")) ?? Clean(link.GetAttributeValue("aria-label", ""));
@@ -181,20 +210,18 @@ public static class PhunSearch
         var canonical = uri.GetLeftPart(UriPartial.Path);
         if (!seen.Add(canonical)) return;
 
-        var author = FirstText(row, "username", "contentRow-minor", "structItem-minor");
+        // Title, snippet, forum and date only: no member names or pictures.
         var posted = FirstText(row, "u-dt", "DateTime");
-        var forum = FirstText(row, "contentRow-fader", "structItem-minor");
-        var replies = FirstText(row, "pairs", "structItem-cell--meta");
-        var snippet = WithoutImageMarkers(FirstText(row, "contentRow-snippet", "structItem-snippet", "bbWrapper"));
+        var forum = Clean(row.SelectSingleNode(".//*[contains(concat(' ', normalize-space(@class), ' '), ' meta ')]//a[contains(@href, 'forums/')]")?.InnerText)
+                    ?? FirstText(row, "contentRow-fader");
+        var snippet = WithoutImageMarkers(FirstText(row, "snippet", "contentRow-snippet", "structItem-snippet", "bbWrapper"));
 
         results.Add(new PhunEntry
         {
             Title = title,
             Url = uri.AbsoluteUri,
-            Author = author,
             Posted = posted,
             Forum = forum,
-            Replies = replies,
             Snippet = snippet,
         });
     }

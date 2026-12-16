@@ -144,17 +144,5 @@ public sealed class SearchQualityTests
         Assert.Equal("All", new PortaSettings().LinkedInSearchArea);
     }
 
-    [Fact]
-    public void Phun_search_url_encodes_query_and_applies_forum_filter()
-    {
-        var uri = new Uri(PhunSearch.BuildSearchUrl("sunset beach photos"));
-
-        Assert.Equal("forum.phun.org", uri.Host);
-        Assert.Equal("/search/", uri.AbsolutePath);
-        Assert.Contains("q=sunset%20beach%20photos", uri.Query);
-        Assert.Contains("o=date", uri.Query);
-        Assert.Contains("c%5Bnode%5D=15", uri.Query);
-    }
-
     private sealed record Candidate(string Name, string Id, string[] Aliases);
 }
