@@ -52,16 +52,49 @@ public sealed class SleepButtonTests
         Assert.Contains("AutomationProperties.Name=\"Sleep\"", button);   // read out by screen readers
         Assert.Contains("ToolTipService.ToolTip=\"Put the PC to sleep\"", button);
 
-        // A pill: the moon and the word, fully rounded (corner radius half the height).
+        // The left half of the split pill: the moon and the word, rounded on the left (radius half the height).
         Assert.Contains("<TextBlock Text=\"Sleep\"", whole);
         Assert.Contains("Glyph=\"&#xE708;\"", whole);
         var height = int.Parse(Regex.Match(button, @"Height=""(\d+)""").Groups[1].Value);
-        Assert.Contains($"CornerRadius=\"{height / 2}\"", button);
-        Assert.Contains("Style=\"{StaticResource RailIconButton}\"", button); // looks like the power button, reachable with Tab
-        Assert.DoesNotContain("Flyout", button);
+        Assert.InRange(height, 32, 36);
+        int r = height / 2;
+        Assert.Contains($"CornerRadius=\"{r},0,0,{r}\"", button);
+        Assert.Contains("Style=\"{StaticResource RailIconButton}\"", button); // the power button's look, its own Tab stop
+        Assert.DoesNotContain("Flyout", whole);
+
+        // The right half: the power button with its menu, update dot and name, rounded on the right, the same height.
+        var power = Regex.Match(xaml, "<Button x:Name=\"PowerButton\"[^>]*>").Value;
+        var powerWhole = Regex.Match(xaml, "<Button x:Name=\"PowerButton\".*?</Button>", RegexOptions.Singleline).Value;
+        Assert.Contains($"Height=\"{height}\" CornerRadius=\"0,{r},{r},0\"", power);
+        Assert.Contains("AutomationProperties.Name=\"Power options\"", power);
+        Assert.Contains("ToolTipService.ToolTip=\"Power options\"", power);
+        Assert.Contains("x:Name=\"UpdateDot\"", powerWhole);
+        Assert.Contains("<MenuFlyout Placement=\"Top\" Opening=\"PowerFlyout_Opening\">", powerWhole);
+
+        // One shared pill: a fill under both halves with the same rounding, and a thin divider between them.
+        var pill = Regex.Match(xaml, "<Grid x:Name=\"PowerPill\".*?<Button x:Name=\"PowerButton\"", RegexOptions.Singleline).Value;
+        Assert.Contains($"x:Name=\"PowerPillFill\" Grid.ColumnSpan=\"3\" CornerRadius=\"{r}\"", pill);
+        Assert.Matches("x:Name=\"PowerPillDivider\" Grid.Column=\"1\" Width=\"1\"", pill);
+
+        // Lock stays a separate button to the left, outside the pill.
+        Assert.True(xaml.IndexOf("x:Name=\"LockButton\"") < xaml.IndexOf("x:Name=\"PowerPill\""));
+        Assert.DoesNotContain("LockButton", pill);
 
         // The power menu still has its own Sleep.
         Assert.Contains("<MenuFlyoutItem Text=\"Sleep\" Click=\"Sleep_Click\">", xaml);
+    }
+
+    [Fact]
+    public void With_the_sleep_button_off_the_power_button_is_round_on_its_own()
+    {
+        var code = Source("MenuWindow.xaml.cs");
+        var apply = Regex.Match(code, @"void ApplySleepPill\(bool showSleep\).*?\n    }", RegexOptions.Singleline).Value;
+
+        foreach (var part in new[] { "SleepButton", "PowerPillDivider", "PowerPillFill" })
+            Assert.Contains($"{part}.Visibility = visibility;", apply);
+        Assert.Contains("PowerButton.Height = showSleep ? 34 : 40;", apply);          // 40 px, as before
+        Assert.Contains("new CornerRadius(10)", apply);                                // RailIconButton's own rounding
+        Assert.Contains("ApplySleepPill(s.ShowSleepButton);", code);
     }
 
     [Fact]

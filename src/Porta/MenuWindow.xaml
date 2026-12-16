@@ -805,52 +805,65 @@
                             AutomationProperties.Name="Lock" ToolTipService.ToolTip="Lock">
                         <FontIcon Glyph="&#xE72E;" FontSize="16" />
                     </Button>
-                    <!-- A small pill that sleeps straight away, no menu ("Show sleep button" hides it). The power button's
-                         style, but as wide as its words, fully rounded, with a faint fill so the pill shows. -->
-                    <Button x:Name="SleepButton" Style="{StaticResource RailIconButton}" Click="Sleep_Click"
-                            Width="NaN" Height="32" CornerRadius="16" Padding="10,0,12,0" VerticalAlignment="Center"
-                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                            AutomationProperties.Name="Sleep" ToolTipService.ToolTip="Put the PC to sleep">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon Glyph="&#xE708;" FontSize="14" VerticalAlignment="Center" />
-                            <TextBlock Text="Sleep" FontSize="13" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="PowerButton" Style="{StaticResource RailIconButton}"
-                            AutomationProperties.Name="Power options" ToolTipService.ToolTip="Power">
-                        <!-- The orange dot: Windows has updates waiting (like the badge on Windows' own power button) -->
-                        <Grid Width="20" Height="20">
-                            <FontIcon Glyph="&#xE7E8;" FontSize="16" />
-                            <Ellipse x:Name="UpdateDot" Width="7" Height="7" Fill="#F7630C" Visibility="Collapsed"
-                                     HorizontalAlignment="Right" VerticalAlignment="Top" />
-                        </Grid>
-                        <Button.Flyout>
-                            <MenuFlyout Placement="Top" Opening="PowerFlyout_Opening">
-                                <MenuFlyoutItem Text="Lock" Click="Lock_Click">
-                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE72E;" /></MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-                                <MenuFlyoutItem Text="Sleep" Click="Sleep_Click">
-                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE708;" /></MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-                                <MenuFlyoutItem Text="Sign out" Click="SignOut_Click">
-                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE748;" /></MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-                                <!-- Only while Windows has updates waiting; plain Restart and Shut down stay below to skip them -->
-                                <MenuFlyoutItem x:Name="UpdateRestartItem" Text="Update and restart" Click="UpdateAndRestart_Click" Visibility="Collapsed">
-                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE895;" /></MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-                                <MenuFlyoutItem x:Name="UpdateShutDownItem" Text="Update and shut down" Click="UpdateAndShutDown_Click" Visibility="Collapsed">
-                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE895;" /></MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-                                <MenuFlyoutItem Text="Restart" Click="Restart_Click">
-                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE777;" /></MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-                                <MenuFlyoutItem Text="Shut down" Click="ShutDown_Click">
-                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE7E8;" /></MenuFlyoutItem.Icon>
-                                </MenuFlyoutItem>
-                            </MenuFlyout>
-                        </Button.Flyout>
-                    </Button>
+                    <!-- Sleep | Power as one split pill: two buttons (each its own Tab stop, hover and screen-reader name)
+                         on a shared faint fill, with a thin divider. Each half is rounded on its own outer side, so its
+                         hover highlight follows the pill. With "Show sleep button" off, ApplySleepPill hides the fill,
+                         divider and Sleep, and the power button is round on its own again (40 px, radius 10). -->
+                    <Grid x:Name="PowerPill" VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="PowerPillFill" Grid.ColumnSpan="3" CornerRadius="17"
+                                Background="{ThemeResource SubtleFillColorSecondaryBrush}" IsHitTestVisible="False" />
+                        <Button x:Name="SleepButton" Style="{StaticResource RailIconButton}" Click="Sleep_Click"
+                                Width="NaN" Height="34" CornerRadius="17,0,0,17" Padding="12,0,10,0"
+                                AutomationProperties.Name="Sleep" ToolTipService.ToolTip="Put the PC to sleep">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE708;" FontSize="14" VerticalAlignment="Center" />
+                                <TextBlock Text="Sleep" FontSize="13" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Rectangle x:Name="PowerPillDivider" Grid.Column="1" Width="1" Height="18" VerticalAlignment="Center"
+                                   Fill="{ThemeResource DividerStrokeColorDefaultBrush}" IsHitTestVisible="False" />
+                        <Button x:Name="PowerButton" Grid.Column="2" Style="{StaticResource RailIconButton}"
+                                Height="34" CornerRadius="0,17,17,0"
+                                AutomationProperties.Name="Power options" ToolTipService.ToolTip="Power options">
+                            <!-- The orange dot: Windows has updates waiting (like the badge on Windows' own power button) -->
+                            <Grid Width="20" Height="20">
+                                <FontIcon Glyph="&#xE7E8;" FontSize="16" />
+                                <Ellipse x:Name="UpdateDot" Width="7" Height="7" Fill="#F7630C" Visibility="Collapsed"
+                                         HorizontalAlignment="Right" VerticalAlignment="Top" />
+                            </Grid>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="Top" Opening="PowerFlyout_Opening">
+                                    <MenuFlyoutItem Text="Lock" Click="Lock_Click">
+                                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE72E;" /></MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                    <MenuFlyoutItem Text="Sleep" Click="Sleep_Click">
+                                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE708;" /></MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                    <MenuFlyoutItem Text="Sign out" Click="SignOut_Click">
+                                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE748;" /></MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                    <!-- Only while Windows has updates waiting; plain Restart and Shut down stay below to skip them -->
+                                    <MenuFlyoutItem x:Name="UpdateRestartItem" Text="Update and restart" Click="UpdateAndRestart_Click" Visibility="Collapsed">
+                                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE895;" /></MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                    <MenuFlyoutItem x:Name="UpdateShutDownItem" Text="Update and shut down" Click="UpdateAndShutDown_Click" Visibility="Collapsed">
+                                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE895;" /></MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                    <MenuFlyoutItem Text="Restart" Click="Restart_Click">
+                                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE777;" /></MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                    <MenuFlyoutItem Text="Shut down" Click="ShutDown_Click">
+                                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE7E8;" /></MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
                 </StackPanel>
             </Grid>
         </Grid>
