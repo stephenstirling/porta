@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Porta.Tests;
 
-/// <summary>The search box's magnifier: Porta's own drawing, filled with a gradient that suits both themes.</summary>
+/// <summary>The search box's magnifier: Porta's own drawing in two colours, a periwinkle lens and a teal-green handle.</summary>
 public sealed class SearchIconTests
 {
     private static string Xaml([CallerFilePath] string here = "") =>
@@ -13,28 +13,29 @@ public sealed class SearchIconTests
     [Fact]
     public void The_magnifier_is_drawn_as_shapes_at_the_same_size()
     {
-        var icon = Regex.Match(Xaml(), "<Path x:Name=\"SearchIcon\".*?</Path>", RegexOptions.Singleline).Value;
+        var icon = Regex.Match(Xaml(), "<Grid x:Name=\"SearchIcon\".*?</Grid>", RegexOptions.Singleline).Value;
 
-        Assert.Contains("Width=\"14\" Height=\"14\"", icon);                       // the size of the glyph it replaces
-        Assert.Contains("Stroke=\"{ThemeResource PortaSearchIconBrush}\"", icon);
-        Assert.Contains("<EllipseGeometry", icon);
-        Assert.Contains("<LineGeometry", icon);
+        Assert.Contains("Width=\"14\" Height=\"14\"", icon);                       // the size of the glyph it replaced
         Assert.Contains("IsHitTestVisible=\"False\"", icon);                       // clicks still reach the search box
+        Assert.Contains("<Path Fill=\"{ThemeResource PortaSearchLensFillBrush}\"", icon);
+        Assert.Contains("<Path Stroke=\"{ThemeResource PortaSearchLensBrush}\"", icon);
+        Assert.Contains("<Path Stroke=\"{ThemeResource PortaSearchHandleBrush}\"", icon);
+        Assert.DoesNotContain("GradientBrush", icon);                              // two solid colours, not a blend
         Assert.DoesNotContain("Glyph=\"&#xE721;\"", Xaml());                       // the old font glyph is gone
     }
 
     [Theory]
-    [InlineData("Default", "#8AA8FF", "#9FD6FF")]   // dark: periwinkle to a lighter blue
-    [InlineData("Light", "#5F7EE0", "#2F86D8")]     // light: deeper, at least 3:1 over white
-    public void Each_theme_has_its_own_gradient(string theme, string from, string to)
+    [InlineData("Default", "#8AA8FF", "#3CCFB4")]   // dark: periwinkle lens, teal-green handle
+    [InlineData("Light", "#4F6BD8", "#0B7F70")]     // light: a deeper pair, at least 3:1 over white
+    public void Each_theme_has_its_own_pair(string theme, string lens, string handle)
     {
         var dictionary = Regex.Match(Xaml(), $"<ResourceDictionary x:Key=\"{theme}\">.*?</ResourceDictionary>", RegexOptions.Singleline).Value;
-        var brush = Regex.Match(dictionary, "<LinearGradientBrush x:Key=\"PortaSearchIconBrush\".*?</LinearGradientBrush>", RegexOptions.Singleline).Value;
 
-        Assert.Contains($"<GradientStop Color=\"{from}\" Offset=\"0\" />", brush);
-        Assert.Contains($"<GradientStop Color=\"{to}\" Offset=\"1\" />", brush);
+        Assert.Contains($"<SolidColorBrush x:Key=\"PortaSearchLensBrush\" Color=\"{lens}\" />", dictionary);
+        Assert.Contains($"<SolidColorBrush x:Key=\"PortaSearchHandleBrush\" Color=\"{handle}\" />", dictionary);
+        Assert.Matches("<SolidColorBrush x:Key=\"PortaSearchLensFillBrush\" Color=\"#[0-9A-F]{6}\" Opacity=\"0\\.[0-9]+\" />", dictionary);
         if (theme == "Light")
-            foreach (var colour in new[] { from, to })
+            foreach (var colour in new[] { lens, handle })
                 Assert.True(ContrastOverWhite(colour) >= 3.0, $"{colour}: {ContrastOverWhite(colour):0.00}:1");
     }
 
