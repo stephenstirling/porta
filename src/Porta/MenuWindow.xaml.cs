@@ -372,7 +372,7 @@ public sealed partial class MenuWindow : Window
         int corner = (int)Math.Round(24 * scale); // 12 px radius
         var panel = Native.CreateRoundRectRgn(dx, dy + overhang, dx + client.Right + 1, dy + client.Bottom + 1, corner, corner);
 
-        int radius = (int)Math.Round(32 * scale);
+        int radius = (int)Math.Round(MenuLayout.AvatarRing / 2.0 * scale); // the whole ring, or its top is cut flat
         int cx = dx + client.Right - (int)Math.Round(RightPaneWidth / 2.0 * scale);
         int cy = dy + overhang;
         var circle = Native.CreateEllipticRgn(cx - radius, cy - radius, cx + radius + 1, cy + radius + 1);

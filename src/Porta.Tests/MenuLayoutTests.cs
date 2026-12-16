@@ -13,7 +13,7 @@ public sealed class MenuLayoutTests
 {
     // Heights in the left panel above the grid (MenuWindow.xaml): picture strip, top and bottom padding, search box,
     // "Pinned" header line, and the spacing between those rows.
-    private const double PictureStrip = 32, TopPadding = 26, BottomPadding = 18, SearchBox = 40, HeaderLine = 32, RowSpacing = 16;
+    private const double PictureStrip = MenuLayout.AvatarOverhang, TopPadding = 26, BottomPadding = 18, SearchBox = 40, HeaderLine = 32, RowSpacing = 16;
     private const double ItemMargin = 2;      // GridViewItem margin in the grid
     private const double ScrollBarWidth = 12;
     // A pinned item, top to bottom (MenuWindow.xaml): padding, icon tile, spacing, then the name's lines.
@@ -61,7 +61,8 @@ public sealed class MenuLayoutTests
     [InlineData(1.5, 5)]   // the window is shortened to fit above the taskbar at 150% on a 1080-line screen
     public void About_six_rows_show_before_the_grid_scrolls(double scale, int rows)
     {
-        Assert.Equal(rows, (int)(For(scale).GridHeight / MenuLayout.PinnedCellHeight));
+        // Within a pixel: at 125% rounding leaves 551.6 px for six 92 px rows, which still show.
+        Assert.Equal(rows, (int)((For(scale).GridHeight + 1) / MenuLayout.PinnedCellHeight));
     }
 
     [Theory]
@@ -86,8 +87,8 @@ public sealed class MenuLayoutTests
     }
 
     // The pinned grid and Recent share what's left under the "Recent" heading: at 100% on a 1080-line screen about
-    // 570 px for the grid area, less the heading (22) and the panel's row spacing (3 x 6).
-    private const double SharedHeight = 570 - 22 - 18;
+    // 552 px for the grid area, less the heading (22) and the panel's row spacing (3 x 6).
+    private const double SharedHeight = 552 - 22 - 18;
 
     [Theory]
     [InlineData(1, 1, 9)]     // one row of pins: Recent fills the rest with 9 rows
@@ -114,6 +115,42 @@ public sealed class MenuLayoutTests
     public void With_Recent_off_the_pins_get_all_the_space()
     {
         Assert.Equal((SharedHeight, 0), MenuLayout.SplitPinnedAndRecent(SharedHeight, 30, showRecent: false));
+    }
+
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(1.25)]
+    [InlineData(1.5)]
+    public void The_account_picture_is_a_whole_circle_inside_the_window(double scale)
+    {
+        // As MenuWindow.CutWindowToPanelAndPicture works it out, in screen pixels from the window's top.
+        int centre = (int)Math.Round(MenuLayout.AvatarOverhang * scale);
+        int cutRadius = (int)Math.Round(MenuLayout.AvatarRing / 2.0 * scale);
+        double drawnRadius = MenuLayout.AvatarRing / 2.0 * scale;
+
+        Assert.True(centre - drawnRadius >= -0.5, "the circle's top is inside the window, not above it");
+        Assert.True(cutRadius >= drawnRadius - 0.5, "the window's cut-out circle is as big as the ring, so its top isn't cut flat");
+        Assert.True(cutRadius <= drawnRadius + 0.5, "and no bigger, so no glass shows around the ring");
+        Assert.True(MenuLayout.AvatarPicture < MenuLayout.AvatarRing, "the photo or letter sits inside the ring");
+    }
+
+    [Fact]
+    public void The_picture_is_square_and_the_name_sits_below_it()
+    {
+        var xaml = File.ReadAllText(Path.Combine(SourceDir(), "..", "Porta", "MenuWindow.xaml"));
+        int ring = MenuLayout.AvatarRing, photo = MenuLayout.AvatarPicture;
+
+        // Equal width and height: the photo and the letter placeholder (both drawn by PersonPicture) stay round, not stretched.
+        Assert.Contains($"x:Name=\"AvatarRing\" Grid.RowSpan=\"2\" Grid.Column=\"1\" Width=\"{ring}\" Height=\"{ring}\"", xaml);
+        Assert.Contains($"<PersonPicture x:Name=\"Avatar\" Width=\"{photo}\" Height=\"{photo}\" />", xaml);
+
+        // The right panel's content starts below the half of the circle that hangs into the panel.
+        var top = int.Parse(Regex.Match(xaml, @"<Grid Padding=""12,(\d+),12,14"" RowSpacing=""4"">").Groups[1].Value);
+        Assert.True(top >= ring / 2 + 4, $"name starts {top} px into the panel, the picture reaches {ring / 2}");
+
+        // The hairline along the panel's top stops 4 px short of the ring on both sides.
+        Assert.Contains($"Margin=\"0,0,{MenuLayout.RightPaneWidth / 2 + ring / 2 + 4},0\" Height=\"12\"", xaml);
+        Assert.Contains($"Width=\"{MenuLayout.RightPaneWidth / 2 - ring / 2 - 4}\" Height=\"12\" HorizontalAlignment=\"Right\"", xaml);
     }
 
     [Fact]
