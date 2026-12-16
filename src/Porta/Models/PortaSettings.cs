@@ -38,6 +38,9 @@ public sealed class PortaSettings
     /// <summary>A lock button beside the power button. Lock is always in the power menu.</summary>
     public bool ShowLockButton { get; set; } = false;
 
+    /// <summary>A sleep button beside the power button, on unless turned off. Sleep is always in the power menu too.</summary>
+    public bool ShowSleepButton { get; set; } = true;
+
     /// <summary>
     /// While Windows has updates waiting, the power menu (and search) offer "Update and restart" and "Update and shut down"
     /// above plain Restart and Shut down, and the power button gets an orange dot. When off, the menu looks as before.

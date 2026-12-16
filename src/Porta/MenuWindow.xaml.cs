@@ -1455,6 +1455,7 @@ public sealed partial class MenuWindow : Window
         ShowControlPanelToggle.IsOn = s.ShowControlPanel;
         ShowClockToggle.IsOn = s.ShowClockCard;
         ShowLockToggle.IsOn = s.ShowLockButton;
+        ShowSleepToggle.IsOn = s.ShowSleepButton;
         ShowUpdateOptionsToggle.IsOn = s.ShowUpdateOptions;
         StartAtSignInToggle.IsOn = s.StartAtSignIn == true;
         ApplyLayoutSettings();
@@ -1467,6 +1468,7 @@ public sealed partial class MenuWindow : Window
         ControlPanelRow.Visibility = s.ShowControlPanel ? Visibility.Visible : Visibility.Collapsed;
         ClockCard.Visibility = s.ShowClockCard ? Visibility.Visible : Visibility.Collapsed;
         LockButton.Visibility = s.ShowLockButton ? Visibility.Visible : Visibility.Collapsed;
+        SleepButton.Visibility = s.ShowSleepButton ? Visibility.Visible : Visibility.Collapsed;
         ApplyUpdateOptions();
         RefreshRecent();
     }
@@ -1508,6 +1510,14 @@ public sealed partial class MenuWindow : Window
     {
         if (App.Settings.Current.ShowLockButton == ShowLockToggle.IsOn) return;
         App.Settings.Current.ShowLockButton = ShowLockToggle.IsOn;
+        App.Settings.Save();
+        ApplyLayoutSettings();
+    }
+
+    private void ShowSleepToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.ShowSleepButton == ShowSleepToggle.IsOn) return;
+        App.Settings.Current.ShowSleepButton = ShowSleepToggle.IsOn;
         App.Settings.Save();
         ApplyLayoutSettings();
     }
@@ -2285,6 +2295,7 @@ public sealed partial class MenuWindow : Window
         GlassOpacitySlider.Value = PortaSettings.DefaultGlassOpacity;
         GlassTintPicker.SelectedIndex = TintIndex(PortaSettings.DefaultGlassTint);
         GlassBlurToggle.IsOn = true;
+        ShowSleepToggle.IsOn = true; // saved by its Toggled handler
     }
 
     private void GlassFlyout_Closed(object sender, object e)

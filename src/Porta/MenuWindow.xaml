@@ -722,6 +722,8 @@
                                               Toggled="ShowClockToggle_Toggled" />
                                 <ToggleSwitch x:Name="ShowLockToggle" Header="Show lock button"
                                               Toggled="ShowLockToggle_Toggled" />
+                                <ToggleSwitch x:Name="ShowSleepToggle" Header="Show sleep button"
+                                              Toggled="ShowSleepToggle_Toggled" />
                                 <ToggleSwitch x:Name="ShowUpdateOptionsToggle" Header="Show update options in the power menu"
                                               Toggled="ShowUpdateOptionsToggle_Toggled" />
                                 <ToggleSwitch x:Name="WikipediaToggle" Header="Search Wikipedia"
@@ -802,6 +804,11 @@
                     <Button x:Name="LockButton" Style="{StaticResource RailIconButton}" Click="Lock_Click" Visibility="Collapsed"
                             AutomationProperties.Name="Lock" ToolTipService.ToolTip="Lock">
                         <FontIcon Glyph="&#xE72E;" FontSize="16" />
+                    </Button>
+                    <!-- Sleeps straight away, no menu ("Show sleep button" hides it) -->
+                    <Button x:Name="SleepButton" Style="{StaticResource RailIconButton}" Click="Sleep_Click"
+                            AutomationProperties.Name="Sleep" ToolTipService.ToolTip="Sleep">
+                        <FontIcon Glyph="&#xE708;" FontSize="16" />
                     </Button>
                     <Button x:Name="PowerButton" Style="{StaticResource RailIconButton}"
                             AutomationProperties.Name="Power options" ToolTipService.ToolTip="Power">
