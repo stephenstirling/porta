@@ -890,7 +890,7 @@ public sealed partial class MenuWindow : Window
         _phunSearch = cts;
         try
         {
-            await Task.Delay(350, cts.Token);
+            await Task.Delay(1000, cts.Token); // only once typing has paused for a second
             var results = await PhunSearch.SearchAsync(query, cts.Token);
             if (cts.IsCancellationRequested || !ReferenceEquals(_phunSearch, cts) ||
                 SearchBox.Text.Trim() != query || !App.Settings.Current.SearchPhun) return;
@@ -913,6 +913,21 @@ public sealed partial class MenuWindow : Window
         if (query.Length < 3) return;
         HideMenu();
         Launcher.Open(PhunSearch.BuildSearchUrl(query));
+    }
+
+    /// <summary>The mouse is over a Phun row: its title (only) looks like a link, underlined in the accent colour.</summary>
+    private void PhunRow_PointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.FindName("PhunTitle") is not TextBlock title) return;
+        title.TextDecorations = Windows.UI.Text.TextDecorations.Underline;
+        if (title.Tag is Brush accent) title.Foreground = accent;
+    }
+
+    private void PhunRow_PointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.FindName("PhunTitle") is not TextBlock title) return;
+        title.TextDecorations = Windows.UI.Text.TextDecorations.None;
+        title.ClearValue(TextBlock.ForegroundProperty);
     }
 
     private void Phun_ItemClick(object sender, ItemClickEventArgs e)
