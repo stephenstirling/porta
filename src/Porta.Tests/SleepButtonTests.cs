@@ -92,9 +92,38 @@ public sealed class SleepButtonTests
 
         foreach (var part in new[] { "SleepButton", "PowerPillDivider", "PowerPillFill" })
             Assert.Contains($"{part}.Visibility = visibility;", apply);
-        Assert.Contains("PowerButton.Height = showSleep ? 34 : 40;", apply);          // 40 px, as before
+        Assert.Contains("PowerButton.Width = showSleep ? double.NaN : 40;", apply);   // 40 x 40 px, as before
+        Assert.Contains("PowerButton.Height = showSleep ? 34 : 40;", apply);
+        Assert.Contains("PowerButton.Padding = showSleep ? new Thickness(10, 0, 12, 0) : new Thickness(0);", apply);
         Assert.Contains("new CornerRadius(10)", apply);                                // RailIconButton's own rounding
         Assert.Contains("ApplySleepPill(s.ShowSleepButton);", code);
+    }
+
+    [Fact]
+    public void The_pill_is_evenly_padded_and_the_bottom_row_lines_up()
+    {
+        var xaml = Source("MenuWindow.xaml");
+        var sleep = Regex.Match(xaml, "<Button x:Name=\"SleepButton\".*?</Button>", RegexOptions.Singleline).Value;
+        var power = Regex.Match(xaml, "<Button x:Name=\"PowerButton\".*?<Button.Flyout>", RegexOptions.Singleline).Value;
+
+        // Equal space each side of the divider (12 px), and the same 14 px to each rounded end.
+        Assert.Contains("Padding=\"14,0,12,0\"", sleep);
+        Assert.Contains("Spacing=\"8\"", sleep);
+        Assert.Contains("Padding=\"10,0,12,0\"", power);               // + 2 px inside the 18 px box = 12 and 14
+        Assert.Contains("<Grid Width=\"18\" Height=\"18\">", power);
+        Assert.Contains("<FontIcon Glyph=\"&#xE7E8;\" FontSize=\"14\" />", power);
+        Assert.Contains("<FontIcon Glyph=\"&#xE708;\" FontSize=\"14\"", sleep);
+        Assert.Contains("<FontIcon Glyph=\"&#xE790;\" FontSize=\"14\" />", xaml);   // the palette icon: the same size
+
+        // The palette icon starts where the Documents icon does: panel padding 12 + button padding 12 = 24 px,
+        // and panel padding 12 + margin 3 + (32 - 14) / 2 inside the button = 24 px.
+        Assert.Contains("<Grid Padding=\"12,58,12,14\" RowSpacing=\"4\">", xaml);
+        Assert.Contains("<Setter Property=\"Padding\" Value=\"12,0\" />", xaml);
+        Assert.Matches("Width=\"32\" Height=\"32\" Opacity=\"0.6\" Margin=\"3,0,0,0\" HorizontalAlignment=\"Left\" VerticalAlignment=\"Center\"", xaml);
+        Assert.Equal(12 + 12, 12 + 3 + (32 - 14) / 2);
+
+        // The pill ends at the panel's right margin, on the same centre line as the palette button.
+        Assert.Contains("<StackPanel Grid.Column=\"2\" Orientation=\"Horizontal\" Spacing=\"4\" HorizontalAlignment=\"Right\" VerticalAlignment=\"Center\">", xaml);
     }
 
     [Fact]

@@ -654,16 +654,19 @@
                 </StackPanel>
             </Border>
 
-            <!-- Bottom: Porta's settings (small and quiet), then the power button in the middle ("Show lock button" adds a lock button beside it) -->
+            <!-- Bottom, on one centre line: Porta's settings (small and quiet) on the left, its icon lined up with the
+                 icons above (12 px panel padding + 3 px margin + 9 px inside the 32 px button = 24 px, the same as
+                 Documents: 12 px panel padding + 12 px button padding); the Sleep | Power pill on the right, ending at
+                 the panel's right margin ("Show lock button" adds a lock button to its left) -->
             <Grid Grid.Row="4" Margin="0,6,0,0" Height="40">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
                 <!-- Glass strength and Porta's switches (moves to Settings when that window exists) -->
-                <Button Style="{StaticResource RailIconButton}" Width="32" Height="32" Opacity="0.6" HorizontalAlignment="Left" VerticalAlignment="Center"
+                <Button Style="{StaticResource RailIconButton}" Width="32" Height="32" Opacity="0.6" Margin="3,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
                         AutomationProperties.Name="Porta settings" ToolTipService.ToolTip="Porta settings">
                     <FontIcon Glyph="&#xE790;" FontSize="14" />
                     <Button.Flyout>
@@ -800,7 +803,7 @@
                     </Button.Flyout>
                 </Button>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Button x:Name="LockButton" Style="{StaticResource RailIconButton}" Click="Lock_Click" Visibility="Collapsed"
                             AutomationProperties.Name="Lock" ToolTipService.ToolTip="Lock">
                         <FontIcon Glyph="&#xE72E;" FontSize="16" />
@@ -818,9 +821,11 @@
                         <Border x:Name="PowerPillFill" Grid.ColumnSpan="3" CornerRadius="17"
                                 Background="{ThemeResource SubtleFillColorSecondaryBrush}" IsHitTestVisible="False" />
                         <Button x:Name="SleepButton" Style="{StaticResource RailIconButton}" Click="Sleep_Click"
-                                Width="NaN" Height="34" CornerRadius="17,0,0,17" Padding="12,0,10,0"
+                                Width="NaN" Height="34" CornerRadius="17,0,0,17" Padding="14,0,12,0"
                                 AutomationProperties.Name="Sleep" ToolTipService.ToolTip="Put the PC to sleep">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
+                            <!-- 14 px to the rounded end, 12 px to the divider; 8 px between moon and word (both carry a
+                                 little empty space of their own, so the visible gap is about 6) -->
+                            <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon Glyph="&#xE708;" FontSize="14" VerticalAlignment="Center" />
                                 <TextBlock Text="Sleep" FontSize="13" VerticalAlignment="Center" />
                             </StackPanel>
@@ -828,11 +833,13 @@
                         <Rectangle x:Name="PowerPillDivider" Grid.Column="1" Width="1" Height="18" VerticalAlignment="Center"
                                    Fill="{ThemeResource DividerStrokeColorDefaultBrush}" IsHitTestVisible="False" />
                         <Button x:Name="PowerButton" Grid.Column="2" Style="{StaticResource RailIconButton}"
-                                Height="34" CornerRadius="0,17,17,0"
+                                Width="NaN" Height="34" CornerRadius="0,17,17,0" Padding="10,0,12,0"
                                 AutomationProperties.Name="Power options" ToolTipService.ToolTip="Power options">
-                            <!-- The orange dot: Windows has updates waiting (like the badge on Windows' own power button) -->
-                            <Grid Width="20" Height="20">
-                                <FontIcon Glyph="&#xE7E8;" FontSize="16" />
+                            <!-- The orange dot: Windows has updates waiting (like the badge on Windows' own power button).
+                                 A 14 px icon (as the palette's) in an 18 px box: 12 px from the divider, 14 px from the
+                                 rounded end, mirroring the Sleep half; 40 x 34 px in all. -->
+                            <Grid Width="18" Height="18">
+                                <FontIcon Glyph="&#xE7E8;" FontSize="14" />
                                 <Ellipse x:Name="UpdateDot" Width="7" Height="7" Fill="#F7630C" Visibility="Collapsed"
                                          HorizontalAlignment="Right" VerticalAlignment="Top" />
                             </Grid>

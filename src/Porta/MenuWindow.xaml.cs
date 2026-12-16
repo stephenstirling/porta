@@ -1521,7 +1521,9 @@ public sealed partial class MenuWindow : Window
         SleepButton.Visibility = visibility;
         PowerPillDivider.Visibility = visibility;
         PowerPillFill.Visibility = visibility;
+        PowerButton.Width = showSleep ? double.NaN : 40;
         PowerButton.Height = showSleep ? 34 : 40;
+        PowerButton.Padding = showSleep ? new Thickness(10, 0, 12, 0) : new Thickness(0);
         PowerButton.CornerRadius = showSleep ? new CornerRadius(0, 17, 17, 0) : new CornerRadius(10);
     }
 
