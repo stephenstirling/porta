@@ -1455,6 +1455,7 @@ public sealed partial class MenuWindow : Window
         ShowControlPanelToggle.IsOn = s.ShowControlPanel;
         ShowClockToggle.IsOn = s.ShowClockCard;
         ShowLockToggle.IsOn = s.ShowLockButton;
+        ShowSleepToggle.IsOn = s.ShowSleepButton;
         ShowUpdateOptionsToggle.IsOn = s.ShowUpdateOptions;
         StartAtSignInToggle.IsOn = s.StartAtSignIn == true;
         ApplyLayoutSettings();
@@ -1467,6 +1468,7 @@ public sealed partial class MenuWindow : Window
         ControlPanelRow.Visibility = s.ShowControlPanel ? Visibility.Visible : Visibility.Collapsed;
         ClockCard.Visibility = s.ShowClockCard ? Visibility.Visible : Visibility.Collapsed;
         LockButton.Visibility = s.ShowLockButton ? Visibility.Visible : Visibility.Collapsed;
+        ApplySleepPill(s.ShowSleepButton);
         ApplyUpdateOptions();
         RefreshRecent();
     }
@@ -1508,6 +1510,27 @@ public sealed partial class MenuWindow : Window
     {
         if (App.Settings.Current.ShowLockButton == ShowLockToggle.IsOn) return;
         App.Settings.Current.ShowLockButton = ShowLockToggle.IsOn;
+        App.Settings.Save();
+        ApplyLayoutSettings();
+    }
+
+    /// <summary>Sleep | Power as one split pill, or (sleep button off) the power button round on its own as before.</summary>
+    private void ApplySleepPill(bool showSleep)
+    {
+        var visibility = showSleep ? Visibility.Visible : Visibility.Collapsed;
+        SleepButton.Visibility = visibility;
+        PowerPillDivider.Visibility = visibility;
+        PowerPillFill.Visibility = visibility;
+        PowerButton.Width = showSleep ? double.NaN : 40;
+        PowerButton.Height = showSleep ? 34 : 40;
+        PowerButton.Padding = showSleep ? new Thickness(10, 0, 12, 0) : new Thickness(0);
+        PowerButton.CornerRadius = showSleep ? new CornerRadius(0, 17, 17, 0) : new CornerRadius(10);
+    }
+
+    private void ShowSleepToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.ShowSleepButton == ShowSleepToggle.IsOn) return;
+        App.Settings.Current.ShowSleepButton = ShowSleepToggle.IsOn;
         App.Settings.Save();
         ApplyLayoutSettings();
     }
@@ -2285,6 +2308,7 @@ public sealed partial class MenuWindow : Window
         GlassOpacitySlider.Value = PortaSettings.DefaultGlassOpacity;
         GlassTintPicker.SelectedIndex = TintIndex(PortaSettings.DefaultGlassTint);
         GlassBlurToggle.IsOn = true;
+        ShowSleepToggle.IsOn = true; // saved by its Toggled handler
     }
 
     private void GlassFlyout_Closed(object sender, object e)
