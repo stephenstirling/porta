@@ -41,7 +41,7 @@ public sealed class IconQualityTests
     public void Every_list_asks_for_its_own_drawn_size()
     {
         var xaml = Source("MenuWindow.xaml");
-        Assert.Contains($"<Image Source=\"{{x:Bind Icon, Mode=OneWay}}\" Width=\"{MenuLayout.PinnedIconSize}\" Height=\"{MenuLayout.PinnedIconSize}\" />", xaml);
+        Assert.Contains($"<Image Source=\"{{x:Bind App.Icon, Mode=OneWay}}\" Width=\"{MenuLayout.PinnedIconSize}\" Height=\"{MenuLayout.PinnedIconSize}\" />", xaml);
         Assert.Contains($"<Image Source=\"{{x:Bind SmallIcon, Mode=OneWay}}\" Width=\"{MenuLayout.RowIconSize}\" Height=\"{MenuLayout.RowIconSize}\" />", xaml);
         // Recent and files in search: hidden while a real preview shows in the icon's place
         Assert.Contains($"<Image Source=\"{{x:Bind Icon, Mode=OneWay}}\" Width=\"{MenuLayout.RowIconSize}\" Height=\"{MenuLayout.RowIconSize}\" Visibility=\"{{x:Bind NoPreviewVisibility, Mode=OneWay}}\" />", xaml);

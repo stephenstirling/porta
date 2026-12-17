@@ -188,7 +188,7 @@ public sealed class MenuLayoutTests
         Assert.Contains($"<Grid Padding=\"{side},{TopPadding},{side},{BottomPadding}\"", xaml);
         Assert.Contains($"<Grid Padding=\"12,{RailTop},12,{RailBottom}\" RowSpacing=\"4\">", xaml);
         Assert.Contains($"<StackPanel Spacing=\"{PictureGap}\" Margin=\"0,0,0,{NameMargin}\">", xaml);
-        Assert.Matches($"x:Name=\"PinnedGrid\" Margin=\"0,0,-{gutter},0\" Padding=\"0,0,{gutter},0\"", xaml);
+        Assert.Matches($"x:Name=\"PinnedScroller\" Margin=\"0,0,-{gutter},0\" Padding=\"0,0,{gutter},0\"", xaml);
         Assert.Matches($"MaximumRowsOrColumns=\"{MenuLayout.PinnedColumns}\" ItemWidth=\"\\d+\" ItemHeight=\"{MenuLayout.PinnedCellHeight}\"", xaml);
         Assert.Matches($"<Setter Property=\"Margin\" Value=\"{ItemMargin}\" />", xaml);
         Assert.Matches(new Regex($"x:Name=\"SearchBox\"[^>]*Height=\"{SearchBox}\""), xaml);

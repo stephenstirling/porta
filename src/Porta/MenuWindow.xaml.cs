@@ -29,7 +29,6 @@ public sealed partial class MenuWindow : Window
     private readonly IntPtr _hwnd;
     private readonly PanelBackdrop _backdrop;
     private readonly ClearBackdrop _clearBackdrop;
-    private readonly ObservableCollection<AppEntry> _pinned = [];
     private readonly ObservableCollection<RecentItem> _recent = [];
     private readonly ObservableCollection<AppEntry> _results = [];
     private readonly ObservableCollection<GameEntry> _games = [];
@@ -107,8 +106,8 @@ public sealed partial class MenuWindow : Window
         _focusTimer.Tick += (_, _) => CheckFocus();
         _outsideClicks.ClickedElsewhere += () => DispatcherQueue.TryEnqueue(OnClickedElsewhere);
 
-        PinnedGrid.ItemsSource = _pinned;
-        _pinned.CollectionChanged += (_, _) => UpdatePinnedAndRecentSplit();
+        PinnedSections.ItemsSource = _sections;
+        FolderTiles.ItemsSource = _folderTiles;
         RecentList.ItemsSource = _recent;
         ResultsList.ItemsSource = _results;
         GamesList.ItemsSource = _games;
@@ -324,8 +323,6 @@ public sealed partial class MenuWindow : Window
             && process == (uint)Environment.ProcessId;
     }
 
-    private void PinnedGrid_DragItemsStarting(object sender, DragItemsStartingEventArgs e) => _dragging = true;
-
     /// <summary>Opens centred above the taskbar on whichever screen the pointer is on.</summary>
     private void PlaceAboveTaskbar()
     {
@@ -361,6 +358,8 @@ public sealed partial class MenuWindow : Window
 
     private void ResetView()
     {
+        if (_openFolder is not null) { CommitFolderName(); HideFolder(); }
+        CancelGroupRename();
         SearchBox.Text = "";
         _showingAllApps = false;
         AllAppsZoom.IsZoomedInViewActive = true;
@@ -410,14 +409,493 @@ public sealed partial class MenuWindow : Window
         return char.IsLetter(c) ? c.ToString() : "#";
     }
 
+    // ---------- Pinned: groups, folders, and dragging pins around ----------
+
+    private readonly ObservableCollection<PinSection> _sections = [];
+    private readonly ObservableCollection<PinTile> _folderTiles = [];
+    private PinItem? _openFolder;         // the folder shown over the grid
+    private PinSection? _editingSection;  // the group whose heading is being renamed
+    private PinTile? _dragTile;           // the pin being dragged, in Pinned or in the open folder
+    private bool _dragFromFolder, _droppedOutOfFolder;
+    private PinTile? _hintTile;           // the tile showing where the dragged pin would land
+
+    private static List<PinItem> Pins => App.Settings.ActiveProfile.Pins;
+
     private void RebuildPinned()
     {
-        _pinned.Clear();
-        foreach (var pin in App.Settings.ActiveProfile.Pins)
+        _hintTile = null;
+        _sections.Clear();
+        foreach (var section in PinLayout.Sections(Pins))
         {
-            if (pin.Kind == "App" && pin.AppId is not null && App.Catalog.TryGet(pin.AppId, out var app))
-                _pinned.Add(app);
+            var view = new PinSection { Header = section.Header };
+            foreach (var pin in section.Items)
+                if (Tile(pin) is { } tile) view.Tiles.Add(tile);
+            _sections.Add(view);
         }
+
+        if (_openFolder is not null)
+        {
+            if (Pins.Contains(_openFolder) && _openFolder.Kind == PinLayout.Folder) RefreshFolderTiles();
+            else HideFolder(); // it was ungrouped, or turned back into its last app
+        }
+        UpdatePinnedAndRecentSplit();
+    }
+
+    /// <summary>The tile for a pin: an installed app, or a folder with at least one installed app.</summary>
+    private static PinTile? Tile(PinItem pin)
+    {
+        if (pin.Kind == PinLayout.Folder)
+        {
+            var apps = (pin.Children ?? [])
+                .Select(c => c.AppId is not null && App.Catalog.TryGet(c.AppId, out var a) ? a : null)
+                .OfType<AppEntry>().ToList();
+            return apps.Count == 0 ? null : new PinTile { Pin = pin, Apps = apps };
+        }
+        return pin.AppId is not null && App.Catalog.TryGet(pin.AppId, out var app) ? new PinTile { Pin = pin, App = app } : null;
+    }
+
+    private void PinTile_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is not PinTile tile) return;
+        if (tile.IsFolder) OpenFolder(tile.Pin);
+        else if (tile.App is { } app) Launch(app);
+    }
+
+    /// <summary>The three columns share each grid's width evenly, so they fill the panel at any size or scaling.</summary>
+    private void PinTiles_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is GridView grid && grid.ItemsPanelRoot is ItemsWrapGrid panel)
+            panel.ItemWidth = MenuLayout.PinnedCellWidth(e.NewSize.Width - grid.Padding.Left - grid.Padding.Right);
+    }
+
+    /// <summary>Screen readers say the app's name, or the folder's name and how many apps it holds.</summary>
+    private void PinTiles_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
+    {
+        if (args.Item is PinTile tile)
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(args.ItemContainer, tile.AutomationName);
+    }
+
+    // ----- Folders -----
+
+    private void OpenFolder(PinItem folder, bool rename = false)
+    {
+        CancelGroupRename();
+        _openFolder = folder;
+        RefreshFolderTiles();
+        FolderNameBox.Text = folder.Name ?? PinLayout.DefaultFolderName;
+        FolderOverlay.Visibility = Visibility.Visible;
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (_openFolder != folder) return;
+            if (rename)
+            {
+                FolderNameBox.Focus(FocusState.Programmatic);
+                FolderNameBox.SelectAll();
+            }
+            else (FolderTiles.ContainerFromIndex(0) as Control)?.Focus(FocusState.Programmatic);
+        });
+    }
+
+    private void RefreshFolderTiles()
+    {
+        _folderTiles.Clear();
+        foreach (var child in _openFolder?.Children ?? [])
+            if (Tile(child) is { } tile) _folderTiles.Add(tile);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(FolderCard,
+            $"{_openFolder?.Name}, folder, {_folderTiles.Count} {(_folderTiles.Count == 1 ? "app" : "apps")}");
+    }
+
+    /// <summary>Closes the open folder, keeps its name, and puts the keyboard back on its tile.</summary>
+    private void CloseFolder()
+    {
+        if (_openFolder is not { } folder) return;
+        CommitFolderName();
+        HideFolder();
+        RebuildPinned();
+        FocusPinTile(folder);
+    }
+
+    private void HideFolder()
+    {
+        _openFolder = null;
+        FolderOverlay.Visibility = Visibility.Collapsed;
+        _folderTiles.Clear();
+    }
+
+    private void CommitFolderName()
+    {
+        if (_openFolder is null) return;
+        if (PinLayout.Rename(_openFolder, FolderNameBox.Text)) App.Settings.Save();
+        else FolderNameBox.Text = _openFolder.Name ?? PinLayout.DefaultFolderName; // a blank name keeps the old one
+    }
+
+    private void FolderNameBox_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != VirtualKey.Enter) return;
+        CommitFolderName();
+        (FolderTiles.ContainerFromIndex(0) as Control)?.Focus(FocusState.Keyboard);
+        e.Handled = true;
+    }
+
+    private void FolderNameBox_LostFocus(object sender, RoutedEventArgs e) => CommitFolderName();
+
+    /// <summary>A click on the dimmed area around the folder closes it; clicks on the folder itself don't.</summary>
+    private void FolderOverlay_Tapped(object sender, TappedRoutedEventArgs e)
+    {
+        if (ReferenceEquals(e.OriginalSource, FolderOverlay)) CloseFolder();
+    }
+
+    private void FocusPinTile(PinItem pin)
+    {
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            foreach (var section in _sections)
+            {
+                var tile = section.Tiles.FirstOrDefault(t => t.Pin == pin);
+                if (tile is null) continue;
+                var grid = FindDescendant<GridView>(PinnedSections.ContainerFromItem(section));
+                (grid?.ContainerFromItem(tile) as Control)?.Focus(FocusState.Programmatic);
+                return;
+            }
+        });
+    }
+
+    private static T? FindDescendant<T>(DependencyObject? root) where T : DependencyObject
+    {
+        if (root is null) return null;
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T found) return found;
+            if (FindDescendant<T>(child) is { } deeper) return deeper;
+        }
+        return null;
+    }
+
+    // ----- Groups -----
+
+    private void AddGroup()
+    {
+        var group = PinLayout.AddGroup(Pins);
+        App.Settings.Save();
+        RebuildPinned();
+        StartGroupRename(group);
+    }
+
+    private void StartGroupRename(PinItem group)
+    {
+        CancelGroupRename();
+        var section = _sections.FirstOrDefault(s => s.Header == group);
+        if (section is null) return;
+        section.IsEditing = true;
+        _editingSection = section;
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (FindDescendant<TextBox>(PinnedSections.ContainerFromItem(section)) is not { } box) return;
+            box.Text = section.Name;
+            box.Focus(FocusState.Programmatic);
+            box.SelectAll();
+            box.StartBringIntoView();
+        });
+    }
+
+    private void CancelGroupRename()
+    {
+        if (_editingSection is not { } section) return;
+        _editingSection = null;
+        section.IsEditing = false;
+    }
+
+    private void CommitGroupName(TextBox box)
+    {
+        if (box.DataContext is not PinSection { IsEditing: true, Header: { } group } section) return;
+        _editingSection = null;
+        section.IsEditing = false;
+        if (PinLayout.Rename(group, box.Text)) App.Settings.Save();
+        DispatcherQueue.TryEnqueue(RebuildPinned);
+    }
+
+    private void GroupName_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != VirtualKey.Enter || sender is not TextBox box) return;
+        var group = (box.DataContext as PinSection)?.Header;
+        CommitGroupName(box);
+        e.Handled = true;
+        if (group is not null) DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => FocusGroupHeader(group));
+    }
+
+    private void GroupName_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is TextBox box) CommitGroupName(box);
+    }
+
+    private void FocusGroupHeader(PinItem group)
+    {
+        var section = _sections.FirstOrDefault(s => s.Header == group);
+        FindDescendant<ContentControl>(PinnedSections.ContainerFromItem(section))?.Focus(FocusState.Programmatic);
+    }
+
+    /// <summary>F2 renames the focused folder or group (or the open folder). True when there was one.</summary>
+    private bool RenameFocused()
+    {
+        if (_openFolder is not null)
+        {
+            FolderNameBox.Focus(FocusState.Programmatic);
+            FolderNameBox.SelectAll();
+            return true;
+        }
+        switch (FocusManager.GetFocusedElement(Root.XamlRoot))
+        {
+            case GridViewItem { Content: PinTile { IsFolder: true } tile }:
+                OpenFolder(tile.Pin, rename: true);
+                return true;
+            case ContentControl { DataContext: PinSection { Header: { } group } }:
+                StartGroupRename(group);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    // ----- Right-click menus -----
+
+    private void PinTile_RightTapped(object sender, RightTappedRoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement element || element.DataContext is not PinTile tile) return;
+        var menu = tile.IsFolder ? FolderMenu(tile.Pin) : tile.App is { } app ? PinMenu(tile.Pin, app) : null;
+        menu?.ShowAt(element, e.GetPosition(element));
+        e.Handled = true;
+    }
+
+    private MenuFlyout FolderMenu(PinItem folder)
+    {
+        var rename = new MenuFlyoutItem { Text = "Rename", Icon = new FontIcon { Glyph = "\uE8AC" } };
+        rename.Click += (_, _) => OpenFolder(folder, rename: true);
+        var ungroup = new MenuFlyoutItem { Text = "Ungroup", Icon = new FontIcon { Glyph = "\uF168" } };
+        ungroup.Click += (_, _) =>
+        {
+            PinLayout.Ungroup(Pins, folder);
+            App.Settings.Save();
+            RebuildPinned();
+        };
+        var menu = new MenuFlyout();
+        menu.Items.Add(rename);
+        menu.Items.Add(ungroup);
+        return menu;
+    }
+
+    /// <summary>An app's usual menu, plus "Add to folder" and, inside a folder, "Remove from folder".</summary>
+    private MenuFlyout PinMenu(PinItem pin, AppEntry app)
+    {
+        var menu = AppMenu(app);
+        var inFolder = PinLayout.FolderOf(Pins, pin);
+
+        var add = new MenuFlyoutSubItem { Text = "Add to folder", Icon = new FontIcon { Glyph = "\uE8B7" } };
+        foreach (var folder in PinLayout.Folders(Pins).Where(f => f != inFolder).ToList())
+        {
+            var into = new MenuFlyoutItem { Text = folder.Name ?? PinLayout.DefaultFolderName };
+            into.Click += (_, _) =>
+            {
+                PinLayout.AddToFolder(Pins, pin, folder);
+                App.Settings.Save();
+                RebuildPinned();
+            };
+            add.Items.Add(into);
+        }
+        if (add.Items.Count > 0) add.Items.Add(new MenuFlyoutSeparator());
+        var newFolder = new MenuFlyoutItem { Text = "New folder", Icon = new FontIcon { Glyph = "\uE8F4" } };
+        newFolder.Click += (_, _) =>
+        {
+            var folder = PinLayout.NewFolder(Pins, pin);
+            App.Settings.Save();
+            RebuildPinned();
+            if (folder is not null) OpenFolder(folder, rename: true);
+        };
+        add.Items.Add(newFolder);
+        menu.Items.Insert(1, add);
+
+        if (inFolder is not null)
+        {
+            var remove = new MenuFlyoutItem { Text = "Remove from folder", Icon = new FontIcon { Glyph = "\uE8DE" } };
+            remove.Click += (_, _) =>
+            {
+                PinLayout.RemoveFromFolder(Pins, pin);
+                App.Settings.Save();
+                RebuildPinned();
+            };
+            menu.Items.Insert(2, remove);
+        }
+        return menu;
+    }
+
+    private void PinHeader_RightTapped(object sender, RightTappedRoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement element || element.DataContext is not PinSection { Header: { } group }) return;
+        var rename = new MenuFlyoutItem { Text = "Rename group", Icon = new FontIcon { Glyph = "\uE8AC" } };
+        rename.Click += (_, _) => StartGroupRename(group);
+        var remove = new MenuFlyoutItem { Text = "Remove group", Icon = new FontIcon { Glyph = "\uE74D" } };
+        remove.Click += (_, _) =>
+        {
+            PinLayout.RemoveGroup(Pins, group); // its apps stay, in the group above
+            App.Settings.Save();
+            RebuildPinned();
+        };
+        var menu = new MenuFlyout();
+        menu.Items.Add(rename);
+        menu.Items.Add(remove);
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(AddGroupItem());
+        menu.ShowAt(element, e.GetPosition(element));
+        e.Handled = true;
+    }
+
+    /// <summary>Right-click on empty space in Pinned.</summary>
+    private void PinnedArea_RightTapped(object sender, RightTappedRoutedEventArgs e)
+    {
+        if (e.Handled) return;
+        var menu = new MenuFlyout();
+        menu.Items.Add(AddGroupItem());
+        menu.ShowAt(PinnedScroller, e.GetPosition(PinnedScroller));
+        e.Handled = true;
+    }
+
+    private MenuFlyoutItem AddGroupItem()
+    {
+        var item = new MenuFlyoutItem { Text = "Add group", Icon = new FontIcon { Glyph = "\uE710" } };
+        item.Click += (_, _) => AddGroup();
+        return item;
+    }
+
+    // ----- Dragging -----
+    // In Pinned, Porta places a dropped pin itself: onto the middle of an app makes a folder, onto a folder adds to
+    // it, near a tile's side puts it beside that tile, and on empty space or a heading puts it at that group's end.
+    // Inside an open folder, Windows' own reordering moves apps; the dimmed area around the folder takes one out.
+
+    private void PinTiles_DragItemsStarting(object sender, DragItemsStartingEventArgs e)
+    {
+        _dragging = true;
+        _dragTile = e.Items.FirstOrDefault() as PinTile;
+        _dragFromFolder = ReferenceEquals(sender, FolderTiles);
+        _droppedOutOfFolder = false;
+        e.Data.RequestedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
+    }
+
+    private void PinTiles_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs args) => EndPinDrag();
+
+    private void EndPinDrag()
+    {
+        _dragging = false;
+        _dragTile = null;
+        ShowHint(null, DropHint.None);
+    }
+
+    /// <summary>The tile under <paramref name="point"/> and where on it a drop would go; no tile means the group's end.</summary>
+    private (PinTile? Tile, DropHint Hint) DropTarget(GridView grid, Windows.Foundation.Point point)
+    {
+        foreach (var tile in grid.Items.OfType<PinTile>())
+        {
+            if (grid.ContainerFromItem(tile) is not FrameworkElement box) continue;
+            var b = box.TransformToVisual(grid).TransformBounds(new Windows.Foundation.Rect(0, 0, box.ActualWidth, box.ActualHeight));
+            var bounds = new Windows.Foundation.Rect(b.X - 2, b.Y - 2, b.Width + 4, b.Height + 4); // the 2 px margins count too
+            if (!bounds.Contains(point)) continue;
+            if (tile == _dragTile) return (tile, DropHint.None);
+            double across = (point.X - bounds.X) / Math.Max(1, bounds.Width);
+            if (_dragTile is { IsFolder: false } && across is >= 0.25 and <= 0.75) return (tile, DropHint.Onto); // folders don't nest
+            return (tile, across < 0.5 ? DropHint.Before : DropHint.After);
+        }
+        return (null, DropHint.None);
+    }
+
+    private void ShowHint(PinTile? tile, DropHint hint)
+    {
+        if (_hintTile is not null && _hintTile != tile) _hintTile.Hint = DropHint.None;
+        _hintTile = tile;
+        if (tile is not null) tile.Hint = hint;
+    }
+
+    private void PinTiles_DragOver(object sender, DragEventArgs e)
+    {
+        if (_dragTile is null || _dragFromFolder || sender is not GridView grid) return; // drags from outside Porta are ignored
+        var (target, hint) = DropTarget(grid, e.GetPosition(grid));
+        if (target == _dragTile)
+        {
+            e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.None;
+            ShowHint(null, DropHint.None);
+            return;
+        }
+        e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
+        e.DragUIOverride.IsGlyphVisible = false;
+        e.DragUIOverride.IsCaptionVisible = true;
+        e.DragUIOverride.Caption = hint != DropHint.Onto ? "Move here" : target!.IsFolder ? $"Add to {target.Name}" : "Make a folder";
+        ShowHint(target, hint);
+    }
+
+    private void PinTiles_DragLeave(object sender, DragEventArgs e) => ShowHint(null, DropHint.None);
+
+    private void PinTiles_Drop(object sender, DragEventArgs e)
+    {
+        if (_dragTile is not { } dragged || _dragFromFolder || sender is not GridView grid) return;
+        var (target, hint) = DropTarget(grid, e.GetPosition(grid));
+        if (target == dragged) return;
+        if (target is null) PinLayout.MoveToSectionEnd(Pins, dragged.Pin, (grid.DataContext as PinSection)?.Header);
+        else if (hint == DropHint.Onto && target.IsFolder) PinLayout.AddToFolder(Pins, dragged.Pin, target.Pin);
+        else if (hint == DropHint.Onto) PinLayout.MakeFolder(Pins, dragged.Pin, target.Pin);
+        else PinLayout.Move(Pins, dragged.Pin, target.Pin, after: hint == DropHint.After);
+        FinishPinDrop();
+    }
+
+    private void PinHeader_DragOver(object sender, DragEventArgs e)
+    {
+        if (_dragTile is null || _dragFromFolder || (sender as FrameworkElement)?.DataContext is not PinSection section) return;
+        e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
+        e.DragUIOverride.IsGlyphVisible = false;
+        e.DragUIOverride.Caption = $"Move to {section.Name}";
+        ShowHint(null, DropHint.None);
+    }
+
+    private void PinHeader_Drop(object sender, DragEventArgs e)
+    {
+        if (_dragTile is not { } dragged || _dragFromFolder || (sender as FrameworkElement)?.DataContext is not PinSection section) return;
+        PinLayout.MoveToSectionEnd(Pins, dragged.Pin, section.Header);
+        FinishPinDrop();
+    }
+
+    /// <summary>Saves, and rebuilds Pinned once the drag has finished with the grid it came from.</summary>
+    private void FinishPinDrop()
+    {
+        EndPinDrag();
+        App.Settings.Save();
+        DispatcherQueue.TryEnqueue(RebuildPinned);
+    }
+
+    private void FolderOverlay_DragOver(object sender, DragEventArgs e)
+    {
+        if (!_dragFromFolder || _dragTile is null || !ReferenceEquals(e.OriginalSource, FolderOverlay)) return;
+        e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
+        e.DragUIOverride.IsGlyphVisible = false;
+        e.DragUIOverride.Caption = "Take out of folder";
+    }
+
+    private void FolderOverlay_Drop(object sender, DragEventArgs e)
+    {
+        if (!_dragFromFolder || _dragTile is not { } dragged || !ReferenceEquals(e.OriginalSource, FolderOverlay)) return;
+        PinLayout.RemoveFromFolder(Pins, dragged.Pin);
+        App.Settings.Save();
+        _droppedOutOfFolder = true;
+    }
+
+    /// <summary>After a drag inside the open folder: keeps the new order, or shows the app that was taken out.</summary>
+    private void FolderTiles_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs args)
+    {
+        EndPinDrag();
+        if (_openFolder is null) return;
+        if (_droppedOutOfFolder) _droppedOutOfFolder = false;
+        else
+        {
+            PinLayout.SetFolderOrder(_openFolder, _folderTiles.Select(t => t.Pin));
+            App.Settings.Save();
+        }
+        DispatcherQueue.TryEnqueue(RebuildPinned); // the folder tile's preview follows; a folder left with one app closes
     }
 
     private const double RecentHeaderHeight = 22; // the "Recent" heading and its margin
@@ -434,8 +912,9 @@ public sealed partial class MenuWindow : Window
         double used = 3 * PinnedPanel.RowSpacing
                       + (showRecent ? RecentHeaderHeight : 0)
                       + (StartupInfoBar.IsOpen ? StartupInfoBar.ActualHeight : 0);
-        var (grid, rows) = MenuLayout.SplitPinnedAndRecent(PinnedPanel.ActualHeight - used, _pinned.Count, showRecent);
-        PinnedGrid.Height = grid;
+        var content = MenuLayout.PinnedContentHeight(_sections.Select(s => (s.Header is not null, s.Tiles.Count)));
+        var (grid, rows) = MenuLayout.SplitPinnedContentAndRecent(PinnedPanel.ActualHeight - used, content, showRecent);
+        PinnedScroller.Height = grid;
         if (showRecent && rows != _recentRows)
         {
             _recentRows = rows;
@@ -1945,6 +2424,22 @@ public sealed partial class MenuWindow : Window
 
         switch (e.Key)
         {
+            // Esc ends a group rename, then closes an open folder, before it clears the search or closes the menu.
+            case VirtualKey.Escape when _editingSection is { Header: { } editing }:
+                CancelGroupRename();
+                FocusGroupHeader(editing);
+                e.Handled = true;
+                break;
+
+            case VirtualKey.Escape when _openFolder is not null:
+                CloseFolder();
+                e.Handled = true;
+                break;
+
+            case VirtualKey.F2 when !searching && PinnedPanel.Visibility == Visibility.Visible:
+                e.Handled = RenameFocused();
+                break;
+
             case VirtualKey.Escape:
                 if (SearchBox.Text.Length > 0) SearchBox.Text = "";
                 else HideMenu();
@@ -2221,7 +2716,13 @@ public sealed partial class MenuWindow : Window
     private void Item_RightTapped(object sender, RightTappedRoutedEventArgs e)
     {
         if (sender is not FrameworkElement element || element.DataContext is not AppEntry app) return;
+        AppMenu(app).ShowAt(element, e.GetPosition(element));
+        e.Handled = true;
+    }
 
+    /// <summary>An app's right-click menu: pin or unpin, run as administrator, hide from All apps.</summary>
+    private MenuFlyout AppMenu(AppEntry app)
+    {
         bool pinned = App.Settings.IsPinned(app.Id);
         var pin = new MenuFlyoutItem
         {
@@ -2254,21 +2755,7 @@ public sealed partial class MenuWindow : Window
         menu.Items.Add(admin);
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(hide);
-        menu.ShowAt(element, e.GetPosition(element));
-        e.Handled = true;
-    }
-
-    /// <summary>The three columns share the grid's width evenly, so they fill the panel at any size or scaling.</summary>
-    private void PinnedGrid_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        if (PinnedGrid.ItemsPanelRoot is ItemsWrapGrid panel)
-            panel.ItemWidth = MenuLayout.PinnedCellWidth(e.NewSize.Width - PinnedGrid.Padding.Left - PinnedGrid.Padding.Right);
-    }
-
-    private void PinnedGrid_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs args)
-    {
-        _dragging = false;
-        App.Settings.SetPinOrder(_pinned.Select(a => a.Id));
+        return menu;
     }
 
     // ---------- Right-hand panel ----------

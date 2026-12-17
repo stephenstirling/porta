@@ -31,6 +31,17 @@ public static class MenuLayout
 
     public static int PinnedRows(int pins) => (Math.Max(0, pins) + PinnedColumns - 1) / PinnedColumns;
 
+    /// <summary>A named group's heading: a 28 px row with 6 px above it and 2 below.</summary>
+    public const int GroupHeaderHeight = 36;
+
+    /// <summary>The strip an empty named group keeps, to drop apps into.</summary>
+    public const int EmptyGroupHeight = 44;
+
+    /// <summary>The height Pinned needs for its groups: each heading, and each group's rows of tiles.</summary>
+    public static double PinnedContentHeight(IEnumerable<(bool Named, int Tiles)> sections) =>
+        sections.Sum(s => (s.Named ? GroupHeaderHeight : 0) +
+                          Math.Max(PinnedRows(s.Tiles) * PinnedCellHeight, s.Named && s.Tiles == 0 ? EmptyGroupHeight : 0));
+
     /// <summary>One Recent row (40 px item plus the list item's margins), and the fewest Recent rows ever shown.</summary>
     public const int RecentRowHeight = 44;
     public const int RecentMinRows = 3;
@@ -40,12 +51,16 @@ public static class MenuLayout
     /// grid takes the rows its pins need, Recent fills the rest and shows that many items. Recent never drops below
     /// <see cref="RecentMinRows"/>; with many pins the grid stops there and scrolls. With Recent off the grid takes it all.
     /// </summary>
-    public static (double GridHeight, int RecentRows) SplitPinnedAndRecent(double height, int pins, bool showRecent)
+    public static (double GridHeight, int RecentRows) SplitPinnedAndRecent(double height, int pins, bool showRecent) =>
+        SplitPinnedContentAndRecent(height, PinnedRows(pins) * PinnedCellHeight, showRecent);
+
+    /// <summary>The same, for pinned content of a given height (groups, headings and folders; see <see cref="PinnedContentHeight"/>).</summary>
+    public static (double GridHeight, int RecentRows) SplitPinnedContentAndRecent(double height, double content, bool showRecent)
     {
         height = Math.Max(0, height);
         if (!showRecent) return (height, 0);
         double gridMax = Math.Max(0, height - RecentMinRows * RecentRowHeight);
-        double grid = Math.Min(PinnedRows(pins) * PinnedCellHeight, gridMax);
+        double grid = Math.Min(content, gridMax);
         int recent = Math.Max(RecentMinRows, (int)((height - grid) / RecentRowHeight));
         return (grid, recent);
     }
