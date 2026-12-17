@@ -127,6 +127,55 @@ public sealed class PhunSearchTests
     private static string Source(string relative, [CallerFilePath] string here = "") =>
         File.ReadAllText(Path.Combine(Path.GetDirectoryName(here)!, "..", "Porta", relative));
 
+    /// <summary>The sign-in box every page shows a guest at the top (made-up markup in the forum's layout).</summary>
+    private const string SignInBox = """
+        <div id="loginBar"><form action="login/login" method="post" class="xenForm" id="login">
+          <h3>Log in or Sign up</h3><input type="text" name="login" /><input type="password" name="password" />
+        </form></div>
+        """;
+
+    [Fact]
+    public void A_results_page_with_the_sign_in_box_counts_as_results()
+    {
+        var html = Page(Result(601, "Pictures", "Garden lanterns", "A lantern.", "Outdoor Spaces", 15, "Dec 1, 2026 at 9:00 AM"))
+            .Replace("<body>", "<body>" + SignInBox);
+
+        Assert.Equal(PhunSearch.PageKind.Results, PhunSearch.Classify(html, PhunSearch.ParseHtml(html).Count));
+    }
+
+    [Fact]
+    public void A_no_results_page_with_the_sign_in_box_is_no_results_not_a_login_page()
+    {
+        var html = $"""
+            <html><head><title>Phun.org Forum</title></head><body>{SignInBox}
+            <div class="titleBar"><h1>Search Forums</h1></div>
+            <div class="importantMessage">No results found.</div>
+            </body></html>
+            """;
+
+        Assert.Empty(PhunSearch.ParseHtml(html));
+        Assert.Equal(PhunSearch.PageKind.NoResults, PhunSearch.Classify(html, 0));
+    }
+
+    [Theory]
+    [InlineData("<title>Log in | Forum</title>", "<form action=\"login/login\" method=\"post\" class=\"xenForm\" id=\"pageLogin\"><input type=\"password\" name=\"password\" /></form>")]
+    [InlineData("<title>Forum</title>", "<div class=\"errorPanel\">You must be logged-in to do that.</div>")]
+    public void A_real_login_page_is_a_login_page(string title, string body)
+    {
+        var html = $"<html><head>{title}</head><body>{body}</body></html>";
+
+        Assert.Equal(PhunSearch.PageKind.Login, PhunSearch.Classify(html, 0));
+    }
+
+    [Fact]
+    public void A_page_that_is_none_of_these_means_the_markup_changed()
+    {
+        var html = $"<html><head><title>Forum</title></head><body>{SignInBox}<ul class=\"newLayout\"><li>Garden lanterns</li></ul></body></html>";
+
+        Assert.Equal(PhunSearch.PageKind.Unrecognized, PhunSearch.Classify(html, 0));
+        Assert.Equal(PhunSearch.PageKind.Challenge, PhunSearch.Classify("<html><title>Just a moment...</title></html>", 0));
+    }
+
     [Fact]
     public void Searches_are_at_least_ten_seconds_apart()
     {
