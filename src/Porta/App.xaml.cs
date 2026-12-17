@@ -69,7 +69,9 @@ public partial class App : Application
         }
         ApplyStartAtSignIn();
         UiDispatcher = DispatcherQueue.GetForCurrentThread();
-        Icons = new IconLoader(UiDispatcher);
+        Interop.Native.GetCursorPos(out var pointer);
+        Icons = new IconLoader(UiDispatcher, Interop.Native.ScaleAtPoint(pointer));
+        Icons.ScaleChanged += () => { if (Catalog.IsLoaded) Catalog.RequestIcons(); };
 
         // Without its window Porta can't work: say why in porta.log and quit before taking the Win key,
         // so the normal Start menu keeps working.

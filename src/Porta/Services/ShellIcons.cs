@@ -5,9 +5,9 @@ using Microsoft.UI.Xaml.Media.Imaging;
 namespace Porta.Services;
 
 /// <summary>Gets the real Windows icon for an app, file or shortcut, the same one Explorer shows.</summary>
-internal static class ShellIcons
+public static class ShellIcons
 {
-    public sealed record Pixels(byte[] Bgra, int Width, int Height);
+    internal sealed record Pixels(byte[] Bgra, int Width, int Height);
 
     [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b")]
     private interface IShellItemImageFactory
@@ -42,7 +42,7 @@ internal static class ShellIcons
     private const int SIIGBF_ICONONLY = 0x4;
 
     /// <summary>Call from an STA thread. Returns null if Windows has no icon for the path.</summary>
-    public static Pixels? GetPixels(string parsingName, int size)
+    internal static Pixels? GetPixels(string parsingName, int size)
     {
         IntPtr hbmp = IntPtr.Zero;
         try
@@ -70,6 +70,7 @@ internal static class ShellIcons
             for (int i = 3; i < data.Length; i += 4) if (data[i] != 0) { anyAlpha = true; break; }
             if (!anyAlpha) for (int i = 3; i < data.Length; i += 4) data[i] = 255;
 
+            Premultiply(data);
             return new Pixels(data, w, h);
         }
         catch
@@ -82,8 +83,25 @@ internal static class ShellIcons
         }
     }
 
+    /// <summary>
+    /// Windows hands the icon over with straight alpha (each edge pixel's full colour plus how see-through it is), but
+    /// WinUI's bitmaps take premultiplied alpha (the colour already scaled by it). Without this the soft edge pixels
+    /// show at full colour and the outline looks hard and rough.
+    /// </summary>
+    public static void Premultiply(byte[] bgra)
+    {
+        for (int i = 0; i < bgra.Length; i += 4)
+        {
+            int a = bgra[i + 3];
+            if (a == 255) continue;
+            bgra[i] = (byte)((bgra[i] * a + 127) / 255);
+            bgra[i + 1] = (byte)((bgra[i + 1] * a + 127) / 255);
+            bgra[i + 2] = (byte)((bgra[i + 2] * a + 127) / 255);
+        }
+    }
+
     /// <summary>Call on the UI thread.</summary>
-    public static WriteableBitmap ToBitmap(Pixels px)
+    internal static WriteableBitmap ToBitmap(Pixels px)
     {
         var bitmap = new WriteableBitmap(px.Width, px.Height);
         using (var stream = bitmap.PixelBuffer.AsStream())

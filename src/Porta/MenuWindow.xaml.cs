@@ -212,6 +212,9 @@ public sealed partial class MenuWindow : Window
 
     public void ShowMenu(string? initialQuery = null)
     {
+        // Icons are made for the scale of the screen the menu opens on; on another scale they're made again.
+        Native.GetCursorPos(out var pointer);
+        App.Icons.SetScale(Native.ScaleAtPoint(pointer));
         ResetView();
         if (!string.IsNullOrWhiteSpace(initialQuery)) SearchBox.Text = initialQuery.Trim();
         RefreshRecent();
@@ -451,7 +454,7 @@ public sealed partial class MenuWindow : Window
         foreach (var item in RecentFiles.Load(_recentRows))
         {
             _recent.Add(item);
-            App.Icons.Request(item, item.LinkPath, 32);
+            App.Icons.RequestDrawnAt(item, item.LinkPath, MenuLayout.RowIconSize);
         }
         if (_recent.Count == 0) RecentHeader.Visibility = Visibility.Collapsed;
     }

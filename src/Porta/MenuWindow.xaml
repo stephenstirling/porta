@@ -66,7 +66,7 @@
                         <Border CornerRadius="8" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
                             <TextBlock Text="{x:Bind Initial}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
-                        <Image Source="{x:Bind Icon, Mode=OneWay}" Width="24" Height="24" />
+                        <Image Source="{x:Bind SmallIcon, Mode=OneWay}" Width="24" Height="24" />
                     </Grid>
                     <TextBlock Grid.Column="1" Text="{x:Bind Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </Grid>
