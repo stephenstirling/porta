@@ -26,6 +26,9 @@ public sealed class PortaSettings
     /// <summary>The Recent section under the pinned apps. Off by default; there was no switch for it before, so older files are switched off when they are read (see SettingsStore.Migrate).</summary>
     public bool ShowRecent { get; set; } = false;
 
+    /// <summary>Real previews (photos, video frames, documents) in Recent and recent files in search, like File Explorer. When off, no file is read for them.</summary>
+    public bool ShowRecentPreviews { get; set; } = true;
+
     /// <summary>The user's name in the right-hand list opens their folder.</summary>
     public bool ShowUserFolderLink { get; set; } = true;
 

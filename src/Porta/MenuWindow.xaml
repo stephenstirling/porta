@@ -215,7 +215,13 @@
                         <Border CornerRadius="8" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
                             <TextBlock Text="{x:Bind Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
-                        <Image Source="{x:Bind Icon, Mode=OneWay}" Width="28" Height="28" />
+                        <Image Source="{x:Bind Icon, Mode=OneWay}" Width="28" Height="28" Visibility="{x:Bind NoPreviewVisibility, Mode=OneWay}" />
+                        <!-- The file's real preview in a small rounded tile, in the icon's place -->
+                        <Border Width="28" Height="28" CornerRadius="6" Visibility="{x:Bind PreviewVisibility, Mode=OneWay}">
+                            <Border.Background>
+                                <ImageBrush ImageSource="{x:Bind Preview, Mode=OneWay}" Stretch="UniformToFill" />
+                            </Border.Background>
+                        </Border>
                     </Grid>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                         <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
@@ -448,7 +454,15 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <Image Source="{x:Bind Icon, Mode=OneWay}" Width="24" Height="24" />
+                                    <!-- The file's real preview (a photo, a video frame) in a small rounded tile, else its icon -->
+                                    <Grid Width="24" Height="24">
+                                        <Image Source="{x:Bind Icon, Mode=OneWay}" Width="24" Height="24" Visibility="{x:Bind NoPreviewVisibility, Mode=OneWay}" />
+                                        <Border CornerRadius="4" Visibility="{x:Bind PreviewVisibility, Mode=OneWay}">
+                                            <Border.Background>
+                                                <ImageBrush ImageSource="{x:Bind Preview, Mode=OneWay}" Stretch="UniformToFill" />
+                                            </Border.Background>
+                                        </Border>
+                                    </Grid>
                                     <TextBlock Grid.Column="1" Text="{x:Bind Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Grid.Column="2" Text="{x:Bind When}" VerticalAlignment="Center" FontSize="12"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -765,6 +779,8 @@
                                 </StackPanel>
                                 <ToggleSwitch x:Name="ShowRecentToggle" Header="Show recent items"
                                               Toggled="ShowRecentToggle_Toggled" />
+                                <ToggleSwitch x:Name="ShowRecentPreviewsToggle" Header="Show previews in Recent"
+                                              Toggled="ShowRecentPreviewsToggle_Toggled" />
                                 <ToggleSwitch x:Name="ShowUserFolderToggle" Header="Show my folder link"
                                               Toggled="ShowUserFolderToggle_Toggled" />
                                 <ToggleSwitch x:Name="ShowControlPanelToggle" Header="Show Control Panel"

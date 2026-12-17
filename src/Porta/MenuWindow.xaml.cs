@@ -455,6 +455,7 @@ public sealed partial class MenuWindow : Window
         {
             _recent.Add(item);
             App.Icons.RequestDrawnAt(item, item.LinkPath, MenuLayout.RowIconSize);
+            App.Icons.RequestPreview(item, item.TargetPath, MenuLayout.RowIconSize);
         }
         if (_recent.Count == 0) RecentHeader.Visibility = Visibility.Collapsed;
     }
@@ -1443,6 +1444,7 @@ public sealed partial class MenuWindow : Window
     {
         var s = App.Settings.Current;
         ShowRecentToggle.IsOn = s.ShowRecent;
+        ShowRecentPreviewsToggle.IsOn = s.ShowRecentPreviews;
         ShowUserFolderToggle.IsOn = s.ShowUserFolderLink;
         ShowControlPanelToggle.IsOn = s.ShowControlPanel;
         ShowClockToggle.IsOn = s.ShowClockCard;
@@ -1472,6 +1474,14 @@ public sealed partial class MenuWindow : Window
         App.Settings.Save();
         ApplyLayoutSettings();
         UpdatePinnedAndRecentSplit();
+    }
+
+    private void ShowRecentPreviewsToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.ShowRecentPreviews == ShowRecentPreviewsToggle.IsOn) return;
+        App.Settings.Current.ShowRecentPreviews = ShowRecentPreviewsToggle.IsOn;
+        App.Settings.Save();
+        RefreshRecent();
     }
 
     private void ShowUserFolderToggle_Toggled(object sender, RoutedEventArgs e)
@@ -2301,6 +2311,7 @@ public sealed partial class MenuWindow : Window
         GlassTintPicker.SelectedIndex = TintIndex(PortaSettings.DefaultGlassTint);
         GlassBlurToggle.IsOn = true;
         ShowSleepToggle.IsOn = true; // saved by its Toggled handler
+        ShowRecentPreviewsToggle.IsOn = true; // likewise
     }
 
     private void GlassFlyout_Closed(object sender, object e)

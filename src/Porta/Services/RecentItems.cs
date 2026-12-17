@@ -139,6 +139,7 @@ public static class RecentItems
                 entry.IconScale = App.Icons.Scale;
                 App.Icons.RequestDrawnAt(entry, entry.FullPath, MenuLayout.PathRowIconSize);
             }
+            App.Icons.RequestPreview(entry, entry.IsFolder ? null : entry.FullPath, MenuLayout.PathRowIconSize);
             if (results.Count == max) break;
         }
         return results;

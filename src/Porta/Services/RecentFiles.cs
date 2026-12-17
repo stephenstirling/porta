@@ -16,32 +16,35 @@ public static class RecentFiles
         return Directory.EnumerateFiles(folder, "*.lnk")
             .Select(path => new FileInfo(path))
             .OrderByDescending(f => f.LastWriteTime)
-            .Where(f => IsRealFileOrFolder(f))
+            .Select(f => (Link: f, Target: RealFileOrFolder(f)))
+            .Where(x => x.Target is not null)
             .Take(count)
-            .Select(f => new RecentItem
+            .Select(x => new RecentItem
             {
-                Name = Path.GetFileNameWithoutExtension(f.Name),
-                LinkPath = f.FullName,
-                When = Ago(f.LastWriteTime),
+                Name = Path.GetFileNameWithoutExtension(x.Link.Name),
+                LinkPath = x.Link.FullName,
+                TargetPath = x.Target,
+                When = Ago(x.Link.LastWriteTime),
             })
             .ToList();
     }
 
     /// <summary>
     /// Skips app and web links that Windows also drops in Recent (ms-gamingoverlay, ms-screenclip,
-    /// .url files, other protocol shortcuts): only shortcuts to files and folders that exist are kept.
+    /// .url files, other protocol shortcuts): only shortcuts to files and folders that exist are kept. Returns the
+    /// file or folder the shortcut opens, or null to skip it.
     /// </summary>
-    private static bool IsRealFileOrFolder(FileInfo link)
+    private static string? RealFileOrFolder(FileInfo link)
     {
         var name = Path.GetFileNameWithoutExtension(link.Name);
-        if (name.StartsWith("ms-", StringComparison.OrdinalIgnoreCase)) return false;
-        if (name.EndsWith(".url", StringComparison.OrdinalIgnoreCase)) return false;
+        if (name.StartsWith("ms-", StringComparison.OrdinalIgnoreCase)) return null;
+        if (name.EndsWith(".url", StringComparison.OrdinalIgnoreCase)) return null;
 
         var target = TargetPath(link.FullName);
-        if (string.IsNullOrEmpty(target)) return false; // protocol shortcuts have no file path
-        if (target.EndsWith(".url", StringComparison.OrdinalIgnoreCase)) return false;
-        if (target.StartsWith(@"\\")) return true;   // network: don't wait on a NAS that's asleep
-        return File.Exists(target) || Directory.Exists(target);
+        if (string.IsNullOrEmpty(target)) return null; // protocol shortcuts have no file path
+        if (target.EndsWith(".url", StringComparison.OrdinalIgnoreCase)) return null;
+        if (target.StartsWith(@"\\")) return target;   // network: don't wait on a NAS that's asleep
+        return File.Exists(target) || Directory.Exists(target) ? target : null;
     }
 
     internal static string? TargetPath(string linkPath)
