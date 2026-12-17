@@ -16,6 +16,8 @@
                     <!-- Right pane: a slightly lighter frosted tint than the left, with a soft border of its own -->
                     <SolidColorBrush x:Key="PortaRailBrush" Color="#FFFFFF" Opacity="0.05" />
                     <SolidColorBrush x:Key="PortaRailBorderBrush" Color="#FFFFFF" Opacity="0.06" />
+                    <!-- Behind article pictures: a photo covers it; a see-through picture (a dark logo) shows on it -->
+                    <SolidColorBrush x:Key="PortaPictureTileBrush" Color="#E6E9F0" Opacity="0.92" />
                     <!-- The picture's thin ring -->
                     <SolidColorBrush x:Key="PortaHairlineBrush" Color="#FFFFFF" Opacity="0.05" />
                     <!-- Search magnifier, two colours: a periwinkle lens (ring, and a lighter see-through fill) and a teal-green handle -->
@@ -26,6 +28,8 @@
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="PortaRailBrush" Color="#FFFFFF" Opacity="0.22" />
                     <SolidColorBrush x:Key="PortaRailBorderBrush" Color="#0F1428" Opacity="0.05" />
+                    <!-- Light mode: pictures already sit on light glass -->
+                    <SolidColorBrush x:Key="PortaPictureTileBrush" Color="Transparent" />
                     <SolidColorBrush x:Key="PortaHairlineBrush" Color="#0F1428" Opacity="0.04" />
                     <!-- Deeper in light mode so both parts stand out on white glass (at least 3:1 over white) -->
                     <SolidColorBrush x:Key="PortaSearchLensBrush" Color="#4F6BD8" />
@@ -99,12 +103,18 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <!-- Letter tile until (and unless) the article's picture arrives; the picture fills the box, centre-cropped -->
+                    <!-- An icon for the kind of article (TV, film, place...) until (and unless) its picture arrives; the picture
+                         fills the box, centre-cropped -->
                     <Grid Width="40" Height="40">
                         <Border CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}"
                                 Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
-                            <TextBlock Text="{x:Bind Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <FontIcon Glyph="{x:Bind CategoryGlyph}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </Border>
+                        <!-- In dark mode a soft light tile sits behind the picture, 1 px inside it so it never peeks past a photo's
+                             edge: a photo covers it, a see-through picture (a dark club logo) stays visible on it -->
+                        <Border x:Name="WikiPictureTile" CornerRadius="6" Margin="1" Background="{ThemeResource PortaPictureTileBrush}"
+                                Visibility="{x:Bind IconVisibility, Mode=OneWay}" />
                         <Border CornerRadius="6" Visibility="{x:Bind IconVisibility, Mode=OneWay}">
                             <Border.Background>
                                 <ImageBrush ImageSource="{x:Bind Icon, Mode=OneWay}" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center" />
@@ -130,8 +140,14 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Grid Width="44" Height="52">
+                        <!-- Until (and unless) the picture arrives: an icon for the kind (IMDb: person, film, TV...), else the letter -->
                         <Border CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
-                            <TextBlock Text="{x:Bind Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Grid>
+                                <TextBlock Text="{x:Bind Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Visibility="{x:Bind LetterVisibility}" />
+                                <FontIcon Glyph="{x:Bind CategoryGlyph}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind GlyphVisibility}" />
+                            </Grid>
                         </Border>
                         <Image Source="{x:Bind Icon, Mode=OneWay}" Stretch="UniformToFill" />
                     </Grid>

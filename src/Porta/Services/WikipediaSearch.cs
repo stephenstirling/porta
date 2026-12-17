@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -79,7 +81,20 @@ public static class WikipediaSearch
 
             // Disambiguation pages ("Python: topics referred to by the same term") go after real articles.
             // The same request also asks for each article's picture (96 px) when pictures are on.
-            var (disambiguation, thumbnails) = await DisambiguationTitlesAsync(lang, results, pictures, ct).ConfigureAwait(false);
+            var (disambiguation, thumbnails, wikidata) = await DisambiguationTitlesAsync(lang, results, pictures, ct).ConfigureAwait(false);
+
+            // Articles with no picture of their own: their Wikidata item's image, logo or poster (one request for all).
+            var missing = results
+                .Where(r => !disambiguation.Contains(r.Title) && PictureOrNull(thumbnails.GetValueOrDefault(r.Title) ?? r.ThumbnailUrl) is null)
+                .Select(r => wikidata.GetValueOrDefault(r.Title))
+                .OfType<string>().Distinct().ToList();
+            if (pictures && missing.Count > 0)
+            {
+                var fromWikidata = await WikidataPicturesAsync(missing, ct).ConfigureAwait(false);
+                foreach (var (title, id) in wikidata)
+                    if (fromWikidata.TryGetValue(id, out var picture)) thumbnails.TryAdd(title, picture);
+            }
+
             results = results
                 .Select(r => r with
                 {
@@ -112,16 +127,17 @@ public static class WikipediaSearch
     /// request, which also asks for 96 px pictures when <paramref name="pictures"/> is on). If that fails, falls
     /// back to the title or the standard English description, and the pictures from the search itself.
     /// </summary>
-    private static async Task<(HashSet<string> Disambiguation, Dictionary<string, string> Thumbnails)> DisambiguationTitlesAsync(
+    private static async Task<(HashSet<string> Disambiguation, Dictionary<string, string> Thumbnails, Dictionary<string, string> Wikidata)> DisambiguationTitlesAsync(
         string lang, List<WikiResult> results, bool pictures, CancellationToken ct)
     {
         var found = new HashSet<string>(StringComparer.Ordinal);
         var thumbnails = new Dictionary<string, string>(StringComparer.Ordinal);
-        if (results.Count == 0) return (found, thumbnails);
+        var wikidata = new Dictionary<string, string>(StringComparer.Ordinal); // article title -> its Wikidata item
+        if (results.Count == 0) return (found, thumbnails, wikidata);
         try
         {
             var titles = string.Join("|", results.Select(r => r.Title));
-            var url = $"https://{lang}.wikipedia.org/w/api.php?action=query&prop=pageprops{(pictures ? "|pageimages" : "")}&ppprop=disambiguation" +
+            var url = $"https://{lang}.wikipedia.org/w/api.php?action=query&prop=pageprops{(pictures ? "|pageimages" : "")}&ppprop=disambiguation{(pictures ? "|wikibase_item" : "")}" +
                       (pictures ? "&piprop=thumbnail&pithumbsize=96&pilicense=any" : "") +
                       $"&redirects=1&format=json&formatversion=2&titles={Uri.EscapeDataString(titles)}";
             using var doc = JsonDocument.Parse(await Http.GetStringAsync(url, ct).ConfigureAwait(false));
@@ -136,9 +152,13 @@ public static class WikipediaSearch
                         page.TryGetProperty("thumbnail", out var thumb) && thumb.TryGetProperty("source", out var source) &&
                         source.GetString() is { } picture)
                         thumbnails[pageTitle] = picture;
+                    if (pictures && page.TryGetProperty("title", out var wt) && wt.GetString() is { } itemTitle &&
+                        page.TryGetProperty("pageprops", out var itemProps) && itemProps.TryGetProperty("wikibase_item", out var item) &&
+                        item.GetString() is { } id)
+                        wikidata[itemTitle] = id;
                 }
             }
-            return (found, thumbnails);
+            return (found, thumbnails, wikidata);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -152,8 +172,81 @@ public static class WikipediaSearch
                     r.Description == "Topics referred to by the same term")
                     found.Add(r.Title);
             }
-            return (found, thumbnails);
+            return (found, thumbnails, wikidata);
         }
+    }
+
+    /// <summary>Wikidata's picture properties, in the order they're tried: image, logo, poster.</summary>
+    private static readonly string[] WikidataPictureProperties = ["P18", "P154", "P3383"];
+
+    /// <summary>
+    /// Pictures from Wikidata for articles that have none of their own: one wbgetentities request for all of them.
+    /// Each item's image, else its logo, else its poster, as a 120 px Wikimedia Commons thumbnail (Wikimedia only serves
+    /// its standard thumbnail sizes, and 120 is the one just above a row's picture box). Quiet on failure.
+    /// </summary>
+    private static async Task<Dictionary<string, string>> WikidataPicturesAsync(List<string> ids, CancellationToken ct)
+    {
+        try
+        {
+            var url = "https://www.wikidata.org/w/api.php?action=wbgetentities&props=claims&format=json&ids=" +
+                      Uri.EscapeDataString(string.Join("|", ids.Take(10)));
+            return WikidataPictures(await Http.GetStringAsync(url, ct).ConfigureAwait(false));
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
+        {
+            Log.Write("no Wikidata pictures: " + ex.Message);
+            return [];
+        }
+    }
+
+    /// <summary>Item id -> picture, from a wbgetentities answer (kept apart from the network for tests).</summary>
+    public static Dictionary<string, string> WikidataPictures(string json, int width = 120)
+    {
+        var pictures = new Dictionary<string, string>(StringComparer.Ordinal);
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("entities", out var entities)) return pictures;
+        foreach (var entity in entities.EnumerateObject())
+        {
+            if (!entity.Value.TryGetProperty("claims", out var claims)) continue;
+            foreach (var property in WikidataPictureProperties)
+            {
+                if (!claims.TryGetProperty(property, out var values) || values.GetArrayLength() == 0) continue;
+                var value = values[0].GetProperty("mainsnak");
+                if (value.TryGetProperty("datavalue", out var data) && data.TryGetProperty("value", out var file) &&
+                    file.ValueKind == JsonValueKind.String && CommonsThumbnail(file.GetString()!, width) is { } picture)
+                {
+                    pictures[entity.Name] = picture;
+                    break;
+                }
+            }
+        }
+        return pictures;
+    }
+
+    /// <summary>
+    /// The thumbnail link for a Wikimedia Commons file, built the way Commons stores it (folders from the MD5 of the
+    /// file name), on upload.wikimedia.org, so no extra request is needed. Null for kinds with no simple thumbnail.
+    /// </summary>
+    public static string? CommonsThumbnail(string fileName, int width)
+    {
+        var name = fileName.Trim().Replace(' ', '_');
+        if (name.Length == 0) return null;
+        name = char.ToUpperInvariant(name[0]) + name[1..]; // Commons file names start with a capital
+        var ext = Path.GetExtension(name).ToLowerInvariant();
+        var suffix = ext switch
+        {
+            ".jpg" or ".jpeg" or ".png" or ".gif" or ".webp" => "",
+            ".svg" => ".png", // vector files come back as PNG
+            _ => null,         // PDF, TIFF, video... no simple thumbnail
+        };
+        if (suffix is null) return null;
+        var hash = Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes(name)));
+        var escaped = Uri.EscapeDataString(name);
+        return PictureOrNull($"https://upload.wikimedia.org/wikipedia/commons/thumb/{hash[0]}/{hash[..2]}/{escaped}/{width}px-{escaped}{suffix}");
     }
 
     private static readonly Dictionary<string, string?> FallbackCache = [];
