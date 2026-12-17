@@ -561,7 +561,8 @@
                 </Grid>
 
                 <!-- All apps, grouped A–Z -->
-                <!-- Letter jump: click a letter heading (A, B, ...) to see all the letters, then click one to jump to it -->
+                <!-- Letter jump: click a letter heading (A, B, ...) to see all the letters, then click one to jump to it.
+                     "Recently added" (up to 3 apps new in the last 7 days) comes first, with a "New" tile in the letter grid. -->
                 <SemanticZoom x:Name="AllAppsZoom" Visibility="Collapsed" IsZoomOutButtonEnabled="False">
                     <SemanticZoom.ZoomedInView>
                         <ListView x:Name="AllAppsList"
@@ -584,7 +585,7 @@
                             <GridView.ItemTemplate>
                                 <DataTemplate>
                                     <Border Width="52" Height="52" CornerRadius="8" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                        <TextBlock Text="{Binding Group.Key}" FontSize="18" FontWeight="SemiBold"
+                                        <TextBlock Text="{Binding Group.Tile}" FontSize="18" FontWeight="SemiBold"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                                     </Border>

@@ -387,6 +387,18 @@ public sealed partial class MenuWindow : Window
         RebuildPinned();
 
         RebuildAllApps();
+        _ = LoadRecentlyAddedAsync();
+    }
+
+    private List<AppEntry> _recentlyAdded = [];
+
+    /// <summary>Works out "Recently added" in the background (it reads a small file and, the first time, the Start menu).</summary>
+    private async Task LoadRecentlyAddedAsync()
+    {
+        var apps = App.Catalog.Apps.ToList();
+        var seen = await Task.Run(() => AppsSeen.LoadAndUpdate(apps));
+        _recentlyAdded = AppsSeen.RecentlyAdded(apps, seen, DateTime.UtcNow);
+        if (_recentlyAdded.Count > 0) RebuildAllApps();
     }
 
     /// <summary>A–Z list without the apps the user hid. Rebuilt after hiding or restoring.</summary>
@@ -398,6 +410,8 @@ public sealed partial class MenuWindow : Window
             .OrderBy(g => g.Key == "#" ? "" : g.Key, StringComparer.CurrentCultureIgnoreCase)
             .Select(g => new AppGroup(g.Key, g))
             .ToList();
+        var recent = _recentlyAdded.Where(a => !App.Settings.IsHidden(a.Id)).ToList();
+        if (recent.Count > 0) groups.Insert(0, new AppGroup(AppGroup.RecentlyAddedKey, recent, tile: "New"));
         var view = new CollectionViewSource { IsSourceGrouped = true, Source = groups }.View;
         AllAppsList.ItemsSource = view;
         AllAppsLetters.ItemsSource = view.CollectionGroups; // the zoomed-out view: one tile per letter
