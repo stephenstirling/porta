@@ -68,6 +68,23 @@ public static class Launcher
         }
     }
     public static void SignOut() => RunShutdown("/l");
+
+    /// <summary>
+    /// Switch user: leaves this session running and shows Windows' sign-in screen, where another account can be picked
+    /// (WTSDisconnectSession on the current session, as Start's own "Switch user" does). A refusal goes to porta.log.
+    /// </summary>
+    public static void SwitchUser()
+    {
+        if (!Native.WTSDisconnectSession(IntPtr.Zero, Native.WTS_CURRENT_SESSION, false))
+        {
+            var error = Marshal.GetLastWin32Error();
+            Log.Write($"switch user: WTSDisconnectSession refused, Win32 error {error} ({new Win32Exception(error).Message})");
+        }
+    }
+
+    /// <summary>Settings > Accounts > Your info, as Start's "Change account settings" opens.</summary>
+    public static void OpenAccountSettings() =>
+        Process.Start(new ProcessStartInfo("ms-settings:yourinfo") { UseShellExecute = true });
     public static void Restart() => RunShutdown("/r /t 0");
     public static void ShutDown() => RunShutdown("/s /hybrid /t 0"); // /hybrid keeps Fast Startup working
 

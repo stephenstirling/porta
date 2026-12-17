@@ -1913,6 +1913,7 @@ public sealed partial class MenuWindow : Window
 
     private void SetUserName(string name)
     {
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(AccountButton, $"Account options for {name}");
         UserNameText.Text = name;
         UserFolderText.Text = name;
         Avatar.DisplayName = name;
@@ -2825,6 +2826,32 @@ public sealed partial class MenuWindow : Window
     private void Lock_Click(object sender, RoutedEventArgs e) { HideMenu(); Launcher.Lock(); }
     private void Sleep_Click(object sender, RoutedEventArgs e) { HideMenu(); Launcher.Sleep(); }
     private void SignOut_Click(object sender, RoutedEventArgs e) { HideMenu(); Launcher.SignOut(); }
+
+    // ---------- Account menu (the profile photo) ----------
+
+    /// <summary>Sign out from the account menu asks first, since open apps close.</summary>
+    private async void AccountSignOut_Click(object sender, RoutedEventArgs e)
+    {
+        if (_confirmDialog is not null) return;
+        _confirmDialog = new ContentDialog
+        {
+            XamlRoot = Root.XamlRoot,
+            Title = "Sign out now?",
+            Content = "Save your work first. Open apps will close.",
+            PrimaryButtonText = "Sign out",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+        };
+        var answer = await _confirmDialog.ShowAsync();
+        _confirmDialog = null;
+        if (answer != ContentDialogResult.Primary) return;
+        HideMenu();
+        Launcher.SignOut();
+    }
+
+    private void SwitchUser_Click(object sender, RoutedEventArgs e) { HideMenu(); Launcher.SwitchUser(); }
+
+    private void AccountSettings_Click(object sender, RoutedEventArgs e) { HideMenu(); Launcher.OpenAccountSettings(); }
     private void Restart_Click(object sender, RoutedEventArgs e) { HideMenu(); Launcher.Restart(); }
     private void ShutDown_Click(object sender, RoutedEventArgs e) { HideMenu(); Launcher.ShutDown(); }
 }
