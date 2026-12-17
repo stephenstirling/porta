@@ -119,6 +119,24 @@ public static class SystemCatalog
     }
 
     /// <summary>Best matches by name or alias, using the same rules as app search. The update actions only when <paramref name="updatesPending"/>.</summary>
+    /// <summary>Typing "hdr" (or "hd", or "high dynamic range") asks for the HDR switches.</summary>
+    public static bool AsksForHdr(string query)
+    {
+        var q = query.Trim().ToLowerInvariant();
+        return q.Length >= 2 && ("hdr".StartsWith(q, StringComparison.Ordinal) || q.StartsWith("hdr", StringComparison.Ordinal)
+                                 || q.StartsWith("high dynamic", StringComparison.Ordinal));
+    }
+
+    /// <summary>One "Turn HDR on/off" row per HDR-capable screen; with more than one screen, each row names its screen.</summary>
+    public static List<SystemEntry> HdrEntries(IReadOnlyList<Interop.HdrDisplay> displays) =>
+        displays.Select(d => new SystemEntry
+        {
+            Name = (d.IsOn ? "Turn HDR off" : "Turn HDR on") + (displays.Count > 1 ? $": {d.Name}" : ""),
+            Kind = SystemKind.Hdr,
+            Hdr = d,
+            Glyph = "\uE706",
+        }).ToList();
+
     public static List<SystemEntry> Search(string query, bool updatesPending = false, int max = 5)
     {
         query = query.Trim();

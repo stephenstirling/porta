@@ -1,6 +1,6 @@
 namespace Porta.Models;
 
-public enum SystemKind { Tool, Settings, Power }
+public enum SystemKind { Tool, Settings, Power, Hdr }
 
 public enum PowerAction { Lock, SignOut, Sleep, Restart, ShutDown, UpdateAndRestart, UpdateAndShutDown }
 
@@ -30,6 +30,9 @@ public sealed class SystemEntry
     /// </summary>
     public bool AsksForAdmin { get; init; }
 
+    /// <summary>For "Turn HDR on/off": the screen it switches.</summary>
+    public Interop.HdrDisplay? Hdr { get; init; }
+
     /// <summary>Ask "Are you sure?" first (Restart, Shut down).</summary>
     public bool Confirm { get; init; }
 
@@ -43,6 +46,7 @@ public sealed class SystemEntry
     {
         SystemKind.Tool => AsksForAdmin ? "System tool · Admin" : "System tool",
         SystemKind.Settings => Path is null ? "Settings" : $"Settings · {Path}",
+        SystemKind.Hdr => Hdr is { IsOn: true } ? "Display · HDR is on" : "Display · HDR is off",
         _ => "Power",
     };
 }
