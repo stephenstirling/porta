@@ -39,17 +39,24 @@ public static class ShellIcons
     [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hwnd, IntPtr hdc);
 
-    private const int SIIGBF_ICONONLY = 0x4;
+    private const int SIIGBF_ICONONLY = 0x4, SIIGBF_THUMBNAILONLY = 0x8, SIIGBF_CROPTOSQUARE = 0x20;
+
+    /// <summary>
+    /// File Explorer's preview of a file (a photo, a video frame, a document's first page), cropped to a square of
+    /// exactly <paramref name="size"/> pixels. Null when the file has none, so its row keeps the normal icon. Windows
+    /// reads the file to make it: call only on the shared shell thread (<see cref="Sta.Shell{T}"/>).
+    /// </summary>
+    internal static Pixels? GetThumbnailPixels(string path, int size) => GetPixels(path, size, SIIGBF_THUMBNAILONLY | SIIGBF_CROPTOSQUARE);
 
     /// <summary>Call from an STA thread. Returns null if Windows has no icon for the path.</summary>
-    internal static Pixels? GetPixels(string parsingName, int size)
+    internal static Pixels? GetPixels(string parsingName, int size, int flags = SIIGBF_ICONONLY)
     {
         IntPtr hbmp = IntPtr.Zero;
         try
         {
             var iid = typeof(IShellItemImageFactory).GUID;
             if (SHCreateItemFromParsingName(parsingName, IntPtr.Zero, ref iid, out var factory) != 0) return null;
-            int hr = factory.GetImage(new SIZE { cx = size, cy = size }, SIIGBF_ICONONLY, out hbmp);
+            int hr = factory.GetImage(new SIZE { cx = size, cy = size }, flags, out hbmp);
             Marshal.ReleaseComObject(factory);
             if (hr != 0 || hbmp == IntPtr.Zero) return null;
 
