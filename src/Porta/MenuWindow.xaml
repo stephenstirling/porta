@@ -629,7 +629,7 @@
                             </StackPanel>
 
                             <ListView x:Name="ResultsList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="App_ItemClick"
-                                      ItemTemplate="{StaticResource AppRowTemplate}"
+                                      ItemTemplate="{StaticResource AppRowTemplate}" ContainerContentChanging="SearchRow_ContainerContentChanging"
                                       ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
 
                             <!-- Windows tools, Settings pages and power actions: below Apps -->
@@ -646,7 +646,7 @@
                                 <TextBlock Text="Recent files and folders" FontSize="11" FontWeight="Normal" Margin="6,0,0,0"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ListView x:Name="PathsList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Path_ItemClick"
-                                          ItemTemplate="{StaticResource PathRowTemplate}"
+                                          ItemTemplate="{StaticResource PathRowTemplate}" ContainerContentChanging="SearchRow_ContainerContentChanging"
                                           ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                             </StackPanel>
 

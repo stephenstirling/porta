@@ -2460,6 +2460,12 @@ public sealed partial class MenuWindow : Window
                 break;
             }
 
+            // Ctrl+Shift+Enter runs the highlighted app as administrator; Ctrl+Enter opens its (or a file's) location.
+            case VirtualKey.Enter when searching && IsKeyDown(VirtualKey.Control):
+                ActivateSelected(IsKeyDown(VirtualKey.Control), IsKeyDown(VirtualKey.Shift));
+                e.Handled = true;
+                break;
+
             case VirtualKey.Enter when searching:
                 ActivateSelected();
                 e.Handled = true;
@@ -2616,13 +2622,44 @@ public sealed partial class MenuWindow : Window
         if (_selectedItem is PathEntry entry) entry.SecondaryActive = !back;
     }
 
-    private void ActivateSelected()
+    private void ActivateSelected(bool ctrl = false, bool shift = false)
     {
         var rows = NavRows();
         if (rows.Count == 0) return;
         int at = IndexOf(rows, _selectedItem);
         var item = rows[at < 0 ? 0 : at].Item; // nothing highlighted (Up from the top row): Enter takes the best match
-        Activate(item, secondary: item is PathEntry { SecondaryActive: true });
+        switch (SearchShortcut.For(item, ctrl, shift))
+        {
+            case EnterAction.RunAsAdministrator:
+                Launch((AppEntry)item, asAdmin: true);
+                break;
+            case EnterAction.OpenFileLocation when item is PathEntry path:
+                ShowInFolder(path);
+                break;
+            case EnterAction.OpenFileLocation:
+                var app = (AppEntry)item;
+                if (AppLocation.Find(app.Name, app.Id) is { } location)
+                {
+                    HideMenu();
+                    Launcher.ShowInFolder(location);
+                }
+                break; // a Store app has no file location: nothing to open
+            default:
+                Activate(item, secondary: item is PathEntry { SecondaryActive: true });
+                break;
+        }
+    }
+
+    /// <summary>Search rows for apps, files and folders say which keyboard shortcuts they take.</summary>
+    private void SearchRow_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
+    {
+        var tip = args.Item switch
+        {
+            AppEntry app => SearchShortcut.AppTooltip(app.Name, hasFileLocation: !AppLocation.IsStoreApp(app.Id)),
+            PathEntry path => SearchShortcut.PathTooltip(path.FullPath),
+            _ => null,
+        };
+        if (tip is not null) ToolTipService.SetToolTip(args.ItemContainer, tip);
     }
 
     /// <summary>What Enter does on a row: the same as clicking it, or its second action after Tab.</summary>
