@@ -13,8 +13,14 @@ public sealed class AppEntry : IconItem
     public string ShellPath => $"shell:AppsFolder\\{Id}";
 }
 
-/// <summary>A letter group in All apps.</summary>
-public sealed class AppGroup(string key, IEnumerable<AppEntry> apps) : List<AppEntry>(apps)
+/// <summary>A letter group in All apps, or "Recently added" at the top.</summary>
+public sealed class AppGroup(string key, IEnumerable<AppEntry> apps, string? tile = null) : List<AppEntry>(apps)
 {
+    public const string RecentlyAddedKey = "Recently added";
+
+    /// <summary>The heading above the group's apps.</summary>
     public string Key { get; } = key;
+
+    /// <summary>What its tile in the letter grid shows: the letter, or "New" for Recently added.</summary>
+    public string Tile { get; } = tile ?? key;
 }
