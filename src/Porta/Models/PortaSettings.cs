@@ -139,7 +139,7 @@ public sealed class PortaSettings
     public int? GlassStrength { get; set; }
     public const int DefaultGlassOpacity = 45; // about 25% of the wallpaper covered: frosted, wallpaper showing, text readable
     public const string DefaultGlassTint = "Midnight";
-    /// <summary>Named acrylic tint preset: Midnight, Slate, Plum, Warm or Frost.</summary>
+    /// <summary>Named acrylic tint preset: Midnight, Slate, Plum, Warm, Frost or Wallpaper (neutral: the wallpaper's colours show).</summary>
     public string GlassTint { get; set; } = DefaultGlassTint;
     /// <summary>How much the tint covers the wallpaper: 0 clearest, 100 nearly solid.</summary>
     public int GlassOpacity { get; set; } = DefaultGlassOpacity;

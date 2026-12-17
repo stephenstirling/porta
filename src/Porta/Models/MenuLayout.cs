@@ -8,13 +8,7 @@ public static class MenuLayout
 {
     public const int MenuWidth = 700;      // left panel 420 + right panel 280
     public const int MenuHeight = 700;
-    public const int AvatarOverhang = 50;  // half the account picture's circle sticks out above the panel
-
-    /// <summary>
-    /// The account picture: a 94 px photo (or letter) inside a ring, 100 px across in all. Its centre is on the panel's
-    /// top edge, <see cref="AvatarOverhang"/> below the window's top, so the window strip above the panel is exactly
-    /// half the circle and the window's cut-out circle has the ring's radius: nothing of it is clipped.
-    /// </summary>
+    /// <summary>The account picture at the top of the right panel: a 94 px photo (or letter) inside a ring, 100 px across in all.</summary>
     public const int AvatarRing = 100;
     public const int AvatarPicture = 94;
     public const int RightPaneWidth = 280;

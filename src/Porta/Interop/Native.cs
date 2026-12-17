@@ -121,18 +121,26 @@ internal static class Native
     [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     /// <summary>
-    /// No Windows border at all. Needed for a window cut to a custom shape: Windows draws its border
-    /// around the full window rectangle, ignoring the cut, which shows as a box around the menu.
+    /// Windows draws the menu's frame, as for its own menus: smooth rounded corners (Windows' size, 8 px), a thin
+    /// border and its soft shadow. Returns the first error code Windows gives, or 0.
     /// </summary>
-    public static void HideBorder(IntPtr hwnd)
+    public static int UseWindowsFrame(IntPtr hwnd)
     {
-        int none = unchecked((int)0xFFFFFFFE); // DWMWA_COLOR_NONE
-        DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref none, sizeof(int));
-        // Also no rounded frame rim: it outlines the full window rectangle too.
-        int doNotRound = 1; // DWMWCP_DONOTROUND
-        DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref doNotRound, sizeof(int));
-        int ncDisabled = 1; // DWMNCRP_DISABLED: no Windows-drawn frame or shadow
-        DwmSetWindowAttribute(hwnd, DWMWA_NCRENDERING_POLICY, ref ncDisabled, sizeof(int));
+        int ncEnabled = 2; // DWMNCRP_ENABLED: Windows draws the frame and shadow
+        int result = DwmSetWindowAttribute(hwnd, DWMWA_NCRENDERING_POLICY, ref ncEnabled, sizeof(int));
+        int round = 2; // DWMWCP_ROUND
+        int corners = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref round, sizeof(int));
+        return result != 0 ? result : corners;
+    }
+
+    /// <summary>
+    /// The border's colour, set outright so Windows' "Show accent colour on title bars and window borders" doesn't turn
+    /// it the accent colour; the same when the menu is focused or not. Returns Windows' error code, or 0.
+    /// </summary>
+    public static int SetBorderColour(IntPtr hwnd, byte red, byte green, byte blue)
+    {
+        int colourRef = red | (green << 8) | (blue << 16); // COLORREF: 0x00BBGGRR
+        return DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref colourRef, sizeof(int));
     }
 
     // ---- Window styles ----
@@ -147,14 +155,15 @@ internal static class Native
     [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
     /// <summary>
-    /// Makes the menu a plain tool window: no caption, system menu or resizable frame. Title-bar add-ons
-    /// (DisplayFusion's title bar buttons and similar) attach to captioned app windows, so they leave it
-    /// alone. Not WS_EX_NOACTIVATE: the menu must activate to take typing and to hide when it loses focus.
+    /// Makes the menu a plain tool window: no caption or system menu. Title-bar add-ons (DisplayFusion's title bar
+    /// buttons and similar) attach to captioned app windows, so they leave it alone. The sizing frame stays: it is what
+    /// makes Windows draw the shadow (the menu still can't be resized). Not WS_EX_NOACTIVATE: the menu must activate to
+    /// take typing and to hide when it loses focus.
     /// </summary>
     public static void MakeToolWindow(IntPtr hwnd)
     {
         long style = (long)GetWindowLongPtr(hwnd, GWL_STYLE);
-        long newStyle = style & ~(WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX);
+        long newStyle = (style | WS_THICKFRAME) & ~(WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX);
         long ex = (long)GetWindowLongPtr(hwnd, GWL_EXSTYLE);
         long newEx = (ex | WS_EX_TOOLWINDOW) & ~(WS_EX_APPWINDOW | WS_EX_WINDOWEDGE);
         if (newStyle == style && newEx == ex) return;
@@ -168,12 +177,7 @@ internal static class Native
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hwnd, out RECT rect);
     [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hwnd, ref POINT point);
-    [DllImport("gdi32.dll")] public static extern IntPtr CreateRoundRectRgn(int left, int top, int right, int bottom, int widthEllipse, int heightEllipse);
-    [DllImport("gdi32.dll")] public static extern IntPtr CreateEllipticRgn(int left, int top, int right, int bottom);
-    [DllImport("gdi32.dll")] public static extern int CombineRgn(IntPtr dest, IntPtr src1, IntPtr src2, int mode);
     [DllImport("gdi32.dll")] public static extern bool DeleteObject(IntPtr obj);
-    [DllImport("user32.dll")] public static extern int SetWindowRgn(IntPtr hwnd, IntPtr region, bool redraw);
-    public const int RGN_OR = 2;
 
     // ---- Power and session ----
     [DllImport("user32.dll")] public static extern bool LockWorkStation();
