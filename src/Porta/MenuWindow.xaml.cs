@@ -1057,6 +1057,8 @@ public sealed partial class MenuWindow : Window
 
         // Windows tools, Settings pages and power actions, minus any already listed as an app.
         _system.Clear();
+        if (SystemCatalog.AsksForHdr(query))
+            foreach (var entry in SystemCatalog.HdrEntries(DisplayHdr.List())) _system.Add(entry);
         foreach (var entry in SystemCatalog.Search(query, UpdatesOffered))
         {
             if (_results.Any(a => a.Name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase))) continue;
@@ -2380,6 +2382,14 @@ public sealed partial class MenuWindow : Window
     /// <summary>Opens a tool or Settings page, or runs a power action. Restart and Shut down ask first.</summary>
     private async Task OpenSystemAsync(SystemEntry entry)
     {
+        if (entry.Hdr is { } screen)
+        {
+            int error = DisplayHdr.Set(screen, !screen.IsOn);
+            if (error == 0) { HideMenu(); return; }
+            Log.Write($"HDR: Windows refused to switch {screen.Name} (error {error})");
+            await ShowMessageAsync("HDR didn't change", "Windows didn't switch HDR for this screen. Try Settings > System > Display > HDR.");
+            return;
+        }
         if (entry.Confirm)
         {
             _confirmDialog = new ContentDialog
