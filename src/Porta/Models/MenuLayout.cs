@@ -20,6 +20,9 @@ public static class MenuLayout
     /// <summary>The pinned grid reaches this far into the right padding, so its scroll bar sits there and not over the last column.</summary>
     public const int PinnedScrollGutter = 14;
 
+    /// <summary>Icon sizes as drawn: pinned apps, app rows (All apps, search) and Recent, and file and folder rows in search.</summary>
+    public const int PinnedIconSize = 34, RowIconSize = 24, PathRowIconSize = 28;
+
     public const int PinnedColumns = 3;
     public const int PinnedCellHeight = 92;   // icon tile and up to three lines of name
 

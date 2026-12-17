@@ -134,10 +134,10 @@ public static class RecentItems
         {
             if (IsExcluded(entry.FullPath, excluded) || !StillThere(entry)) continue;
             results.Add(entry);
-            if (!entry.IconRequested)
+            if (entry.IconScale != App.Icons.Scale)
             {
-                entry.IconRequested = true;
-                App.Icons.Request(entry, entry.FullPath, 64);
+                entry.IconScale = App.Icons.Scale;
+                App.Icons.RequestDrawnAt(entry, entry.FullPath, MenuLayout.PathRowIconSize);
             }
             if (results.Count == max) break;
         }

@@ -34,7 +34,17 @@ public sealed class AppCatalog
         IsLoaded = true;
         Loaded?.Invoke();
 
-        foreach (var app in Apps) App.Icons.Request(app, app.ShellPath);
+        RequestIcons();
+    }
+
+    /// <summary>Each app's icon at the pinned grid's size and at the rows' size, made for the current display scale.</summary>
+    public void RequestIcons()
+    {
+        foreach (var app in Apps)
+        {
+            App.Icons.RequestDrawnAt(app, app.ShellPath, MenuLayout.PinnedIconSize);
+            App.Icons.RequestDrawnAt(app, app.ShellPath, MenuLayout.RowIconSize, small: true);
+        }
     }
 
     private static List<AppEntry> Enumerate()

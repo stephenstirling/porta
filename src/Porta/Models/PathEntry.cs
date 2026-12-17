@@ -16,7 +16,8 @@ public sealed class PathEntry : IconItem
     public string Initial => Name.Length > 0 ? char.ToUpperInvariant(Name[0]).ToString() : "?";
 
     /// <summary>Set once the row's icon has been asked for, so it is only loaded once.</summary>
-    public bool IconRequested { get; set; }
+    /// <summary>The display scale its icon was asked for at; 0 until then.</summary>
+    public double IconScale { get; set; }
 
     /// <summary>Tab has moved the keyboard selection from "Open" to "Show in folder" on this row.</summary>
     public bool SecondaryActive
