@@ -723,7 +723,11 @@ public sealed partial class MenuWindow : Window
 
     private static MediaEntry MediaRow(MediaSearchResult result)
     {
-        var entry = new MediaEntry { Title = result.Title, Description = result.Description, Url = result.Url, ImageUrl = result.ImageUrl, Detail = result.Detail };
+        var entry = new MediaEntry
+        {
+            Title = result.Title, Description = result.Description, Url = result.Url, ImageUrl = result.ImageUrl, Detail = result.Detail,
+            CategoryGlyph = MediaEntry.ImdbGlyph(result.Url, result.Detail),
+        };
         if (entry.ImageUrl is not null)
         {
             try

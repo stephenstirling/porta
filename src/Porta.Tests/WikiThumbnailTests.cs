@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Porta.Models;
 using Porta.Services;
 using Xunit;
@@ -66,4 +67,30 @@ public sealed class WikiThumbnailTests
         Assert.Equal(glyph, WikiCategory.GlyphFor(description));
         Assert.Equal(glyph, new WikiEntry { Title = "Garden lantern", Description = description, Url = "https://en.wikipedia.org/wiki/Garden_lantern" }.CategoryGlyph);
     }
+
+    [Theory]
+    [InlineData("https://www.imdb.com/name/nm0000001/", "IMDb profile", WikiCategory.Person)]
+    [InlineData("https://www.imdb.com/title/tt0000001/", "2010 · Movie", WikiCategory.Film)]
+    [InlineData("https://www.imdb.com/title/tt0000002/", "2015 · TV series", WikiCategory.Tv)]
+    [InlineData("https://www.imdb.com/title/tt0000003/", "2012 · TV mini-series", WikiCategory.Tv)]
+    [InlineData("https://www.imdb.com/title/tt0000004/", "2018 · Video game", WikiCategory.Game)]
+    [InlineData("https://www.imdb.com/title/tt0000005/", "IMDb title", WikiCategory.Film)]
+    [InlineData("https://www.youtube.com/watch?v=abc", "Garden channel", "")]
+    public void IMDb_rows_without_a_picture_get_an_icon_for_their_kind(string url, string detail, string glyph)
+    {
+        Assert.Equal(glyph, MediaEntry.ImdbGlyph(url, detail));
+    }
+
+    [Fact]
+    public void See_through_pictures_get_a_soft_light_tile_in_dark_mode_only()
+    {
+        var xaml = File.ReadAllText(Path.Combine(Path.GetDirectoryName(Here())!, "..", "Porta", "MenuWindow.xaml"));
+        // Dark: a light tile under the picture. Light: transparent, since the glass is already light.
+        Assert.Matches(@"x:Key=""PortaPictureTileBrush"" Color=""#E6E9F0""", xaml);
+        Assert.Matches(@"x:Key=""PortaPictureTileBrush"" Color=""Transparent""", xaml);
+        // The tile sits inside the picture box (1 px in), only while a picture is shown, so a photo covers it.
+        Assert.Matches(@"x:Name=""WikiPictureTile"" CornerRadius=""6"" Margin=""1"" Background=""\{ThemeResource PortaPictureTileBrush\}""\s+Visibility=""\{x:Bind IconVisibility", xaml);
+    }
+
+    private static string Here([CallerFilePath] string path = "") => path;
 }

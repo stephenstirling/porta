@@ -14,7 +14,7 @@ public static class WikiCategory
     private static readonly (string Glyph, string[] Words)[] Kinds =
     [
         (Game, ["video game", "board game", "card game", "game series"]),
-        (Tv, ["tv series", "television series", "tv program", "television program", "tv show", "television show", "sitcom", "miniseries", "episode", "tv channel", "television channel", "soap opera"]),
+        (Tv, ["tv series", "television series", "tv program", "television program", "tv show", "television show", "sitcom", "miniseries", "mini-series", "episode", "tv channel", "television channel", "soap opera"]),
         (Film, ["film", "movie", "documentary"]),
         (Music, ["album", "song", "single by", "band", "singer", "musician", "rapper", "composer", "music", "orchestra"]),
         (Sport, ["football", "soccer", "rugby", "cricket", "basketball", "baseball", "hockey", "tennis", "golf", "sports", "athlete", "olympic", "club", "team", "player", "racing", "boxer", "wrestler"]),
