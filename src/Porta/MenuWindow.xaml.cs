@@ -27,6 +27,7 @@ public sealed partial class MenuWindow : Window
     private const int GapAboveTaskbar = MenuLayout.GapAboveTaskbar;
 
     private readonly IntPtr _hwnd;
+    private readonly Windows.UI.ViewManagement.UISettings _uiSettings = new(); // kept, so its change event keeps firing
     private readonly PanelBackdrop _backdrop;
     private readonly ClearBackdrop _clearBackdrop;
     private readonly ObservableCollection<RecentItem> _recent = [];
@@ -92,6 +93,10 @@ public sealed partial class MenuWindow : Window
         if (frame != 0) Log.Write($"Windows didn't take the rounded frame (error 0x{frame:X8}); the menu shows square corners");
         ApplyBorderColour();
         Root.ActualThemeChanged += (_, _) => ApplyBorderColour();
+        // Dark or light follows Windows as it changes, with no restart. The glass and border redo their colours on
+        // ActualThemeChanged, keeping the chosen tint and opacity.
+        FollowWindowsTheme();
+        _uiSettings.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(FollowWindowsTheme);
         // A plain tool window, so title-bar add-ons (e.g. DisplayFusion's buttons) don't draw over the menu.
         Native.MakeToolWindow(_hwnd);
 
@@ -1637,7 +1642,7 @@ public sealed partial class MenuWindow : Window
 
         _excludeDialog = new ContentDialog
         {
-            XamlRoot = Root.XamlRoot,
+            XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
             Title = "Exclude folders",
             Content = content,
             CloseButtonText = "Done",
@@ -1925,6 +1930,14 @@ public sealed partial class MenuWindow : Window
     }
 
     // ---------- Layout switches (what the right-hand panel and the pinned view show) ----------
+
+    /// <summary>Sets the menu dark or light from Windows' app mode (or the Theme setting, when it fixes one).</summary>
+    private void FollowWindowsTheme()
+    {
+        var foreground = _uiSettings.GetColorValue(Windows.UI.ViewManagement.UIColorType.Foreground);
+        var theme = ThemeChoice.For(App.Settings.Current.Theme, ThemeChoice.IsLightMode(foreground));
+        if (Root.RequestedTheme != theme) Root.RequestedTheme = theme;
+    }
 
     private void SetUserName(string name)
     {
@@ -2222,7 +2235,7 @@ public sealed partial class MenuWindow : Window
 
     private async Task ShowMessageAsync(string title, string text)
     {
-        _confirmDialog = new ContentDialog { XamlRoot = Root.XamlRoot, Title = title, Content = text, CloseButtonText = "OK", DefaultButton = ContentDialogButton.Close };
+        _confirmDialog = new ContentDialog { XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme, Title = title, Content = text, CloseButtonText = "OK", DefaultButton = ContentDialogButton.Close };
         await _confirmDialog.ShowAsync();
         _confirmDialog = null;
     }
@@ -2371,7 +2384,7 @@ public sealed partial class MenuWindow : Window
         {
             _confirmDialog = new ContentDialog
             {
-                XamlRoot = Root.XamlRoot,
+                XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
                 Title = $"{entry.Name} now?",
                 Content = entry.IsUpdateAction
                     ? $"Windows installs the waiting updates, then {(entry.Power == PowerAction.UpdateAndRestart ? "restarts" : "turns off")}. Save your work first: apps with unsaved work will ask before closing."
@@ -2919,7 +2932,7 @@ public sealed partial class MenuWindow : Window
         if (_confirmDialog is not null) return;
         _confirmDialog = new ContentDialog
         {
-            XamlRoot = Root.XamlRoot,
+            XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
             Title = "Sign out now?",
             Content = "Save your work first. Open apps will close.",
             PrimaryButtonText = "Sign out",
