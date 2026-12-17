@@ -181,6 +181,11 @@ internal static class Native
 
     // ---- Power and session ----
     [DllImport("user32.dll")] public static extern bool LockWorkStation();
+
+    // Switch user: disconnect the current session (it keeps running) and show the sign-in screen.
+    public const uint WTS_CURRENT_SESSION = 0xFFFFFFFF;
+    [DllImport("wtsapi32.dll", SetLastError = true)]
+    public static extern bool WTSDisconnectSession(IntPtr server, uint sessionId, bool wait);
     // Takes and returns BOOLEAN (1 byte), not BOOL (4 bytes): U1 passes each switch, "hibernate: no" above all, and
     // reads the result exactly as Windows gives them; the default 4-byte read could report a failure as success.
     [DllImport("powrprof.dll", SetLastError = true)]
