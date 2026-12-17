@@ -182,6 +182,17 @@ internal static class Native
     // ---- Power and session ----
     [DllImport("user32.dll")] public static extern bool LockWorkStation();
 
+    [DllImport("shell32.dll")]
+    private static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid id, uint flags, IntPtr token, out IntPtr path);
+
+    /// <summary>A known folder's path (Program Files, the Start menu...) from its id; null if Windows doesn't know it.</summary>
+    public static string? KnownFolderPath(Guid id)
+    {
+        if (SHGetKnownFolderPath(id, 0, IntPtr.Zero, out var ptr) != 0) return null;
+        try { return Marshal.PtrToStringUni(ptr); }
+        finally { Marshal.FreeCoTaskMem(ptr); }
+    }
+
     // Switch user: disconnect the current session (it keeps running) and show the sign-in screen.
     public const uint WTS_CURRENT_SESSION = 0xFFFFFFFF;
     [DllImport("wtsapi32.dll", SetLastError = true)]

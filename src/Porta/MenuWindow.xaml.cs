@@ -712,7 +712,8 @@ public sealed partial class MenuWindow : Window
             if (folder is not null) OpenFolder(folder, rename: true);
         };
         add.Items.Add(newFolder);
-        menu.Items.Insert(1, add);
+        int after = menu.Items.IndexOf(menu.Items.First(i => i.Tag as string == PinItemTag)) + 1;
+        menu.Items.Insert(after, add);
 
         if (inFolder is not null)
         {
@@ -723,7 +724,7 @@ public sealed partial class MenuWindow : Window
                 App.Settings.Save();
                 RebuildPinned();
             };
-            menu.Items.Insert(2, remove);
+            menu.Items.Insert(after + 1, remove);
         }
         return menu;
     }
@@ -2721,23 +2722,32 @@ public sealed partial class MenuWindow : Window
         e.Handled = true;
     }
 
-    /// <summary>An app's right-click menu: pin or unpin, run as administrator, hide from All apps.</summary>
+    /// <summary>
+    /// An app's right-click menu, the same in Pinned, All apps and search: Open, Run as administrator, Open file
+    /// location (when Porta can find it), Pin to or Unpin from Porta, Hide from All apps, and Uninstall (Windows' own
+    /// Installed apps page; Porta never uninstalls anything itself). Windows lets no other program pin to the taskbar
+    /// or open another app's own settings page, so those aren't offered.
+    /// </summary>
     private MenuFlyout AppMenu(AppEntry app)
     {
+        var open = new MenuFlyoutItem { Text = "Open", Icon = new FontIcon { Glyph = "\uE8A7" } };
+        open.Click += (_, _) => Launch(app);
+
+        var admin = new MenuFlyoutItem { Text = "Run as administrator", Icon = new FontIcon { Glyph = "\uE7EF" } };
+        admin.Click += (_, _) => Launch(app, asAdmin: true);
+
         bool pinned = App.Settings.IsPinned(app.Id);
         var pin = new MenuFlyoutItem
         {
-            Text = pinned ? "Unpin from Start" : "Pin to Start",
+            Text = pinned ? "Unpin from Porta" : "Pin to Porta",
             Icon = new FontIcon { Glyph = pinned ? "\uE77A" : "\uE718" },
+            Tag = PinItemTag,
         };
         pin.Click += (_, _) =>
         {
             if (pinned) App.Settings.Unpin(app.Id); else App.Settings.Pin(app.Id);
             RebuildPinned();
         };
-
-        var admin = new MenuFlyoutItem { Text = "Run as administrator", Icon = new FontIcon { Glyph = "\uE7EF" } };
-        admin.Click += (_, _) => Launch(app, asAdmin: true);
 
         bool hidden = App.Settings.IsHidden(app.Id);
         var hide = new MenuFlyoutItem
@@ -2751,13 +2761,36 @@ public sealed partial class MenuWindow : Window
             RebuildAllApps();
         };
 
+        var uninstall = new MenuFlyoutItem { Text = "Uninstall", Icon = new FontIcon { Glyph = "\uE74D" } };
+        uninstall.Click += (_, _) =>
+        {
+            HideMenu();
+            Launcher.OpenUninstallPage();
+        };
+
         var menu = new MenuFlyout();
-        menu.Items.Add(pin);
+        menu.Items.Add(open);
         menu.Items.Add(admin);
+        if (AppLocation.Find(app.Name, app.Id) is { } location)
+        {
+            var folder = new MenuFlyoutItem { Text = "Open file location", Icon = new FontIcon { Glyph = "\uED43" } };
+            folder.Click += (_, _) =>
+            {
+                HideMenu();
+                Launcher.ShowInFolder(location);
+            };
+            menu.Items.Add(folder);
+        }
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(pin);
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(hide);
+        menu.Items.Add(uninstall);
         return menu;
     }
+
+    /// <summary>Marks the Pin/Unpin item, so a pin's menu can put its folder items just after it.</summary>
+    private const string PinItemTag = "pin";
 
     // ---------- Right-hand panel ----------
 
