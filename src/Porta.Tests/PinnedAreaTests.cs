@@ -96,4 +96,14 @@ public sealed class PinnedAreaTests
                                      "\"Add group\"", "\"Rename group\"", "\"Remove group\"" })
             Assert.Contains(text, code);
     }
+
+    [Fact]
+    public void The_settings_button_is_a_sliders_icon_called_Porta_settings()
+    {
+        var xaml = Source("MenuWindow.xaml").Replace("\r\n", "\n");
+        Assert.Contains("AutomationProperties.Name=\"Porta settings\" ToolTipService.ToolTip=\"Porta settings\">\n                    <FontIcon Glyph=\"&#xF8A6;\"", xaml);
+        Assert.DoesNotContain("&#xE790;", xaml); // the old palette
+        // Not the Control Panel's own sliders icon, so the two never look alike.
+        Assert.Contains("<FontIcon Glyph=\"&#xE9E9;\" FontSize=\"18\" /><TextBlock Text=\"Control Panel\" />", xaml);
+    }
 }

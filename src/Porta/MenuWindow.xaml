@@ -817,7 +817,7 @@
                 <!-- Glass strength and Porta's switches (moves to Settings when that window exists) -->
                 <Button Style="{StaticResource RailIconButton}" Width="32" Height="32" Margin="3,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
                         AutomationProperties.Name="Porta settings" ToolTipService.ToolTip="Porta settings">
-                    <FontIcon Glyph="&#xE790;" FontSize="14" />
+                    <FontIcon Glyph="&#xF8A6;" FontSize="14" />
                     <Button.Flyout>
                         <Flyout x:Name="PaletteFlyout" Placement="Top" Opening="PaletteFlyout_Opening" Closed="GlassFlyout_Closed">
                             <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto">

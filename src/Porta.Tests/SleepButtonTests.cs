@@ -113,7 +113,7 @@ public sealed class SleepButtonTests
         Assert.Contains("<Grid Width=\"18\" Height=\"18\">", power);
         Assert.Contains("<FontIcon Glyph=\"&#xE7E8;\" FontSize=\"14\" />", power);
         Assert.Contains("<FontIcon Glyph=\"&#xE708;\" FontSize=\"14\"", sleep);
-        Assert.Contains("<FontIcon Glyph=\"&#xE790;\" FontSize=\"14\" />", xaml);   // the palette icon: the same size
+        Assert.Contains("<FontIcon Glyph=\"&#xF8A6;\" FontSize=\"14\" />", xaml);   // the settings (sliders) icon: the same size
 
         // The palette icon starts where the Documents icon does: panel padding 12 + button padding 12 = 24 px,
         // and panel padding 12 + margin 3 + (32 - 14) / 2 inside the button = 24 px.
