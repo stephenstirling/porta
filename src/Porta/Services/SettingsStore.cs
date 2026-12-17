@@ -62,6 +62,8 @@ public sealed class SettingsStore
         if (settings.Version < 5) settings.GlassOpacity = GlassLook.FoldStrength(settings.GlassOpacity, strength);
         settings.GlassStrength = null;
         settings.Version = Math.Max(settings.Version, 5);
+        // Folders and groups: older files have only apps, which load ungrouped and unchanged.
+        foreach (var profile in settings.Profiles ?? []) PinLayout.Normalize(profile.Pins ??= []);
     }
 
     public void Save()
@@ -130,8 +132,8 @@ public sealed class SettingsStore
     public Profile ActiveProfile =>
         Current.Profiles.FirstOrDefault(p => p.Name == Current.ActiveProfile) ?? Current.Profiles[0];
 
-    public bool IsPinned(string appId) =>
-        ActiveProfile.Pins.Any(p => p.Kind == "App" && string.Equals(p.AppId, appId, StringComparison.OrdinalIgnoreCase));
+    /// <summary>Pinned on its own or inside a folder.</summary>
+    public bool IsPinned(string appId) => PinLayout.FindApp(ActiveProfile.Pins, appId) is not null;
 
     public void Pin(string appId)
     {
@@ -140,22 +142,10 @@ public sealed class SettingsStore
         Save();
     }
 
+    /// <summary>Unpins an app wherever it is; a folder left with one app becomes that app.</summary>
     public void Unpin(string appId)
     {
-        ActiveProfile.Pins.RemoveAll(p => p.Kind == "App" && string.Equals(p.AppId, appId, StringComparison.OrdinalIgnoreCase));
-        Save();
-    }
-
-    /// <summary>Saves a new order after the user drags pinned apps around.</summary>
-    public void SetPinOrder(IEnumerable<string> appIds)
-    {
-        var pins = ActiveProfile.Pins;
-        var ordered = appIds
-            .Select(id => pins.FirstOrDefault(p => p.Kind == "App" && p.AppId == id))
-            .OfType<PinItem>()
-            .ToList();
-        ordered.AddRange(pins.Where(p => !ordered.Contains(p)));
-        ActiveProfile.Pins = ordered;
+        PinLayout.RemoveApp(ActiveProfile.Pins, appId);
         Save();
     }
 

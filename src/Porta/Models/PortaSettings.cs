@@ -166,11 +166,11 @@ public sealed class Profile
     public List<PinItem> Pins { get; set; } = [];
 }
 
-/// <summary>A pinned app, or a folder of pinned apps (folders arrive in milestone 3).</summary>
+/// <summary>A pinned app, a folder of pinned apps, or a group heading (see <see cref="PinLayout"/>).</summary>
 public sealed class PinItem
 {
-    public string Kind { get; set; } = "App";      // "App" or "Folder"
+    public string Kind { get; set; } = "App";      // "App", "Folder" or "Group"
     public string? AppId { get; set; }              // for apps
-    public string? Name { get; set; }               // for folders
+    public string? Name { get; set; }               // for folders and groups
     public List<PinItem>? Children { get; set; }    // for folders
 }

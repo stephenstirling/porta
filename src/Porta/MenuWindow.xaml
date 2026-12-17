@@ -18,6 +18,8 @@
                     <SolidColorBrush x:Key="PortaRailBorderBrush" Color="#FFFFFF" Opacity="0.06" />
                     <!-- Behind article pictures: a photo covers it; a see-through picture (a dark logo) shows on it -->
                     <SolidColorBrush x:Key="PortaPictureTileBrush" Color="#E6E9F0" Opacity="0.92" />
+                    <!-- Dims Pinned and Recent around an open folder -->
+                    <SolidColorBrush x:Key="PortaFolderScrimBrush" Color="#000000" Opacity="0.28" />
                     <!-- The picture's thin ring -->
                     <SolidColorBrush x:Key="PortaHairlineBrush" Color="#FFFFFF" Opacity="0.05" />
                     <!-- Search magnifier, two colours: a periwinkle lens (ring, and a lighter see-through fill) and a teal-green handle -->
@@ -30,6 +32,7 @@
                     <SolidColorBrush x:Key="PortaRailBorderBrush" Color="#0F1428" Opacity="0.05" />
                     <!-- Light mode: pictures already sit on light glass -->
                     <SolidColorBrush x:Key="PortaPictureTileBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="PortaFolderScrimBrush" Color="#000000" Opacity="0.12" />
                     <SolidColorBrush x:Key="PortaHairlineBrush" Color="#0F1428" Opacity="0.04" />
                     <!-- Deeper in light mode so both parts stand out on white glass (at least 3:1 over white) -->
                     <SolidColorBrush x:Key="PortaSearchLensBrush" Color="#4F6BD8" />
@@ -204,6 +207,86 @@
             </DataTemplate>
 
             <!-- One recent file or folder in search: Open (click the row) and Show in folder -->
+            <!-- A tile in Pinned or in an open folder: an app, or a folder showing its first four apps 2x2. While a pin is
+                 dragged, a ring shows it would go onto this tile (make a folder, or join this one) and a bar which side
+                 it would land on. -->
+            <DataTemplate x:Key="PinTileTemplate" x:DataType="m:PinTile">
+                <Grid Background="Transparent" RightTapped="PinTile_RightTapped" ToolTipService.ToolTip="{x:Bind Name}">
+                    <StackPanel Spacing="4" Padding="0,3,0,0" VerticalAlignment="Top">
+                        <Grid Width="36" Height="36" HorizontalAlignment="Center">
+                            <Grid Visibility="{x:Bind AppVisibility}">
+                                <Border CornerRadius="9" Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                        Visibility="{x:Bind App.InitialVisibility, Mode=OneWay, FallbackValue=Collapsed}">
+                                    <TextBlock Text="{x:Bind App.Initial, FallbackValue=''}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <Image Source="{x:Bind App.Icon, Mode=OneWay}" Width="34" Height="34" />
+                            </Grid>
+                            <Border Visibility="{x:Bind FolderVisibility}" CornerRadius="9" Padding="3"
+                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                <Grid RowSpacing="2" ColumnSpacing="2">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition /><RowDefinition />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition /><ColumnDefinition />
+                                    </Grid.ColumnDefinitions>
+                                    <Image Source="{x:Bind Preview1.SmallIcon, Mode=OneWay}" />
+                                    <Image Grid.Column="1" Source="{x:Bind Preview2.SmallIcon, Mode=OneWay}" />
+                                    <Image Grid.Row="1" Source="{x:Bind Preview3.SmallIcon, Mode=OneWay}" />
+                                    <Image Grid.Row="1" Grid.Column="1" Source="{x:Bind Preview4.SmallIcon, Mode=OneWay}" />
+                                </Grid>
+                            </Border>
+                            <Border Margin="-3" CornerRadius="11" BorderThickness="2" IsHitTestVisible="False"
+                                    BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" Visibility="{x:Bind OntoVisibility, Mode=OneWay}" />
+                        </Grid>
+                        <!-- 12 px names wrap; up to three lines fit the cell, so only a name longer than that ends in "…" -->
+                        <TextBlock Text="{x:Bind Name}" FontSize="12" HorizontalAlignment="Center" LineHeight="15" LineStackingStrategy="BlockLineHeight"
+                                   TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="3" />
+                    </StackPanel>
+                    <Rectangle Width="3" RadiusX="1.5" RadiusY="1.5" Margin="0,8" HorizontalAlignment="Left" IsHitTestVisible="False"
+                               Fill="{ThemeResource AccentFillColorDefaultBrush}" Visibility="{x:Bind BeforeVisibility, Mode=OneWay}" />
+                    <Rectangle Width="3" RadiusX="1.5" RadiusY="1.5" Margin="0,8" HorizontalAlignment="Right" IsHitTestVisible="False"
+                               Fill="{ThemeResource AccentFillColorDefaultBrush}" Visibility="{x:Bind AfterVisibility, Mode=OneWay}" />
+                </Grid>
+            </DataTemplate>
+
+            <!-- A group in Pinned: its heading (none for the ungrouped pins at the top; a text box while renaming) and its
+                 own grid. The three columns share the full width (PinTiles_SizeChanged sets ItemWidth; 128 is the value
+                 at the normal size). -->
+            <DataTemplate x:Key="PinSectionTemplate" x:DataType="m:PinSection">
+                <StackPanel>
+                    <ContentControl Height="28" Margin="4,6,0,2" Visibility="{x:Bind HeaderVisibility}" IsTabStop="True" UseSystemFocusVisuals="True"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"
+                                    AutomationProperties.Name="{x:Bind AutomationName}" AllowDrop="True"
+                                    DragOver="PinHeader_DragOver" Drop="PinHeader_Drop" RightTapped="PinHeader_RightTapped">
+                        <Grid Background="Transparent">
+                            <TextBlock Text="{x:Bind Name}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind LabelVisibility, Mode=OneWay}" />
+                            <TextBox Text="{x:Bind Name}" MinHeight="28" Padding="6,3" AutomationProperties.Name="Group name"
+                                     Visibility="{x:Bind EditVisibility, Mode=OneWay}" KeyDown="GroupName_KeyDown" LostFocus="GroupName_LostFocus" />
+                        </Grid>
+                    </ContentControl>
+                    <GridView ItemsSource="{x:Bind Tiles}" MinHeight="{x:Bind EmptyMinHeight}" ItemTemplate="{StaticResource PinTileTemplate}"
+                              SelectionMode="None" IsItemClickEnabled="True" ItemClick="PinTile_ItemClick"
+                              CanDragItems="True" AllowDrop="True" DragItemsStarting="PinTiles_DragItemsStarting" DragItemsCompleted="PinTiles_DragItemsCompleted"
+                              DragOver="PinTiles_DragOver" DragLeave="PinTiles_DragLeave" Drop="PinTiles_Drop"
+                              SizeChanged="PinTiles_SizeChanged" ContainerContentChanging="PinTiles_ContainerContentChanging"
+                              ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                        <GridView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3" ItemWidth="128" ItemHeight="92" />
+                            </ItemsPanelTemplate>
+                        </GridView.ItemsPanel>
+                        <!-- An even 2 px around each item (the default is 0,0,4,4), so the cells sit symmetrically -->
+                        <GridView.ItemContainerStyle>
+                            <Style TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
+                                <Setter Property="Margin" Value="2" />
+                            </Style>
+                        </GridView.ItemContainerStyle>
+                    </GridView>
+                </StackPanel>
+            </DataTemplate>
+
             <DataTemplate x:Key="PathRowTemplate" x:DataType="m:PathEntry">
                 <Grid ColumnSpacing="12" Height="52">
                     <Grid.ColumnDefinitions>
@@ -407,41 +490,46 @@
                         </StackPanel>
                     </InfoBar>
 
-                    <!-- The three columns share the full width (PinnedGrid_SizeChanged sets ItemWidth; 128 is the value at the
-                         normal size). The grid reaches 14 px into the panel's right padding, and its own right padding of 14
-                         keeps the cells clear of that strip, so the scroll bar sits there instead of over the last column. -->
-                    <GridView x:Name="PinnedGrid" Margin="0,0,-14,0" Padding="0,0,14,0"
-                              SelectionMode="None" IsItemClickEnabled="True" ItemClick="App_ItemClick"
-                              CanDragItems="True" CanReorderItems="True" AllowDrop="True" SizeChanged="PinnedGrid_SizeChanged"
-                              DragItemsStarting="PinnedGrid_DragItemsStarting" DragItemsCompleted="PinnedGrid_DragItemsCompleted">
-                        <GridView.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3" ItemWidth="128" ItemHeight="92" />
-                            </ItemsPanelTemplate>
-                        </GridView.ItemsPanel>
-                        <!-- An even 2 px around each item (the default is 0,0,4,4), so the cells sit symmetrically -->
-                        <GridView.ItemContainerStyle>
-                            <Style TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
-                                <Setter Property="Margin" Value="2" />
-                            </Style>
-                        </GridView.ItemContainerStyle>
-                        <GridView.ItemTemplate>
-                            <DataTemplate x:DataType="m:AppEntry">
-                                <StackPanel Spacing="4" Padding="0,3,0,0" VerticalAlignment="Top" Background="Transparent"
-                                            RightTapped="Item_RightTapped" ToolTipService.ToolTip="{x:Bind Name}">
-                                    <Grid Width="36" Height="36" HorizontalAlignment="Center">
-                                        <Border CornerRadius="9" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
-                                            <TextBlock Text="{x:Bind Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Border>
-                                        <Image Source="{x:Bind Icon, Mode=OneWay}" Width="34" Height="34" />
-                                    </Grid>
-                                    <!-- 12 px names wrap; up to three lines fit the cell, so only a name longer than that ends in "…" -->
-                                    <TextBlock Text="{x:Bind Name}" FontSize="12" HorizontalAlignment="Center" LineHeight="15" LineStackingStrategy="BlockLineHeight"
-                                               TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="3" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </GridView.ItemTemplate>
-                    </GridView>
+                    <!-- Pinned: the ungrouped pins, then each named group with its heading. The whole area scrolls as one.
+                         It reaches 14 px into the panel's right padding, and its own right padding of 14 keeps the cells
+                         clear of that strip, so the scroll bar sits there instead of over the last column. Right-click
+                         empty space for "Add group". -->
+                    <ScrollViewer x:Name="PinnedScroller" Margin="0,0,-14,0" Padding="0,0,14,0" VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollMode="Disabled" Background="Transparent" RightTapped="PinnedArea_RightTapped">
+                        <ItemsControl x:Name="PinnedSections" ItemTemplate="{StaticResource PinSectionTemplate}"
+                                      XYFocusKeyboardNavigation="Enabled" AutomationProperties.Name="Pinned" />
+                    </ScrollViewer>
+
+                    <!-- An open folder, over the grid and Recent, with its name editable at the top. Click outside it or press
+                         Esc to close it; drag an app onto the dimmed area around it to take it out of the folder. -->
+                    <Grid x:Name="FolderOverlay" Grid.RowSpan="3" Visibility="Collapsed" Background="{ThemeResource PortaFolderScrimBrush}"
+                          AllowDrop="True" Tapped="FolderOverlay_Tapped" DragOver="FolderOverlay_DragOver" Drop="FolderOverlay_Drop">
+                        <Border x:Name="FolderCard" VerticalAlignment="Top" Margin="8,8" Padding="10,10,10,6" CornerRadius="8"
+                                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1">
+                            <StackPanel Spacing="6">
+                                <TextBox x:Name="FolderNameBox" FontWeight="SemiBold" AutomationProperties.Name="Folder name"
+                                         KeyDown="FolderNameBox_KeyDown" LostFocus="FolderNameBox_LostFocus" />
+                                <GridView x:Name="FolderTiles" MaxHeight="290" ItemTemplate="{StaticResource PinTileTemplate}"
+                                          SelectionMode="None" IsItemClickEnabled="True" ItemClick="PinTile_ItemClick"
+                                          CanDragItems="True" CanReorderItems="True" AllowDrop="True"
+                                          DragItemsStarting="PinTiles_DragItemsStarting" DragItemsCompleted="FolderTiles_DragItemsCompleted"
+                                          SizeChanged="PinTiles_SizeChanged" ContainerContentChanging="PinTiles_ContainerContentChanging">
+                                    <GridView.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3" ItemWidth="128" ItemHeight="92" />
+                                        </ItemsPanelTemplate>
+                                    </GridView.ItemsPanel>
+                                    <!-- An even 2 px around each item (the default is 0,0,4,4), so the cells sit symmetrically -->
+                                    <GridView.ItemContainerStyle>
+                                        <Style TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
+                                            <Setter Property="Margin" Value="2" />
+                                        </Style>
+                                    </GridView.ItemContainerStyle>
+                                </GridView>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
 
                     <TextBlock x:Name="RecentHeader" Grid.Row="1" Text="Recent" FontWeight="SemiBold" Margin="4,2,0,0" />
 
@@ -729,7 +817,7 @@
                 <!-- Glass strength and Porta's switches (moves to Settings when that window exists) -->
                 <Button Style="{StaticResource RailIconButton}" Width="32" Height="32" Margin="3,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
                         AutomationProperties.Name="Porta settings" ToolTipService.ToolTip="Porta settings">
-                    <FontIcon Glyph="&#xE790;" FontSize="14" />
+                    <FontIcon Glyph="&#xF8A6;" FontSize="14" />
                     <Button.Flyout>
                         <Flyout x:Name="PaletteFlyout" Placement="Top" Opening="PaletteFlyout_Opening" Closed="GlassFlyout_Closed">
                             <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto">
