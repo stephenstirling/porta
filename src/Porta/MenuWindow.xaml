@@ -483,12 +483,21 @@
                     </Grid.RowDefinitions>
 
                     <!-- Asked once: "Start Porta when you sign in?" (or, for settings from an older Porta, a one-time notice that it's on) -->
-                    <InfoBar x:Name="StartupInfoBar" Grid.Row="3" SizeChanged="PinnedPanel_SizeChanged" IsOpen="False" IsClosable="False" Severity="Informational" Margin="4,0,4,4">
-                        <StackPanel x:Name="StartupAnswerButtons" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
-                            <Button Content="Yes" Style="{StaticResource AccentButtonStyle}" MinWidth="72" Click="StartupYes_Click" />
-                            <Button Content="No" MinWidth="72" Click="StartupNo_Click" />
-                        </StackPanel>
-                    </InfoBar>
+                    <StackPanel x:Name="PinnedNotices" Grid.Row="3" SizeChanged="PinnedPanel_SizeChanged">
+                        <InfoBar x:Name="StartupInfoBar" IsOpen="False" IsClosable="False" Severity="Informational" Margin="4,0,4,4">
+                            <StackPanel x:Name="StartupAnswerButtons" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
+                                <Button Content="Yes" Style="{StaticResource AccentButtonStyle}" MinWidth="72" Click="StartupYes_Click" />
+                                <Button Content="No" MinWidth="72" Click="StartupNo_Click" />
+                            </StackPanel>
+                        </InfoBar>
+                        <!-- First start only, and only for this session: copy the pins from Windows' own Start menu? -->
+                        <InfoBar x:Name="WindowsPinsInfoBar" IsOpen="False" IsClosable="False" Severity="Informational" Margin="4,0,4,4">
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
+                                <Button Content="Copy them" Style="{StaticResource AccentButtonStyle}" MinWidth="72" Click="WindowsPinsYes_Click" />
+                                <Button Content="No thanks" MinWidth="72" Click="WindowsPinsNo_Click" />
+                            </StackPanel>
+                        </InfoBar>
+                    </StackPanel>
 
                     <!-- Pinned: the ungrouped pins, then each named group with its heading. The whole area scrolls as one.
                          It reaches 14 px into the panel's right padding, and its own right padding of 14 keeps the cells

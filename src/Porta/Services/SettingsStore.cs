@@ -149,10 +149,14 @@ public sealed class SettingsStore
         Save();
     }
 
-    /// <summary>On first run, pin a sensible starter set from whatever is installed.</summary>
-    public void EnsureStarterPins(AppCatalog catalog)
+    /// <summary>
+    /// On first run, pin a sensible starter set from whatever is installed. True only then, and only with no saved
+    /// pins yet: the one time Porta offers to copy Windows' own pins instead.
+    /// </summary>
+    public bool EnsureStarterPins(AppCatalog catalog)
     {
-        if (Current.FirstRunDone) return;
+        if (Current.FirstRunDone) return false;
+        bool noPinsYet = ActiveProfile.Pins.Count == 0;
 
         string[] wanted =
         [
@@ -169,6 +173,16 @@ public sealed class SettingsStore
         }
 
         Current.FirstRunDone = true;
+        Save();
+        return noPinsYet;
+    }
+
+    /// <summary>Windows' pins, in Windows' order, in place of the starter set.</summary>
+    public void ReplacePinsWith(IEnumerable<AppEntry> apps)
+    {
+        ActiveProfile.Pins.Clear();
+        foreach (var app in apps)
+            if (!IsPinned(app.Id)) ActiveProfile.Pins.Add(new PinItem { Kind = "App", AppId = app.Id });
         Save();
     }
 }
