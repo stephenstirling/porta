@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.RegularExpressions;
 using HtmlAgilityPack;
 using Porta.Models;
 
@@ -107,12 +108,13 @@ public static class PhunSearch
             var html = DecodeHtml(buffer.ToArray(), response.Content.Headers.ContentType?.CharSet);
             var results = ParseHtml(html);
 
-            if (results.Count == 0 && LooksLikeLoginPage(html))
-                Log.Write("Phun preview unavailable: Phun returned a login page for anonymous search.");
-            else if (results.Count == 0 && LooksLikeChallengePage(html))
-                Log.Write("Phun preview unavailable: Phun returned an anti-bot challenge.");
-            else if (results.Count == 0)
-                Log.Write("Phun preview returned no recognized thread results; the forum markup may have changed.");
+            switch (Classify(html, results.Count))
+            {
+                case PageKind.Login: Log.Write("Phun preview unavailable: Phun returned a login page for anonymous search."); break;
+                case PageKind.Challenge: Log.Write("Phun preview unavailable: Phun returned an anti-bot challenge."); break;
+                case PageKind.NoResults: Log.Write("Phun preview: no forum posts match this search."); break;
+                case PageKind.Unrecognized: Log.Write("Phun preview returned no recognized thread results; the forum markup may have changed."); break;
+            }
 
             lock (Cache)
             {
@@ -261,10 +263,26 @@ public static class PhunSearch
         return System.Text.RegularExpressions.Regex.Replace(HtmlEntity.DeEntitize(value), @"\s+", " ").Trim();
     }
 
+    public enum PageKind { Results, NoResults, Login, Challenge, Unrecognized }
+
+    /// <summary>
+    /// What the forum sent back, for the log. Every page a guest sees has a sign-in box at the top ("Log in or Sign up",
+    /// a password field), so that says nothing: a real login page is titled "Log in" or has the sign-in form as the page
+    /// itself (pageLogin), or says the search needs signing in. "No results found" is a search that matched nothing.
+    /// </summary>
+    public static PageKind Classify(string html, int results)
+    {
+        if (results > 0) return PageKind.Results;
+        if (LooksLikeLoginPage(html)) return PageKind.Login;
+        if (LooksLikeChallengePage(html)) return PageKind.Challenge;
+        if (html.Contains("No results found", StringComparison.OrdinalIgnoreCase)) return PageKind.NoResults;
+        return PageKind.Unrecognized;
+    }
+
     private static bool LooksLikeLoginPage(string html) =>
-        html.Contains("login_form", StringComparison.OrdinalIgnoreCase) ||
-        html.Contains("Log in or Sign up", StringComparison.OrdinalIgnoreCase) ||
-        (html.Contains("login", StringComparison.OrdinalIgnoreCase) && html.Contains("name=", StringComparison.OrdinalIgnoreCase));
+        Regex.IsMatch(html, @"<title>\s*Log in\b", RegexOptions.IgnoreCase) ||
+        html.Contains("id=\"pageLogin\"", StringComparison.OrdinalIgnoreCase) ||
+        html.Contains("You must be logged-in to do that", StringComparison.OrdinalIgnoreCase);
 
     private static bool LooksLikeChallengePage(string html) =>
         html.Contains("Just a moment", StringComparison.OrdinalIgnoreCase) ||
