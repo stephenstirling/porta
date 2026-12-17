@@ -21,4 +21,22 @@ public sealed class GlassEdgeTests
 
         Assert.InRange(double.Parse(opacity, CultureInfo.InvariantCulture), 0.01, most);
     }
+
+    [Fact]
+    public void The_border_is_a_fixed_faint_grey_never_the_accent_colour()
+    {
+        var menu = Source("MenuWindow.xaml.cs");
+        var apply = Regex.Match(menu, @"void ApplyBorderColour\(\).*?\n    }", RegexOptions.Singleline).Value;
+        var colours = Regex.Matches(apply, @"SetBorderColour\(_hwnd, 0x([0-9A-F]{2}), 0x([0-9A-F]{2}), 0x([0-9A-F]{2})\)");
+
+        Assert.Equal(2, colours.Count);   // light and dark
+        foreach (Match colour in colours)
+        {
+            var rgb = Enumerable.Range(1, 3).Select(g => Convert.ToInt32(colour.Groups[g].Value, 16)).ToArray();
+            Assert.True(rgb.Max() - rgb.Min() <= 16, $"{colour.Value}: a neutral grey, not a colour");
+        }
+        // Set when the menu is made, when the theme changes, and each time it opens (accent settings may change meanwhile).
+        Assert.Equal(3, Regex.Matches(menu, @"ApplyBorderColour\(\);").Count);
+        Assert.Contains("Root.ActualThemeChanged += (_, _) => ApplyBorderColour();", menu);
+    }
 }

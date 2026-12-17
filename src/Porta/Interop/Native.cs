@@ -121,7 +121,7 @@ internal static class Native
     [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     /// <summary>
-    /// Windows draws the menu's frame, as for its own menus: smooth rounded corners (Windows' size, 8 px), its thin
+    /// Windows draws the menu's frame, as for its own menus: smooth rounded corners (Windows' size, 8 px), a thin
     /// border and its soft shadow. Returns the first error code Windows gives, or 0.
     /// </summary>
     public static int UseWindowsFrame(IntPtr hwnd)
@@ -130,9 +130,17 @@ internal static class Native
         int result = DwmSetWindowAttribute(hwnd, DWMWA_NCRENDERING_POLICY, ref ncEnabled, sizeof(int));
         int round = 2; // DWMWCP_ROUND
         int corners = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref round, sizeof(int));
-        int systemColour = unchecked((int)0xFFFFFFFF); // DWMWA_COLOR_DEFAULT: Windows' own border colour
-        int border = DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref systemColour, sizeof(int));
-        return result != 0 ? result : corners != 0 ? corners : border;
+        return result != 0 ? result : corners;
+    }
+
+    /// <summary>
+    /// The border's colour, set outright so Windows' "Show accent colour on title bars and window borders" doesn't turn
+    /// it the accent colour; the same when the menu is focused or not. Returns Windows' error code, or 0.
+    /// </summary>
+    public static int SetBorderColour(IntPtr hwnd, byte red, byte green, byte blue)
+    {
+        int colourRef = red | (green << 8) | (blue << 16); // COLORREF: 0x00BBGGRR
+        return DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref colourRef, sizeof(int));
     }
 
     // ---- Window styles ----

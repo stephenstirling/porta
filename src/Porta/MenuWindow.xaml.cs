@@ -91,6 +91,8 @@ public sealed partial class MenuWindow : Window
         // Windows draws the frame: smooth rounded corners, its thin border and its shadow.
         int frame = Native.UseWindowsFrame(_hwnd);
         if (frame != 0) Log.Write($"Windows didn't take the rounded frame (error 0x{frame:X8}); the menu shows square corners");
+        ApplyBorderColour();
+        Root.ActualThemeChanged += (_, _) => ApplyBorderColour();
         // A plain tool window, so title-bar add-ons (e.g. DisplayFusion's buttons) don't draw over the menu.
         Native.MakeToolWindow(_hwnd);
 
@@ -222,6 +224,7 @@ public sealed partial class MenuWindow : Window
         DateText.Text = DateTime.Now.ToString("dddd, MMMM d");
 
         Native.MakeToolWindow(_hwnd); // again before placing: WinUI can restore its frame styles
+        ApplyBorderColour(); // again on each opening, in case Windows' accent settings changed while it was hidden
         PlaceAboveTaskbar();
         AppWindow.Show(true);
         Native.ForceForeground(_hwnd);
@@ -335,6 +338,23 @@ public sealed partial class MenuWindow : Window
 
         AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
     }
+
+    /// <summary>
+    /// A faint neutral border like Windows' Start menu, never the accent colour: light grey at low strength over the
+    /// dark glass, a faint darker grey over the light glass. Set outright, so Windows' accent setting doesn't apply.
+    /// </summary>
+    private void ApplyBorderColour()
+    {
+        bool light = Root.ActualTheme == ElementTheme.Light;
+        int result = light ? Native.SetBorderColour(_hwnd, 0xC9, 0xCC, 0xD3) : Native.SetBorderColour(_hwnd, 0x44, 0x46, 0x4E);
+        if (result != 0 && !_borderColourLogged)
+        {
+            _borderColourLogged = true;
+            Log.Write($"Windows didn't take the border colour (error 0x{result:X8})");
+        }
+    }
+
+    private bool _borderColourLogged;
 
     private void ResetView()
     {

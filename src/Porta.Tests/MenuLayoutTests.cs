@@ -163,6 +163,7 @@ public sealed class MenuLayoutTests
         Assert.Contains("Native.UseWindowsFrame(_hwnd)", menu);
         Assert.Contains("int round = 2; // DWMWCP_ROUND", native);
         Assert.Contains("int ncEnabled = 2; // DWMNCRP_ENABLED", native);
+        Assert.DoesNotContain("DWMWA_COLOR_DEFAULT", native);   // Windows' default border follows the accent setting
         Assert.Contains("(style | WS_THICKFRAME)", native);   // the frame Windows draws the shadow for
         Assert.DoesNotContain("SetWindowRgn", native + menu);
         Assert.DoesNotContain("ShadowWindow", menu);
