@@ -12,8 +12,7 @@ internal sealed class KeyboardHook : IDisposable
 {
     private readonly Native.LowLevelKeyboardProc _callback; // kept in a field so the GC can't collect it
     private IntPtr _hook;
-    private bool _winDown;
-    private bool _usedInShortcut;
+    private readonly WinKeyState _state = new();
 
     public event Action? WinKeyTapped;
     public Func<bool> ShouldIntercept { get; set; } = () => true;
@@ -38,27 +37,13 @@ internal sealed class KeyboardHook : IDisposable
                 int msg = (int)wParam;
                 bool down = msg is Native.WM_KEYDOWN or Native.WM_SYSKEYDOWN;
                 bool up = msg is Native.WM_KEYUP or Native.WM_SYSKEYUP;
-                bool isWin = key.vkCode is Native.VK_LWIN or Native.VK_RWIN;
-
-                if (isWin && down)
+                // Only a lone tap's key-up is ever held back; every combination's keys go on to Windows untouched.
+                if (_state.OnKey(key.vkCode, down, up, key.time) && ShouldIntercept())
                 {
-                    if (!_winDown) { _winDown = true; _usedInShortcut = false; }
-                }
-                else if (isWin && up)
-                {
-                    bool tapped = _winDown && !_usedInShortcut;
-                    _winDown = false;
-                    if (tapped && ShouldIntercept())
-                    {
-                        // Swallow the real key-up and replay it behind a mask key, so Windows' Start stays closed.
-                        Native.SendMaskedWinKeyUp(key.vkCode);
-                        WinKeyTapped?.Invoke();
-                        return 1;
-                    }
-                }
-                else if (down && _winDown)
-                {
-                    _usedInShortcut = true; // Win+something: leave it to Windows
+                    // Swallow the real key-up and replay it behind a mask key, so Windows' Start stays closed.
+                    Native.SendMaskedWinKeyUp(key.vkCode);
+                    WinKeyTapped?.Invoke();
+                    return 1;
                 }
             }
         }
