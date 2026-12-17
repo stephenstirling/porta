@@ -82,6 +82,14 @@ public static class Launcher
         }
     }
 
+    /// <summary>Settings > Apps > Installed apps, where Windows itself uninstalls apps. Porta never uninstalls anything.</summary>
+    public static void OpenUninstallPage() =>
+        Process.Start(new ProcessStartInfo("ms-settings:appsfeatures") { UseShellExecute = true });
+
+    /// <summary>Opens Explorer with this file selected.</summary>
+    public static void ShowInFolder(string path) =>
+        Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+
     /// <summary>Settings > Accounts > Your info, as Start's "Change account settings" opens.</summary>
     public static void OpenAccountSettings() =>
         Process.Start(new ProcessStartInfo("ms-settings:yourinfo") { UseShellExecute = true });
