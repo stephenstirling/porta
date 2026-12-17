@@ -388,8 +388,9 @@ public sealed partial class MenuWindow : Window
 
     private void OnCatalogLoaded()
     {
-        App.Settings.EnsureStarterPins(App.Catalog);
+        bool firstStart = App.Settings.EnsureStarterPins(App.Catalog);
         RebuildPinned();
+        if (firstStart) _ = OfferWindowsPinsAsync();
 
         RebuildAllApps();
         _ = LoadRecentlyAddedAsync();
@@ -931,7 +932,7 @@ public sealed partial class MenuWindow : Window
         bool showRecent = App.Settings.Current.ShowRecent;
         double used = 3 * PinnedPanel.RowSpacing
                       + (showRecent ? RecentHeaderHeight : 0)
-                      + (StartupInfoBar.IsOpen ? StartupInfoBar.ActualHeight : 0);
+                      + PinnedNotices.ActualHeight;
         var content = MenuLayout.PinnedContentHeight(_sections.Select(s => (s.Header is not null, s.Tiles.Count)));
         var (grid, rows) = MenuLayout.SplitPinnedContentAndRecent(PinnedPanel.ActualHeight - used, content, showRecent);
         PinnedScroller.Height = grid;
@@ -2055,6 +2056,36 @@ public sealed partial class MenuWindow : Window
         ApplyLayoutSettings();
         if (ShowUpdateOptionsToggle.IsOn) _ = RefreshUpdateOptionsAsync();
     }
+
+    // ---------- Copy Windows' pins (first start only) ----------
+
+    private List<AppEntry> _windowsPins = [];
+
+    /// <summary>
+    /// Asks Windows for its Start pins and, if any are installed apps, offers to copy them. Called only on the first
+    /// start, and the offer isn't saved, so it never comes back on a later start.
+    /// </summary>
+    private async Task OfferWindowsPinsAsync()
+    {
+        var json = await WindowsPins.ExportAsync();
+        if (json is null) return;
+        _windowsPins = WindowsPins.Match(json, App.Catalog.Apps.ToList());
+        if (_windowsPins.Count == 0) return;
+        WindowsPinsInfoBar.Title = _windowsPins.Count == 1
+            ? "Copy your pin from Windows' Start menu?"
+            : $"Copy your {_windowsPins.Count} pins from Windows' Start menu?";
+        WindowsPinsInfoBar.Message = "They replace Porta's starter pins, in the same order.";
+        WindowsPinsInfoBar.IsOpen = true;
+    }
+
+    private void WindowsPinsYes_Click(object sender, RoutedEventArgs e)
+    {
+        App.Settings.ReplacePinsWith(_windowsPins);
+        WindowsPinsInfoBar.IsOpen = false;
+        RebuildPinned();
+    }
+
+    private void WindowsPinsNo_Click(object sender, RoutedEventArgs e) => WindowsPinsInfoBar.IsOpen = false;
 
     // ---------- Start Porta when I sign in ----------
 
