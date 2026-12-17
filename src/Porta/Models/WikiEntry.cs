@@ -12,4 +12,6 @@ public sealed class WikiEntry : IconItem
 
     public string Subtitle => Description ?? "Wikipedia article";
     public string Initial => Title.Length > 0 ? char.ToUpperInvariant(Title[0]).ToString() : "W";
+    /// <summary>With no picture anywhere: an icon for the kind of article (TV, film, place...), from its description.</summary>
+    public string CategoryGlyph => WikiCategory.GlyphFor(Description);
 }

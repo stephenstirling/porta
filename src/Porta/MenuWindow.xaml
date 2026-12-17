@@ -99,11 +99,13 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <!-- Letter tile until (and unless) the article's picture arrives; the picture fills the box, centre-cropped -->
+                    <!-- An icon for the kind of article (TV, film, place...) until (and unless) its picture arrives; the picture
+                         fills the box, centre-cropped -->
                     <Grid Width="40" Height="40">
                         <Border CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}"
                                 Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
-                            <TextBlock Text="{x:Bind Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <FontIcon Glyph="{x:Bind CategoryGlyph}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </Border>
                         <Border CornerRadius="6" Visibility="{x:Bind IconVisibility, Mode=OneWay}">
                             <Border.Background>
