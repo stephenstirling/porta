@@ -1,0 +1,110 @@
+using System.Globalization;
+using Microsoft.UI.Xaml;
+
+namespace Porta.Models;
+
+public enum WeatherKind { Clear, PartlyCloudy, Cloudy, Fog, Drizzle, Rain, Snow, Storm }
+
+public enum TemperatureUnit { Fahrenheit, Celsius }
+
+/// <summary>
+/// One symbol of a weather icon. The icon font the other rows use has only a sun, a moon, a cloud and a lightning
+/// bolt, so the rest are built from its own shapes: a cloud with a drop, flake or bolt under it, the sun or moon behind
+/// a cloud. Size is in pixels of the 18 px icon box; OffsetX nudges a symbol sideways (two raindrops).
+/// </summary>
+public sealed record IconLayer(string Glyph, double Size, HorizontalAlignment Horizontal, VerticalAlignment Vertical, double OffsetX = 0);
+
+/// <summary>The weather now and today's high and low, in the unit they were asked for.</summary>
+public sealed record WeatherReport(double Temperature, int Code, bool IsDay, double High, double Low, TemperatureUnit Unit);
+
+/// <summary>What the weather row shows, worked out from Open-Meteo's answer (WMO weather codes).</summary>
+public static class WeatherText
+{
+    public const string Sun = "", Moon = "", Cloud = "", Bolt = "", Drop = "",
+                        Flake = "", Waves = "";
+
+    public static WeatherKind KindFor(int code) => code switch
+    {
+        0 => WeatherKind.Clear,
+        1 or 2 => WeatherKind.PartlyCloudy,
+        45 or 48 => WeatherKind.Fog,
+        >= 51 and <= 57 => WeatherKind.Drizzle,
+        (>= 61 and <= 67) or (>= 80 and <= 82) => WeatherKind.Rain,
+        (>= 71 and <= 77) or 85 or 86 => WeatherKind.Snow,
+        >= 95 and <= 99 => WeatherKind.Storm,
+        _ => WeatherKind.Cloudy, // 3 (overcast) and anything new
+    };
+
+    /// <summary>A short condition, as on Windows' own weather.</summary>
+    public static string Words(int code, bool isDay) => code switch
+    {
+        0 => isDay ? "Sunny" : "Clear",
+        1 => "Mostly clear",
+        2 => "Partly cloudy",
+        3 => "Cloudy",
+        45 or 48 => "Fog",
+        56 or 57 => "Freezing drizzle",
+        >= 51 and <= 55 => "Drizzle",
+        61 => "Light rain",
+        63 => "Rain",
+        65 => "Heavy rain",
+        66 or 67 => "Freezing rain",
+        >= 80 and <= 82 => "Showers",
+        71 => "Light snow",
+        73 => "Snow",
+        75 => "Heavy snow",
+        77 => "Snow grains",
+        85 or 86 => "Snow showers",
+        95 => "Thunderstorm",
+        96 or 99 => "Thunderstorm, hail",
+        _ => "Cloudy",
+    };
+
+    /// <summary>The symbols for an 18 px icon box; at night, clear and partly cloudy use the moon.</summary>
+    public static IReadOnlyList<IconLayer> Icon(WeatherKind kind, bool isDay)
+    {
+        var light = isDay ? Sun : Moon;
+        const HorizontalAlignment Left = HorizontalAlignment.Left, Right = HorizontalAlignment.Right, Centre = HorizontalAlignment.Center;
+        const VerticalAlignment Top = VerticalAlignment.Top, Bottom = VerticalAlignment.Bottom, Middle = VerticalAlignment.Center;
+        return kind switch
+        {
+            WeatherKind.Clear => [new(light, 18, Centre, Middle)],
+            WeatherKind.PartlyCloudy => [new(light, isDay ? 11 : 10, Right, Top), new(Cloud, 14, Left, Bottom)],
+            WeatherKind.Fog => [new(Waves, 15, Centre, Middle)],
+            WeatherKind.Drizzle => [new(Cloud, 15, Centre, Top), new(Drop, 5, Centre, Bottom)],
+            WeatherKind.Rain => [new(Cloud, 15, Centre, Top), new(Drop, 5, Centre, Bottom, -2.5), new(Drop, 5, Centre, Bottom, 2.5)],
+            WeatherKind.Snow => [new(Cloud, 15, Centre, Top), new(Flake, 6, Centre, Bottom)],
+            WeatherKind.Storm => [new(Cloud, 15, Centre, Top), new(Bolt, 7, Centre, Bottom)],
+            _ => [new(Cloud, 18, Centre, Middle)],
+        };
+    }
+
+    /// <summary>
+    /// Fahrenheit where the region uses it (the US), Celsius elsewhere, unless the setting picks one
+    /// (<paramref name="celsius"/>: null = by region).
+    /// </summary>
+    public static TemperatureUnit UnitFor(bool? celsius, RegionInfo region) =>
+        celsius switch
+        {
+            true => TemperatureUnit.Celsius,
+            false => TemperatureUnit.Fahrenheit,
+            null => region.IsMetric ? TemperatureUnit.Celsius : TemperatureUnit.Fahrenheit,
+        };
+
+    /// <summary>"41°": whole degrees, never "-0°".</summary>
+    public static string Degrees(double value)
+    {
+        var whole = (int)Math.Round(value, MidpointRounding.AwayFromZero);
+        return whole.ToString(CultureInfo.CurrentCulture) + "°";
+    }
+
+    /// <summary>First line: "41° Partly cloudy".</summary>
+    public static string Headline(WeatherReport report) => $"{Degrees(report.Temperature)} {Words(report.Code, report.IsDay)}";
+
+    /// <summary>Second line: "Townname · H 45° L 32°".</summary>
+    public static string Details(string place, WeatherReport report) => $"{place} · H {Degrees(report.High)} L {Degrees(report.Low)}";
+
+    /// <summary>What a screen reader says for the row.</summary>
+    public static string Spoken(string place, WeatherReport report) =>
+        $"Weather in {place}: {Headline(report)}, high {Degrees(report.High)}, low {Degrees(report.Low)}";
+}

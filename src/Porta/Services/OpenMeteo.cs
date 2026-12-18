@@ -1,0 +1,94 @@
+using System.Globalization;
+using System.Text.Json;
+using Porta.Models;
+
+namespace Porta.Services;
+
+/// <summary>A place to show the weather for: rough coordinates and the name to show.</summary>
+public sealed record WeatherPlace(double Latitude, double Longitude, string Name, string? Country);
+
+/// <summary>
+/// Open-Meteo (open-meteo.com): free, no key, no account. Only rough coordinates (or the typed ZIP code or city, to
+/// find it) are sent; nothing else.
+/// </summary>
+public static class OpenMeteo
+{
+    private static readonly HttpClient Http = CreateClient();
+
+    private static HttpClient CreateClient()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd($"Porta/{typeof(OpenMeteo).Assembly.GetName().Version?.ToString(3) ?? "0"}");
+        return client;
+    }
+
+    /// <summary>Coordinates rounded to two decimals (about a kilometre), so the exact spot never leaves the PC.</summary>
+    public static double Rough(double degrees) => Math.Round(degrees, 2, MidpointRounding.AwayFromZero);
+
+    public static string ForecastUrl(double latitude, double longitude, TemperatureUnit unit) =>
+        FormattableString.Invariant(
+            $"https://api.open-meteo.com/v1/forecast?latitude={Rough(latitude):0.##}&longitude={Rough(longitude):0.##}") +
+        "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min" +
+        $"&temperature_unit={(unit == TemperatureUnit.Celsius ? "celsius" : "fahrenheit")}&timezone=auto&forecast_days=1";
+
+    /// <summary>
+    /// The search for a typed ZIP code or city. A ZIP code alone is looked up in the PC's own country; for "Town, State"
+    /// only the town is searched (Open-Meteo searches names and postal codes).
+    /// </summary>
+    public static string? GeocodeUrl(string typed, string country)
+    {
+        var name = typed.Split(',')[0].Trim();
+        if (name.Length < 2) return null;
+        var url = $"https://geocoding-api.open-meteo.com/v1/search?name={Uri.EscapeDataString(name)}&count=1&language=en&format=json";
+        return name.All(c => char.IsAsciiDigit(c) || c == '-' || c == ' ') ? url + $"&countryCode={country}" : url;
+    }
+
+    /// <summary>The forecast answer, or null if it's missing a value.</summary>
+    public static WeatherReport? ParseForecast(string json, TemperatureUnit unit)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            var now = root.GetProperty("current");
+            var daily = root.GetProperty("daily");
+            return new WeatherReport(
+                now.GetProperty("temperature_2m").GetDouble(),
+                now.GetProperty("weather_code").GetInt32(),
+                now.GetProperty("is_day").GetInt32() == 1,
+                daily.GetProperty("temperature_2m_max")[0].GetDouble(),
+                daily.GetProperty("temperature_2m_min")[0].GetDouble(),
+                unit);
+        }
+        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException or FormatException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The first place found for a typed ZIP code or city, or null.</summary>
+    public static WeatherPlace? ParseGeocode(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("results", out var results) || results.GetArrayLength() == 0) return null;
+            var first = results[0];
+            return new WeatherPlace(
+                first.GetProperty("latitude").GetDouble(),
+                first.GetProperty("longitude").GetDouble(),
+                first.GetProperty("name").GetString() ?? "",
+                first.TryGetProperty("country_code", out var cc) ? cc.GetString() : null);
+        }
+        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException)
+        {
+            return null;
+        }
+    }
+
+    public static async Task<WeatherReport?> ForecastAsync(WeatherPlace place, TemperatureUnit unit) =>
+        ParseForecast(await Http.GetStringAsync(ForecastUrl(place.Latitude, place.Longitude, unit)), unit);
+
+    public static async Task<WeatherPlace?> GeocodeAsync(string typed, string country) =>
+        GeocodeUrl(typed, country) is { } url ? ParseGeocode(await Http.GetStringAsync(url)) : null;
+}
