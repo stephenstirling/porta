@@ -38,6 +38,18 @@ public sealed class PortaSettings
     /// <summary>The status line under Windows Update in the right-hand list (Up to date, Updates available, ...).</summary>
     public bool ShowWindowsUpdateStatus { get; set; } = true;
 
+    /// <summary>
+    /// The weather row under Windows Update. Off by default: while it's off, Porta never asks for the location and
+    /// sends nothing to Open-Meteo.
+    /// </summary>
+    public bool ShowWeather { get; set; }
+
+    /// <summary>The ZIP code or city for the weather when Windows' location is off or refused.</summary>
+    public string? WeatherPlace { get; set; }
+
+    /// <summary>Celsius (true) or Fahrenheit (false); null follows the region (Fahrenheit in the US).</summary>
+    public bool? WeatherCelsius { get; set; }
+
     /// <summary>The clock and date card at the bottom of the right-hand panel.</summary>
     public bool ShowClockCard { get; set; } = false;
 
