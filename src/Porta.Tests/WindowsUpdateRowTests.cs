@@ -83,7 +83,7 @@ public sealed class WindowsUpdateRowTests
         Assert.Contains("Spacing=\"14\"", rowXaml);
         Assert.Contains("<Grid Width=\"18\" Height=\"18\" VerticalAlignment=\"Center\">", rowXaml); // centred on the two lines
         Assert.DoesNotContain("Height=\"38\"", rowXaml); // its height comes from RowLayout, one or two lines
-        Assert.Contains("<Grid x:Name=\"WindowsUpdateBadge\" Width=\"7\" Height=\"7\"", rowXaml); // the badge, like the power dot
+        Assert.Contains("<Grid x:Name=\"WindowsUpdateBadge\" Width=\"11\" Height=\"11\"", rowXaml); // the badge, with its ring
         Assert.DoesNotContain("<Ellipse", rowXaml[rowXaml.IndexOf("<StackPanel VerticalAlignment=\"Center\">", StringComparison.Ordinal)..]); // no dot on the status line
 
         var code = Source("MenuWindow.xaml.cs");
