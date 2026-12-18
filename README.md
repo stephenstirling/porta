@@ -232,17 +232,20 @@ Porta has no telemetry. These search features go online, and only while they're 
   contains no part of what you typed. The rates are kept in memory for 12 hours, forgotten when the switch is turned
   off, and a failed request is not retried for a minute. With the switch off, a currency query just shows a hint row.
 
-- **Weather** (`ShowWeather`, **off** by default, "Show weather" switch in the palette pop-up, saved and included in
-  settings backups, turned off by Reset appearance): the weather row under Windows Update asks the free Open-Meteo
-  service (`api.open-meteo.com`, no account or key) for the weather, at most every 30 minutes, with the
-  `Porta/<version>` User-Agent. **Only rough coordinates or the ZIP code are sent, to Open-Meteo, and nothing else.**
-  The place comes from Windows' location service (Windows may ask once for permission), and the coordinates are rounded
-  to about 1 km before they leave the PC; the town name is looked up on the PC in a built-in list of towns from
-  [GeoNames](https://www.geonames.org/) (CC BY 4.0). When location is off or refused, the ZIP code or city typed under
-  "Show weather" is sent to Open-Meteo's geocoding (`geocoding-api.open-meteo.com`) to find the town, and its rounded
-  coordinates are then used the same way. The location is never guessed from your internet connection. With the switch
-  off, Porta never asks for the location and sends nothing. Clicking the row opens a weather search for the town in
-  your chosen search engine.
+- **Weather** (`ShowWeather`, **on** by default, also for settings from earlier versions; "Show weather" switch in the
+  palette pop-up, saved and included in settings backups, turned back on by Reset appearance): the weather row under
+  Windows Update asks the free Open-Meteo service (`api.open-meteo.com`, no account or key) for the weather, at most
+  every 30 minutes, with the `Porta/<version>` User-Agent.
+  **Only rough coordinates or the ZIP code are sent, to Open-Meteo, and nothing else.**
+  The place comes from Windows' location service; Windows may ask once for permission,
+  the first time the menu opens (never at startup). The coordinates are rounded to about 1 km before they leave the PC,
+  and the town name is looked up on the PC in a built-in list of towns from [GeoNames](https://www.geonames.org/)
+  (CC BY 4.0). When location is off or refused, the ZIP code or city typed under "Show weather" is sent to Open-Meteo's
+  geocoding (`geocoding-api.open-meteo.com`) to find the town, and its rounded coordinates are then used the same way;
+  with neither, the row says "Set your location" and sends nothing.
+  The location is never guessed from your internet connection. Clicking the row opens a weather search for the town in your chosen search engine.
+  To turn it off, open Porta's settings (the sliders button at the bottom of the right panel) and switch off
+  **Show weather**: Porta then never asks for the location and sends nothing.
 
 Everything else, including your apps, games and files, stays on your PC. `>` commands are never sent anywhere.
 
