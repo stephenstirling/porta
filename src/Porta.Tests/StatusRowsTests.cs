@@ -173,4 +173,71 @@ public sealed class StatusRowsTests
         if (dot != UpdateBadge.None)
             Assert.NotEqual(StatusColours.Badge(UpdateBadge.Red, false), StatusColours.Badge(UpdateBadge.Orange, false));
     }
+
+    // ---------- Where the badge sits ----------
+
+    private static (double Left, double Top, double Right, double Bottom) Margin(string margin)
+    {
+        var v = margin.Split(',').Select(x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        return (v[0], v[1], v[2], v[3]);
+    }
+
+    [Fact]
+    public void The_badge_sits_at_the_bottom_right_like_Windows_own_icon()
+    {
+        var xaml = Source("MenuWindow.xaml");
+        var badge = xaml[xaml.IndexOf("<Grid x:Name=\"WindowsUpdateBadge\"", StringComparison.Ordinal)..];
+        badge = badge[..badge.IndexOf("</Grid>", StringComparison.Ordinal)];
+        Assert.Contains("Width=\"11\" Height=\"11\"", badge);
+        Assert.Contains("HorizontalAlignment=\"Left\" VerticalAlignment=\"Top\"", badge);
+        var m = Margin(System.Text.RegularExpressions.Regex.Match(badge, "Margin=\"([^\"]+)\"").Groups[1].Value);
+
+        const double icon = 18, box = 11, ring = 1.5;
+        double dot = box - 2 * ring;
+        Assert.InRange(dot / icon, 0.40, 0.50);                          // about 45% of the icon
+        double centre = m.Left + box / 2;
+        Assert.Equal(m.Left, m.Top);                                     // on the diagonal
+        Assert.InRange(centre, icon - 3, icon);                          // near the icon's bottom-right corner
+        Assert.True(m.Left < icon - dot / 2);                            // overlapping the arrows
+        Assert.Equal(icon, m.Left + box + m.Right);                      // room past the icon's box, so it isn't clipped
+        Assert.Equal(icon, m.Top + box + m.Bottom);
+        Assert.Equal(Math.Floor(m.Left), m.Left);                        // whole pixels: lined up at 100%, 125% and 150%
+        Assert.Contains("<Ellipse x:Name=\"WindowsUpdateBadgeDot\" StrokeThickness=\"1.5\" />", badge);
+
+        // The check and the "!" are centred in the dot.
+        foreach (var name in new[] { "WindowsUpdateBadgeCheck", "WindowsUpdateBadgeMark" })
+        {
+            var path = badge[badge.IndexOf(name, StringComparison.Ordinal)..];
+            var data = System.Text.RegularExpressions.Regex.Match(path, "Data=\"([^\"]+)\"").Groups[1].Value;
+            var points = System.Text.RegularExpressions.Regex.Matches(data, @"([\d.]+),([\d.]+)")
+                .Select(p => (X: double.Parse(p.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture),
+                              Y: double.Parse(p.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture))).ToList();
+            Assert.InRange((points.Min(p => p.X) + points.Max(p => p.X)) / 2, box / 2 - 0.2, box / 2 + 0.2);
+            Assert.InRange((points.Min(p => p.Y) + points.Max(p => p.Y)) / 2, box / 2 - 0.2, box / 2 + 0.2);
+            Assert.Contains("Stroke=\"White\"", path);
+        }
+
+        var code = Source("MenuWindow.xaml.cs");
+        Assert.Contains("WindowsUpdateBadgeDot.Stroke = new SolidColorBrush(StatusColours.BadgeRing(tint, light));", code);
+        Assert.Contains("WindowsUpdateBadgeMark.Visibility = badge == UpdateBadge.Orange ? Visibility.Visible : Visibility.Collapsed;", code);
+        var picker = code[code.IndexOf("private void GlassTintPicker_SelectionChanged", StringComparison.Ordinal)..];
+        Assert.Contains("ApplyWindowsUpdateRow();", picker[..picker.IndexOf("\n    }", StringComparison.Ordinal)]); // a new tint redoes the ring
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_ring_is_the_panels_own_colour(bool light)
+    {
+        // The default glass tint (PanelBackdrop.TintColor)
+        var tint = light ? Windows.UI.Color.FromArgb(255, 0xF7, 0xF7, 0xFA) : Windows.UI.Color.FromArgb(255, 0x12, 0x14, 0x1C);
+        var ring = StatusColours.BadgeRing(tint, light);
+        double white = light ? 0.22 : 0.05;                               // the panel's white layer (PortaRailBrush)
+        Assert.Equal(Math.Round(tint.R + (255 - tint.R) * white), ring.R);
+        Assert.Equal(255, ring.A);
+        foreach (var badge in new[] { UpdateBadge.Green, UpdateBadge.Orange, UpdateBadge.Red })
+            Assert.True(StatusColours.Contrast(StatusColours.Badge(badge, light), ring) >= 3); // the dot stands out from its ring
+        var xaml = Source("MenuWindow.xaml");
+        Assert.Contains("<SolidColorBrush x:Key=\"PortaRailBrush\" Color=\"#FFFFFF\" Opacity=\"" + (light ? "0.22" : "0.05") + "\" />", xaml);
+    }
 }

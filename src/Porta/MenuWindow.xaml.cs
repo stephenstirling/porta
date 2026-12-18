@@ -2194,8 +2194,14 @@ public sealed partial class MenuWindow : Window
         WindowsUpdateIcon.Foreground = new SolidColorBrush(StatusColours.UpdateIcon(light));
         var badge = showing ? WindowsUpdateRowText.Badge(state) : UpdateBadge.None;
         WindowsUpdateBadge.Visibility = badge == UpdateBadge.None ? Visibility.Collapsed : Visibility.Visible;
-        if (badge != UpdateBadge.None) WindowsUpdateBadgeDot.Fill = new SolidColorBrush(StatusColours.Badge(badge, light));
+        if (badge != UpdateBadge.None)
+        {
+            WindowsUpdateBadgeDot.Fill = new SolidColorBrush(StatusColours.Badge(badge, light));
+            var tint = PanelBackdrop.TintColor(_backdrop?.Tint ?? App.Settings.Current.GlassTint, light);
+            WindowsUpdateBadgeDot.Stroke = new SolidColorBrush(StatusColours.BadgeRing(tint, light));
+        }
         WindowsUpdateBadgeCheck.Visibility = badge == UpdateBadge.Green ? Visibility.Visible : Visibility.Collapsed;
+        WindowsUpdateBadgeMark.Visibility = badge == UpdateBadge.Orange ? Visibility.Visible : Visibility.Collapsed;
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WindowsUpdateRow, status is null ? "Windows Update" : $"Windows Update, {status}");
     }
 
@@ -3135,6 +3141,7 @@ public sealed partial class MenuWindow : Window
         {
             _backdrop.Tint = tint;
             if (_clearBackdrop is not null) _clearBackdrop.Tint = tint;
+            ApplyWindowsUpdateRow(); // the badge's ring is the glass's colour
         }
     }
 

@@ -90,5 +90,16 @@ public static class StatusColours
         return 0.2126 * channel(c.R) + 0.7152 * channel(c.G) + 0.0722 * channel(c.B);
     }
 
+    /// <summary>
+    /// The ring around the badge: the right panel's own colour (the glass tint, with the panel's thin white layer on
+    /// top: 5% in dark mode, 22% in light), so the badge looks cut out of the arrows.
+    /// </summary>
+    public static Color BadgeRing(Color tint, bool light)
+    {
+        double white = light ? 0.22 : 0.05;
+        byte mix(byte c) => (byte)Math.Round(c + (255 - c) * white);
+        return Rgb(mix(tint.R), mix(tint.G), mix(tint.B));
+    }
+
     private static Color Rgb(byte r, byte g, byte b) => Color.FromArgb(255, r, g, b);
 }
