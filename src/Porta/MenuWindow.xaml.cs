@@ -941,6 +941,9 @@ public sealed partial class MenuWindow : Window
         var content = MenuLayout.PinnedContentHeight(_sections.Select(s => (s.Header is not null, s.Tiles.Count)));
         var (grid, rows) = MenuLayout.SplitPinnedContentAndRecent(PinnedPanel.ActualHeight - used, content, showRecent);
         PinnedScroller.Height = grid;
+        // The scroll bar only when the pins really don't fit; otherwise none at all, not even a thin one.
+        PinnedScroller.VerticalScrollBarVisibility = MenuLayout.PinnedNeedsScroll(content, grid)
+            ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
         if (showRecent && rows != _recentRows)
         {
             _recentRows = rows;

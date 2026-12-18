@@ -266,8 +266,10 @@
                                      Visibility="{x:Bind EditVisibility, Mode=OneWay}" KeyDown="GroupName_KeyDown" LostFocus="GroupName_LostFocus" />
                         </Grid>
                     </ContentControl>
+                    <!-- Padding 0: GridView's default style adds 10 px below its items, which made every group 10 px taller
+                         than its rows, so the pinned area showed a scroll bar even with two rows of pins -->
                     <GridView ItemsSource="{x:Bind Tiles}" MinHeight="{x:Bind EmptyMinHeight}" ItemTemplate="{StaticResource PinTileTemplate}"
-                              SelectionMode="None" IsItemClickEnabled="True" ItemClick="PinTile_ItemClick"
+                              Padding="0" SelectionMode="None" IsItemClickEnabled="True" ItemClick="PinTile_ItemClick"
                               CanDragItems="True" AllowDrop="True" DragItemsStarting="PinTiles_DragItemsStarting" DragItemsCompleted="PinTiles_DragItemsCompleted"
                               DragOver="PinTiles_DragOver" DragLeave="PinTiles_DragLeave" Drop="PinTiles_Drop"
                               SizeChanged="PinTiles_SizeChanged" ContainerContentChanging="PinTiles_ContainerContentChanging"

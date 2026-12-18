@@ -42,6 +42,12 @@ public static class MenuLayout
         sections.Sum(s => (s.Named ? GroupHeaderHeight : 0) +
                           Math.Max(PinnedRows(s.Tiles) * PinnedCellHeight, s.Named && s.Tiles == 0 ? EmptyGroupHeight : 0));
 
+    /// <summary>
+    /// Whether the pinned area needs its scroll bar: only when the pins are taller than the space they get. A part of a
+    /// pixel left over from rounding doesn't count.
+    /// </summary>
+    public static bool PinnedNeedsScroll(double content, double gridHeight) => content - gridHeight > 0.5;
+
     /// <summary>One Recent row (40 px item plus the list item's margins), and the fewest Recent rows ever shown.</summary>
     public const int RecentRowHeight = 44;
     public const int RecentMinRows = 3;
