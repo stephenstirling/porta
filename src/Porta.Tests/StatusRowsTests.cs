@@ -116,12 +116,59 @@ public sealed class StatusRowsTests
     public void The_power_dot_uses_the_same_red_and_refreshes_the_row()
     {
         var code = Source("MenuWindow.xaml.cs");
-        Assert.Contains("UpdateDot.Fill = new SolidColorBrush(StatusColours.Badge(UpdateBadge.Red, Root.ActualTheme == ElementTheme.Light));", code);
+        Assert.Contains("UpdateDot.Fill = new SolidColorBrush(StatusColours.Badge(badge, Root.ActualTheme == ElementTheme.Light));", code);
+        Assert.Contains("? WindowsUpdateRowText.Badge(WindowsUpdateRowText.InStep(WindowsUpdateCheck.Current, UpdateStatus.IsPending))", code);
+        Assert.Contains("UpdateBadge.Orange => \"Power (updates available)\"", code);
         var apply = code[code.IndexOf("private void ApplyUpdateOptions()", StringComparison.Ordinal)..];
         Assert.Contains("ApplyWindowsUpdateRow();", apply[..apply.IndexOf("\n    }", StringComparison.Ordinal)]);
         Assert.Contains("var state = WindowsUpdateRowText.InStep(WindowsUpdateCheck.Current, UpdateStatus.IsPending);", code);
         Assert.Contains("WindowsUpdateIcon.Foreground = new SolidColorBrush(StatusColours.UpdateIcon(light));", code);
         // The colours change with dark and light mode.
         Assert.Contains("Root.ActualThemeChanged += (_, _) => { ApplyWindowsUpdateRow(); ApplyWeatherRow(); ApplyUpdateOptions(); };", code);
+    }
+
+    // ---------- The coloured cloud ----------
+
+    [Fact]
+    public void The_cloud_is_blue_grey_with_a_soft_see_through_fill()
+    {
+        foreach (var light in new[] { false, true })
+        {
+            var line = StatusColours.Weather(WeatherTint.Cloud, light);
+            Assert.True(line.B > line.R && line.B > line.G);                     // blue-grey, not white or plain grey
+            var fill = StatusColours.CloudFill(light);
+            Assert.InRange(fill.A, 0x20, 0xA0);                                  // partly transparent
+            Assert.True(fill.B > fill.R);
+            Assert.Equal(line, StatusColours.Weather(WeatherTint.Fog, light));  // fog lines in the same blue-grey
+        }
+        Assert.True(StatusColours.Contrast(StatusColours.Weather(WeatherTint.Cloud, true), StatusColours.LightPanel) >= 3);
+        Assert.True(StatusColours.Contrast(StatusColours.Weather(WeatherTint.Cloud, false), StatusColours.DarkPanel) >= 3);
+    }
+
+    [Fact]
+    public void Every_cloud_uses_the_same_filled_shape()
+    {
+        // Each icon with a cloud (cloudy, partly cloudy, drizzle, rain, snow, storm) has one cloud layer, drawn as the shape.
+        foreach (var code in new[] { 1, 2, 3, 53, 63, 73, 95 })
+            Assert.Single(WeatherText.Icon(WeatherText.KindFor(code), true), l => l.Glyph == WeatherText.Cloud && l.Tint == WeatherTint.Cloud);
+        Assert.StartsWith("M", WeatherText.CloudShape);
+        Assert.EndsWith("Z", WeatherText.CloudShape);
+        var code2 = Source("MenuWindow.xaml.cs");
+        Assert.Contains("FrameworkElement part = layer.Glyph == WeatherText.Cloud", code2);
+        Assert.Contains("Fill = new SolidColorBrush(StatusColours.CloudFill(light)),", code2);
+        Assert.Contains("StrokeThickness = WeatherText.CloudStroke,", code2);
+        Assert.DoesNotContain("Glyph = WeatherText.Cloud", code2); // "Set your location" draws the same shape too
+    }
+
+    [Theory]
+    [InlineData(WindowsUpdateState.RestartRequired, false, UpdateBadge.Red)]
+    [InlineData(WindowsUpdateState.UpdatesAvailable, false, UpdateBadge.Orange)]
+    [InlineData(WindowsUpdateState.UpToDate, false, UpdateBadge.None)]
+    [InlineData(WindowsUpdateState.UpdatesAvailable, true, UpdateBadge.Red)]
+    public void The_power_dot_is_red_for_a_restart_and_orange_for_updates(WindowsUpdateState state, bool pending, UpdateBadge dot)
+    {
+        Assert.Equal(dot, WindowsUpdateRowText.Badge(WindowsUpdateRowText.InStep(state, pending)));
+        if (dot != UpdateBadge.None)
+            Assert.NotEqual(StatusColours.Badge(UpdateBadge.Red, false), StatusColours.Badge(UpdateBadge.Orange, false));
     }
 }

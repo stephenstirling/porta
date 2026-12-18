@@ -40,22 +40,26 @@ public static class StatusColours
         (WeatherTint.Sun, true) => Rgb(0xB4, 0x5F, 0x00),
         (WeatherTint.Moon, false) => Rgb(0xF5, 0xE6, 0xA3),  // pale yellow
         (WeatherTint.Moon, true) => Rgb(0x85, 0x6A, 0x00),
-        (WeatherTint.Cloud, false) => Rgb(0xE4, 0xE8, 0xEE), // soft white
-        (WeatherTint.Cloud, true) => Rgb(0x5F, 0x6B, 0x7A),  // grey
+        (WeatherTint.Cloud, false) => Rgb(0xA8, 0xBE, 0xDA), // light blue-grey outline (the fill: CloudFill)
+        (WeatherTint.Cloud, true) => Rgb(0x4A, 0x68, 0x8C),  // darker blue-grey
         (WeatherTint.Rain, false) => Rgb(0x5C, 0xA8, 0xFF),  // blue
         (WeatherTint.Rain, true) => Rgb(0x1F, 0x6F, 0xD1),
         (WeatherTint.Snow, false) => Rgb(0xFF, 0xFF, 0xFF),  // white
         (WeatherTint.Snow, true) => Rgb(0x4F, 0x7A, 0xA3),   // icy blue-grey: white doesn't show on light
         (WeatherTint.Bolt, false) => Rgb(0xFF, 0xD4, 0x3B),  // yellow
         (WeatherTint.Bolt, true) => Rgb(0x9A, 0x6A, 0x00),
-        (WeatherTint.Fog, false) => Rgb(0xC8, 0xCD, 0xD6),   // light grey
-        _ => Rgb(0x66, 0x70, 0x7C),
+        (WeatherTint.Fog, false) => Rgb(0xA8, 0xBE, 0xDA),   // the cloud's blue-grey
+        _ => Rgb(0x4A, 0x68, 0x8C),
     };
+
+    /// <summary>The cloud's soft, partly see-through pale blue-grey fill.</summary>
+    public static Color CloudFill(bool light) =>
+        light ? Color.FromArgb(0x46, 0x4A, 0x68, 0x8C) : Color.FromArgb(0x73, 0x6E, 0x8D, 0xB5);
 
     /// <summary>The sync arrows: a soft blue, like the Windows Settings icon.</summary>
     public static Color UpdateIcon(bool light) => light ? Rgb(0x00, 0x67, 0xC0) : Rgb(0x4C, 0xC2, 0xFF);
 
-    /// <summary>The badge's colour; the power button's dot uses the same red when a restart is waiting.</summary>
+    /// <summary>The badge's colour; the power button's dot uses the same colours.</summary>
     public static Color Badge(UpdateBadge badge, bool light) => (badge, light) switch
     {
         (UpdateBadge.Orange, false) => Rgb(0xF7, 0x8C, 0x2A),

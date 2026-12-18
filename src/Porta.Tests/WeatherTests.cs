@@ -63,17 +63,17 @@ public sealed class WeatherTests
     // ---------- What it shows ----------
 
     [Theory]
-    [InlineData(0, true, WeatherKind.Clear, "", "Sunny")]
-    [InlineData(0, false, WeatherKind.Clear, "", "Clear")]
-    [InlineData(2, true, WeatherKind.PartlyCloudy, "", "Partly cloudy")]
-    [InlineData(1, false, WeatherKind.PartlyCloudy, "", "Mostly clear")]
-    [InlineData(3, true, WeatherKind.Cloudy, "", "Cloudy")]
-    [InlineData(45, true, WeatherKind.Fog, "", "Fog")]
-    [InlineData(53, true, WeatherKind.Drizzle, "", "Drizzle")]
-    [InlineData(63, false, WeatherKind.Rain, "", "Rain")]
-    [InlineData(81, true, WeatherKind.Rain, "", "Showers")]
-    [InlineData(73, true, WeatherKind.Snow, "", "Snow")]
-    [InlineData(95, false, WeatherKind.Storm, "", "Thunderstorm")]
+    [InlineData(0, true, WeatherKind.Clear, "\uE706", "Sunny")]
+    [InlineData(0, false, WeatherKind.Clear, "\uE708", "Clear")]
+    [InlineData(2, true, WeatherKind.PartlyCloudy, "\uE706\uE753", "Partly cloudy")]
+    [InlineData(1, false, WeatherKind.PartlyCloudy, "\uE708\uE753", "Mostly clear")]
+    [InlineData(3, true, WeatherKind.Cloudy, "\uE753", "Cloudy")]
+    [InlineData(45, true, WeatherKind.Fog, "\uEDA8", "Fog")]
+    [InlineData(53, true, WeatherKind.Drizzle, "\uE753\uEB42", "Drizzle")]
+    [InlineData(63, false, WeatherKind.Rain, "\uE753\uEB42\uEB42", "Rain")]
+    [InlineData(81, true, WeatherKind.Rain, "\uE753\uEB42\uEB42", "Showers")]
+    [InlineData(73, true, WeatherKind.Snow, "\uE753\uEDAD", "Snow")]
+    [InlineData(95, false, WeatherKind.Storm, "\uE753\uE945", "Thunderstorm")]
     public void Each_condition_has_its_icon_and_words(int code, bool day, WeatherKind kind, string glyphs, string words)
     {
         Assert.Equal(kind, WeatherText.KindFor(code));

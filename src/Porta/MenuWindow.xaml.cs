@@ -2056,11 +2056,8 @@ public sealed partial class MenuWindow : Window
         {
             if (!askForPlace) return;
             // Location off or refused and no ZIP code or city: the row asks for one.
-            WeatherIcon.Children.Add(new FontIcon
-            {
-                Glyph = WeatherText.Cloud, FontSize = 18,
-                Foreground = new SolidColorBrush(StatusColours.Weather(WeatherTint.Cloud, Root.ActualTheme == ElementTheme.Light)),
-            });
+            WeatherIcon.Children.Add(WeatherIconPart(
+                new IconLayer(WeatherText.Cloud, 18, HorizontalAlignment.Center, VerticalAlignment.Center, WeatherTint.Cloud)));
             WeatherHeadline.Text = WeatherText.NoPlaceHeadline;
             WeatherDetails.Text = WeatherText.NoPlaceDetails;
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WeatherRow, $"{WeatherText.NoPlaceHeadline}: {WeatherText.NoPlaceDetails}");
@@ -2068,18 +2065,47 @@ public sealed partial class MenuWindow : Window
         }
 
         foreach (var layer in WeatherText.Icon(WeatherText.KindFor(now.Report.Code), now.Report.IsDay))
-            WeatherIcon.Children.Add(new FontIcon
-            {
-                Glyph = layer.Glyph,
-                FontSize = layer.Size,
-                HorizontalAlignment = layer.Horizontal,
-                VerticalAlignment = layer.Vertical,
-                RenderTransform = new TranslateTransform { X = layer.OffsetX },
-                Foreground = new SolidColorBrush(StatusColours.Weather(layer.Tint, Root.ActualTheme == ElementTheme.Light)),
-            });
+            WeatherIcon.Children.Add(WeatherIconPart(layer));
         WeatherHeadline.Text = WeatherText.Headline(now.Report);
         WeatherDetails.Text = WeatherText.Details(now.Place.Name, now.Report);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WeatherRow, WeatherText.Spoken(now.Place.Name, now.Report));
+    }
+
+    /// <summary>
+    /// One part of the weather icon in its colour. The cloud is Porta's own shape with a soft fill, in a box the size of
+    /// the font's symbols so it sits where the font's cloud did; the rest are the font's symbols.
+    /// </summary>
+    private FrameworkElement WeatherIconPart(IconLayer layer)
+    {
+        bool light = Root.ActualTheme == ElementTheme.Light;
+        var colour = new SolidColorBrush(StatusColours.Weather(layer.Tint, light));
+        FrameworkElement part = layer.Glyph == WeatherText.Cloud
+            ? new Viewbox
+            {
+                Width = layer.Size,
+                Height = layer.Size,
+                Child = new Grid
+                {
+                    Width = 18,
+                    Height = 18,
+                    Children =
+                    {
+                        new Microsoft.UI.Xaml.Shapes.Path
+                        {
+                            Data = (Geometry)Microsoft.UI.Xaml.Markup.XamlBindingHelper.ConvertValue(typeof(Geometry), WeatherText.CloudShape),
+                            Fill = new SolidColorBrush(StatusColours.CloudFill(light)),
+                            Stroke = colour,
+                            StrokeThickness = WeatherText.CloudStroke,
+                            StrokeLineJoin = PenLineJoin.Round,
+                        },
+                    },
+                },
+            }
+            : new FontIcon { Glyph = layer.Glyph, FontSize = layer.Size, Foreground = colour };
+        part.HorizontalAlignment = layer.Horizontal;
+        part.VerticalAlignment = layer.Vertical;
+        part.RenderTransform = new TranslateTransform { X = layer.OffsetX };
+        return part;
     }
 
     private void Weather_Click(object sender, RoutedEventArgs e)
@@ -2386,6 +2412,14 @@ public sealed partial class MenuWindow : Window
     /// <summary>Windows has updates waiting and the switch is on: offer the update actions.</summary>
     private static bool UpdatesOffered => App.Settings.Current.ShowUpdateOptions && UpdateStatus.IsPending;
 
+    /// <summary>
+    /// The power button's dot, while "Show update options" is on: the Windows Update row's badge (red for a restart,
+    /// orange for updates available), from the same checks.
+    /// </summary>
+    private static UpdateBadge PowerDotBadge => App.Settings.Current.ShowUpdateOptions
+        ? WindowsUpdateRowText.Badge(WindowsUpdateRowText.InStep(WindowsUpdateCheck.Current, UpdateStatus.IsPending))
+        : UpdateBadge.None;
+
     /// <summary>Asks Windows (or uses the answer from the last minute), then shows or hides the dot and the menu items.</summary>
     private async Task RefreshUpdateOptionsAsync()
     {
@@ -2397,13 +2431,21 @@ public sealed partial class MenuWindow : Window
     private void ApplyUpdateOptions()
     {
         var shown = UpdatesOffered ? Visibility.Visible : Visibility.Collapsed;
-        UpdateDot.Visibility = shown;
-        // The same red as the Windows Update row's "Restart required" badge, and the row follows this check too.
-        UpdateDot.Fill = new SolidColorBrush(StatusColours.Badge(UpdateBadge.Red, Root.ActualTheme == ElementTheme.Light));
+        // The dot matches the Windows Update row's badge: red when a restart is waiting, orange when updates are
+        // available (the row follows this check too, so the two stay in step).
+        var badge = PowerDotBadge;
+        UpdateDot.Visibility = badge == UpdateBadge.None ? Visibility.Collapsed : Visibility.Visible;
+        if (badge != UpdateBadge.None)
+            UpdateDot.Fill = new SolidColorBrush(StatusColours.Badge(badge, Root.ActualTheme == ElementTheme.Light));
         ApplyWindowsUpdateRow();
         UpdateRestartItem.Visibility = shown;
         UpdateShutDownItem.Visibility = shown;
-        ToolTipService.SetToolTip(PowerButton, UpdatesOffered ? "Power (updates are waiting)" : "Power");
+        ToolTipService.SetToolTip(PowerButton, badge switch
+        {
+            UpdateBadge.Red => "Power (updates are waiting)",
+            UpdateBadge.Orange => "Power (updates available)",
+            _ => "Power",
+        });
     }
 
     private void PowerFlyout_Opening(object? sender, object e)

@@ -22,8 +22,17 @@ public sealed record WeatherReport(double Temperature, int Code, bool IsDay, dou
 /// <summary>What the weather row shows, worked out from Open-Meteo's answer (WMO weather codes).</summary>
 public static class WeatherText
 {
-    public const string Sun = "", Moon = "", Cloud = "", Bolt = "", Drop = "",
-                        Flake = "", Waves = "";
+    public const string Sun = "\uE706", Moon = "\uE708", Cloud = "\uE753", Bolt = "\uE945", Drop = "\uEB42",
+                        Flake = "\uEDAD", Waves = "\uEDA8";
+
+    /// <summary>
+    /// Porta's own cloud, drawn instead of the font's outline-only one so it can have a soft fill: a flat base and three
+    /// round bumps, in an 18 x 18 box laid out like the font's (about 15 wide and 10 tall, resting on y = 14).
+    /// </summary>
+    public const string CloudShape = "M4.6,14 L13.6,14 A3.1,3.1 0 0 0 13.14,7.83 A4.6,4.6 0 0 0 4.03,8.05 A3,3 0 0 0 4.6,14 Z";
+
+    /// <summary>The cloud's outline at 18 px, as thin as the font's own strokes.</summary>
+    public const double CloudStroke = 1.5;
 
     public static WeatherKind KindFor(int code) => code switch
     {
