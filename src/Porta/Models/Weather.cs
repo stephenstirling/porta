@@ -104,6 +104,9 @@ public static class WeatherText
     /// <summary>Second line: "Townname · H 45° L 32°".</summary>
     public static string Details(string place, WeatherReport report) => $"{place} · H {Degrees(report.High)} L {Degrees(report.Low)}";
 
+    /// <summary>The row when there's no place to use: location off or refused, and no ZIP code or city set.</summary>
+    public const string NoPlaceHeadline = "Weather", NoPlaceDetails = "Set your location";
+
     /// <summary>What a screen reader says for the row.</summary>
     public static string Spoken(string place, WeatherReport report) =>
         $"Weather in {place}: {Headline(report)}, high {Degrees(report.High)}, low {Degrees(report.Low)}";

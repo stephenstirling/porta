@@ -8,6 +8,18 @@ namespace Porta.Services;
 public sealed record WeatherNow(WeatherPlace Place, WeatherReport Report, DateTime ReadAt);
 
 /// <summary>
+/// A reading: the weather, or "needs a place" (location off or refused and no usable ZIP code or city: the row asks
+/// for one), or neither (something failed: the row hides).
+/// </summary>
+public sealed record WeatherResult(WeatherNow? Now, bool NeedsPlace)
+{
+    public static readonly WeatherResult Failed = new(null, false), NoPlace = new(null, true);
+}
+
+/// <summary>Where to read the weather for, or that there's no place to use.</summary>
+public sealed record PlaceLookup(WeatherPlace? Place, bool NeedsPlace);
+
+/// <summary>
 /// The weather for the right panel. The place comes from Windows' location service (so it follows the PC when it
 /// moves), or, when location is off or refused, from the ZIP code or city typed in settings; never from the internet
 /// connection. Read in the background at most every 30 minutes; the last answer stays on screen meanwhile.
@@ -20,8 +32,11 @@ public static class WeatherService
     private static DateTime _triedAt;
     private static string? _key;
 
-    /// <summary>The last weather read, or null (nothing yet, or the last try failed: the row hides).</summary>
+    /// <summary>The last weather read, or null (nothing yet, no place, or the last try failed).</summary>
     public static WeatherNow? Current { get; private set; }
+
+    /// <summary>Location is off or refused and there's no usable ZIP code or city: the row says "Set your location".</summary>
+    public static bool NeedsPlace { get; private set; }
 
     /// <summary>True when nothing has been tried yet, the settings changed, or the last try is 30 minutes old.</summary>
     public static bool IsStale(string? lastKey, string key, DateTime triedAt, DateTime now) =>
@@ -43,15 +58,16 @@ public static class WeatherService
 
     private static async Task RefreshAsync(string? typed, TemperatureUnit unit)
     {
-        Current = await ReadAsync(WindowsLocationAsync, OpenMeteo.GeocodeAsync, OpenMeteo.ForecastAsync,
-                                  TownName, typed, RegionInfo.CurrentRegion.TwoLetterISORegionName, unit);
+        var result = await ReadAsync(WindowsLocationAsync, OpenMeteo.GeocodeAsync, OpenMeteo.ForecastAsync,
+                                     TownName, typed, RegionInfo.CurrentRegion.TwoLetterISORegionName, unit);
+        (Current, NeedsPlace) = (result.Now, result.NeedsPlace);
     }
 
     /// <summary>
-    /// Finds the place (Windows' location first, then the typed ZIP code or city) and reads its weather. Any failure gives
-    /// null, so the row hides, and the reason is logged.
+    /// Finds the place (Windows' location first, then the typed ZIP code or city) and reads its weather. No place gives
+    /// NoPlace (the row asks for one); any failure gives Failed (the row hides), and the reason is logged.
     /// </summary>
-    public static async Task<WeatherNow?> ReadAsync(
+    public static async Task<WeatherResult> ReadAsync(
         Func<Task<(double Latitude, double Longitude)?>> windowsLocation,
         Func<string, string, Task<WeatherPlace?>> geocode,
         Func<WeatherPlace, TemperatureUnit, Task<WeatherReport?>> forecast,
@@ -60,25 +76,28 @@ public static class WeatherService
     {
         try
         {
-            var place = await FindPlaceAsync(windowsLocation, geocode, townName, typed, country);
-            if (place is null) return null;
+            var lookup = await FindPlaceAsync(windowsLocation, geocode, townName, typed, country);
+            if (lookup.Place is not { } place) return lookup.NeedsPlace ? WeatherResult.NoPlace : WeatherResult.Failed;
             var report = await forecast(place, unit);
             if (report is null)
             {
                 Log.Write("weather: Open-Meteo's answer was missing something");
-                return null;
+                return WeatherResult.Failed;
             }
-            return new WeatherNow(place, report, DateTime.UtcNow);
+            return new WeatherResult(new WeatherNow(place, report, DateTime.UtcNow), NeedsPlace: false);
         }
         catch (Exception ex)
         {
             Log.Write("weather: couldn't read it: " + ex.Message);
-            return null;
+            return WeatherResult.Failed;
         }
     }
 
-    /// <summary>Windows' location, named from the built-in town list; else the typed ZIP code or city; else nothing.</summary>
-    public static async Task<WeatherPlace?> FindPlaceAsync(
+    /// <summary>
+    /// Windows' location, named from the built-in town list; else the typed ZIP code or city; else "needs a place" (also
+    /// when the typed one isn't found, so it can be corrected).
+    /// </summary>
+    public static async Task<PlaceLookup> FindPlaceAsync(
         Func<Task<(double Latitude, double Longitude)?>> windowsLocation,
         Func<string, string, Task<WeatherPlace?>> geocode,
         Func<double, double, (string Name, string Country)?> townName,
@@ -87,17 +106,21 @@ public static class WeatherService
         if (await windowsLocation() is { } spot)
         {
             double lat = OpenMeteo.Rough(spot.Latitude), lon = OpenMeteo.Rough(spot.Longitude);
-            if (townName(lat, lon) is { } town) return new WeatherPlace(lat, lon, town.Name, town.Country);
+            if (townName(lat, lon) is { } town) return new PlaceLookup(new WeatherPlace(lat, lon, town.Name, town.Country), false);
             Log.Write("weather: no town found near the location");
         }
         if (string.IsNullOrWhiteSpace(typed))
         {
             Log.Write("weather: location is off or refused and no ZIP code or city is set");
-            return null;
+            return new PlaceLookup(null, NeedsPlace: true);
         }
         var found = await geocode(typed.Trim(), country);
-        if (found is null) Log.Write("weather: Open-Meteo didn't find the ZIP code or city in settings");
-        return found is null ? null : found with { Latitude = OpenMeteo.Rough(found.Latitude), Longitude = OpenMeteo.Rough(found.Longitude) };
+        if (found is null)
+        {
+            Log.Write("weather: Open-Meteo didn't find the ZIP code or city in settings");
+            return new PlaceLookup(null, NeedsPlace: true);
+        }
+        return new PlaceLookup(found with { Latitude = OpenMeteo.Rough(found.Latitude), Longitude = OpenMeteo.Rough(found.Longitude) }, false);
     }
 
     private static (string Name, string Country)? TownName(double latitude, double longitude) =>

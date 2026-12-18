@@ -841,8 +841,8 @@
                         </StackPanel>
                     </StackPanel>
                 </Button>
-                <!-- Weather ("Show weather" turns it on): built like the Windows Update row above. Hidden until there is
-                     weather to show, and whenever reading it fails. -->
+                <!-- Weather ("Show weather", on by default): built like the Windows Update row above. Hidden until there
+                     is weather to show, and whenever reading it fails; with no place to use it says "Set your location". -->
                 <Button x:Name="WeatherRow" Style="{StaticResource RailButton}" Click="Weather_Click" Visibility="Collapsed"
                         AutomationProperties.Name="Weather">
                     <StackPanel Orientation="Horizontal" Spacing="14">
@@ -877,11 +877,11 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- Glass strength and Porta's switches (moves to Settings when that window exists) -->
-                <Button Style="{StaticResource RailIconButton}" Width="32" Height="32" Margin="3,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                <Button x:Name="PaletteButton" Style="{StaticResource RailIconButton}" Width="32" Height="32" Margin="3,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
                         AutomationProperties.Name="Porta settings" ToolTipService.ToolTip="Porta settings">
                     <FontIcon Glyph="&#xF8A6;" FontSize="14" />
                     <Button.Flyout>
-                        <Flyout x:Name="PaletteFlyout" Placement="Top" Opening="PaletteFlyout_Opening" Closed="GlassFlyout_Closed">
+                        <Flyout x:Name="PaletteFlyout" Placement="Top" Opening="PaletteFlyout_Opening" Opened="PaletteFlyout_Opened" Closed="GlassFlyout_Closed">
                             <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto">
                             <!-- Right margin: a gutter of its own for the scroll bar, which otherwise draws over the controls -->
                             <StackPanel Width="220" Spacing="4" Margin="0,0,20,0">
@@ -937,7 +937,7 @@
                                               Toggled="ShowControlPanelToggle_Toggled" />
                                 <ToggleSwitch x:Name="ShowWindowsUpdateStatusToggle" Header="Show Windows Update status"
                                               Toggled="ShowWindowsUpdateStatusToggle_Toggled" />
-                                <!-- Weather: off by default; the place comes from Windows' location, or this ZIP code or city -->
+                                <!-- Weather: on by default; the place comes from Windows' location, or this ZIP code or city -->
                                 <ToggleSwitch x:Name="ShowWeatherToggle" Header="Show weather" Toggled="ShowWeatherToggle_Toggled" />
                                 <StackPanel x:Name="WeatherOptions" Spacing="8" Margin="0,-4,0,8" Visibility="Collapsed">
                                     <TextBox x:Name="WeatherPlaceBox" Header="ZIP code or city (when location is off)" PlaceholderText="e.g. 12345"

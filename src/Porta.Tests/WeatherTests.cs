@@ -22,9 +22,9 @@ public sealed class WeatherTests
     public async Task Windows_location_comes_first_and_is_named_from_the_town_list()
     {
         int geocoded = 0;
-        var place = await WeatherService.FindPlaceAsync(() => LocationAt(40.71234, -74.00678),
+        var found = await WeatherService.FindPlaceAsync(() => LocationAt(40.71234, -74.00678),
             (_, _) => { geocoded++; return Task.FromResult<WeatherPlace?>(Typed); }, NearestIs, typed: "12345", country: "US");
-        Assert.Equal(new WeatherPlace(40.71, -74.01, "Hilltown", "US"), place); // rough coordinates only
+        Assert.Equal(new PlaceLookup(new WeatherPlace(40.71, -74.01, "Hilltown", "US"), false), found); // rough coordinates only
         Assert.Equal(0, geocoded); // the typed ZIP code isn't needed
     }
 
@@ -32,17 +32,22 @@ public sealed class WeatherTests
     public async Task Location_off_or_refused_falls_back_to_the_typed_ZIP_code_or_city()
     {
         string? asked = null;
-        var place = await WeatherService.FindPlaceAsync(LocationOff,
+        var found = await WeatherService.FindPlaceAsync(LocationOff,
             (typed, country) => { asked = $"{typed}/{country}"; return Task.FromResult<WeatherPlace?>(Typed); }, NearestIs, " 12345 ", "US");
         Assert.Equal("12345/US", asked);
-        Assert.Equal(new WeatherPlace(40.12, -75.46, "Townname", "US"), place); // rounded before it's ever sent
+        Assert.Equal(new PlaceLookup(new WeatherPlace(40.12, -75.46, "Townname", "US"), false), found); // rounded before it's ever sent
     }
 
     [Fact]
-    public async Task No_location_and_nothing_typed_means_no_weather()
+    public async Task No_location_and_nothing_typed_asks_for_a_place()
     {
-        Assert.Null(await WeatherService.FindPlaceAsync(LocationOff, (_, _) => throw new InvalidOperationException("not asked"), NearestIs, "  ", "US"));
-        Assert.Null(await WeatherService.FindPlaceAsync(LocationOff, (_, _) => Task.FromResult<WeatherPlace?>(null), NearestIs, "00000", "US"));
+        var none = new PlaceLookup(null, NeedsPlace: true);
+        Assert.Equal(none, await WeatherService.FindPlaceAsync(LocationOff, (_, _) => throw new InvalidOperationException("not asked"), NearestIs, "  ", "US"));
+        Assert.Equal(none, await WeatherService.FindPlaceAsync(LocationOff, (_, _) => Task.FromResult<WeatherPlace?>(null), NearestIs, "00000", "US"));
+        Assert.Equal(WeatherResult.NoPlace, await WeatherService.ReadAsync(LocationOff, (_, _) => Task.FromResult<WeatherPlace?>(null),
+            (_, _) => throw new InvalidOperationException("not asked"), NearestIs, null, "US", TemperatureUnit.Fahrenheit));
+        Assert.Equal("Weather", WeatherText.NoPlaceHeadline);
+        Assert.Equal("Set your location", WeatherText.NoPlaceDetails);
     }
 
     [Fact]
@@ -157,6 +162,7 @@ public sealed class WeatherTests
         Assert.True(WeatherService.IsStale(key, WeatherService.KeyFor("12345", TemperatureUnit.Celsius), at, at.AddMinutes(1)));
         Assert.True(WeatherService.IsStale(key, WeatherService.KeyFor("Townname", TemperatureUnit.Fahrenheit), at, at.AddMinutes(1)));
         Assert.Null(WeatherService.Current); // nothing read in the tests: the row stays hidden
+        Assert.False(WeatherService.NeedsPlace);
     }
 
     [Fact]
@@ -166,16 +172,17 @@ public sealed class WeatherTests
         Task<WeatherPlace?> Find(string t, string c) => Task.FromResult<WeatherPlace?>(Typed);
 
         var ok = await WeatherService.ReadAsync(LocationOff, Find, Good, NearestIs, "12345", "US", TemperatureUnit.Fahrenheit);
-        Assert.Equal(Mild, ok!.Report);
-        Assert.Equal("Townname", ok.Place.Name);
+        Assert.False(ok.NeedsPlace);
+        Assert.Equal(Mild, ok.Now!.Report);
+        Assert.Equal("Townname", ok.Now.Place.Name);
 
-        Assert.Null(await WeatherService.ReadAsync(LocationOff, Find, (_, _) => throw new HttpRequestException("offline"),
+        Assert.Equal(WeatherResult.Failed, await WeatherService.ReadAsync(LocationOff, Find, (_, _) => throw new HttpRequestException("offline"),
             NearestIs, "12345", "US", TemperatureUnit.Fahrenheit));
-        Assert.Null(await WeatherService.ReadAsync(LocationOff, Find, (_, _) => Task.FromResult<WeatherReport?>(null),
+        Assert.Equal(WeatherResult.Failed, await WeatherService.ReadAsync(LocationOff, Find, (_, _) => Task.FromResult<WeatherReport?>(null),
             NearestIs, "12345", "US", TemperatureUnit.Fahrenheit));
-        Assert.Null(await WeatherService.ReadAsync(() => throw new UnauthorizedAccessException(), Find, Good,
+        Assert.Equal(WeatherResult.Failed, await WeatherService.ReadAsync(() => throw new UnauthorizedAccessException(), Find, Good,
             NearestIs, "12345", "US", TemperatureUnit.Fahrenheit));
-        Assert.Null(await WeatherService.ReadAsync(LocationOff, (_, _) => throw new TaskCanceledException(), Good,
+        Assert.Equal(WeatherResult.Failed, await WeatherService.ReadAsync(LocationOff, (_, _) => throw new TaskCanceledException(), Good,
             NearestIs, "12345", "US", TemperatureUnit.Fahrenheit));
     }
 

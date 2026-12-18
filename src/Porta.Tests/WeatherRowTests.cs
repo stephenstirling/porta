@@ -32,17 +32,17 @@ public sealed class WeatherRowTests
     }
 
     [Fact]
-    public void Settings_off_by_default_backed_up_and_reset()
+    public void Settings_on_by_default_backed_up_and_reset()
     {
         var fresh = new PortaSettings();
-        Assert.False(fresh.ShowWeather);
+        Assert.True(fresh.ShowWeather);
         Assert.Null(fresh.WeatherPlace);
         Assert.Null(fresh.WeatherCelsius);
 
         // Backups save the whole settings file, so these come back with it.
         var copy = JsonSerializer.Deserialize<PortaSettings>(JsonSerializer.Serialize(
-            new PortaSettings { ShowWeather = true, WeatherPlace = "12345", WeatherCelsius = true }))!;
-        Assert.True(copy.ShowWeather);
+            new PortaSettings { ShowWeather = false, WeatherPlace = "12345", WeatherCelsius = true }))!;
+        Assert.False(copy.ShowWeather); // a saved "off" is kept
         Assert.Equal("12345", copy.WeatherPlace);
         Assert.True(copy.WeatherCelsius);
 
@@ -54,16 +54,44 @@ public sealed class WeatherRowTests
         var code = Source("MenuWindow.xaml.cs");
         var reset = code[code.IndexOf("private void ResetGlassAppearance_Click", StringComparison.Ordinal)..];
         reset = reset[..reset.IndexOf("\n    }", StringComparison.Ordinal)];
-        Assert.Contains("ShowWeatherToggle.IsOn = false;", reset);
+        Assert.Contains("ShowWeatherToggle.IsOn = true;", reset);
         Assert.Contains("App.Settings.Current.WeatherCelsius = null;", reset);
         Assert.Contains("if (!App.Settings.Current.ShowWeather) return;", code); // off: no location, nothing sent
     }
 
     [Fact]
-    public void Read_in_the_background_so_the_menu_opens_at_once()
+    public void Existing_settings_that_never_set_it_get_weather_on()
+    {
+        var older = JsonSerializer.Deserialize<PortaSettings>("""{ "Version": 5, "GlassOpacity": 30 }""")!;
+        Porta.Services.SettingsStore.Migrate(older);
+        Assert.True(older.ShowWeather);
+        Assert.Equal(6, older.Version);
+
+        var chosenOff = JsonSerializer.Deserialize<PortaSettings>("""{ "Version": 6, "ShowWeather": false }""")!;
+        Porta.Services.SettingsStore.Migrate(chosenOff);
+        Assert.False(chosenOff.ShowWeather); // turned off since: stays off
+    }
+
+    [Fact]
+    public void Read_in_the_background_only_once_the_menu_opens()
     {
         var code = Source("MenuWindow.xaml.cs");
         Assert.Contains("DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => _ = RefreshWeatherRowAsync());", code);
+        // Nothing reads the weather (or asks for the location) at startup: only opening the menu, the switch, or a
+        // changed ZIP code or unit in the settings pop-up does.
+        var callers = System.Text.RegularExpressions.Regex.Matches(code, @"RefreshWeatherRowAsync\(\)").Count;
+        Assert.Equal(5, callers); // the definition, opening the menu, the switch, the ZIP code box, the unit
+        var startup = code[..code.IndexOf("private void OnCatalogLoaded", StringComparison.Ordinal)];
+        Assert.DoesNotContain("RefreshWeatherRowAsync", startup[..startup.IndexOf("DispatcherQueuePriority.Low, () => _ = RefreshWindowsUpdateRowAsync", StringComparison.Ordinal)]);
+    }
+
+    [Fact]
+    public void Set_your_location_opens_the_settings_at_the_ZIP_code_box()
+    {
+        var code = Source("MenuWindow.xaml.cs");
+        Assert.Contains("PaletteFlyout.ShowAt(PaletteButton);", code);
+        Assert.Contains("WeatherPlaceBox.Focus(FocusState.Programmatic);", code);
+        Assert.Contains("Opened=\"PaletteFlyout_Opened\"", Source("MenuWindow.xaml"));
     }
 
     [Fact]
@@ -71,6 +99,8 @@ public sealed class WeatherRowTests
     {
         var readme = Readme();
         Assert.Contains("**Only rough coordinates or the ZIP code are sent, to Open-Meteo, and nothing else.**", readme);
+        Assert.Contains("(`ShowWeather`, **on** by default", readme);
+        Assert.Contains("To turn it off", readme);
         Assert.Contains("never guessed from your internet connection", readme);
         Assert.Contains("GeoNames", readme);
     }

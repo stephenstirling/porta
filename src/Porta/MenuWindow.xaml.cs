@@ -2048,10 +2048,20 @@ public sealed partial class MenuWindow : Window
     {
         WeatherOptions.Visibility = App.Settings.Current.ShowWeather ? Visibility.Visible : Visibility.Collapsed;
         var now = App.Settings.Current.ShowWeather ? WeatherService.Current : null;
-        WeatherRow.Visibility = now is null ? Visibility.Collapsed : Visibility.Visible;
-        if (now is null) return;
-
+        bool askForPlace = App.Settings.Current.ShowWeather && WeatherService.NeedsPlace;
+        WeatherRow.Visibility = now is null && !askForPlace ? Visibility.Collapsed : Visibility.Visible;
         WeatherIcon.Children.Clear();
+        if (now is null)
+        {
+            if (!askForPlace) return;
+            // Location off or refused and no ZIP code or city: the row asks for one.
+            WeatherIcon.Children.Add(new FontIcon { Glyph = WeatherText.Cloud, FontSize = 18 });
+            WeatherHeadline.Text = WeatherText.NoPlaceHeadline;
+            WeatherDetails.Text = WeatherText.NoPlaceDetails;
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WeatherRow, $"{WeatherText.NoPlaceHeadline}: {WeatherText.NoPlaceDetails}");
+            return;
+        }
+
         foreach (var layer in WeatherText.Icon(WeatherText.KindFor(now.Report.Code), now.Report.IsDay))
             WeatherIcon.Children.Add(new FontIcon
             {
@@ -2068,9 +2078,27 @@ public sealed partial class MenuWindow : Window
 
     private void Weather_Click(object sender, RoutedEventArgs e)
     {
-        if (WeatherService.Current is not { } now) return;
-        HideMenu();
-        Launcher.Open(WeatherService.ClickUrl(now.Place, App.Settings.Current.WebSearchEngine));
+        if (WeatherService.Current is { } now)
+        {
+            HideMenu();
+            Launcher.Open(WeatherService.ClickUrl(now.Place, App.Settings.Current.WebSearchEngine));
+        }
+        else if (WeatherService.NeedsPlace)
+        {
+            // "Set your location": open Porta's settings at the ZIP code box.
+            _focusWeatherPlace = true;
+            PaletteFlyout.ShowAt(PaletteButton);
+        }
+    }
+
+    private bool _focusWeatherPlace;
+
+    private void PaletteFlyout_Opened(object? sender, object e)
+    {
+        if (!_focusWeatherPlace) return;
+        _focusWeatherPlace = false;
+        WeatherPlaceBox.StartBringIntoView();
+        WeatherPlaceBox.Focus(FocusState.Programmatic);
     }
 
     private void ShowWeatherToggle_Toggled(object sender, RoutedEventArgs e)
@@ -3065,7 +3093,7 @@ public sealed partial class MenuWindow : Window
         ShowSleepToggle.IsOn = true; // saved by its Toggled handler
         ShowRecentPreviewsToggle.IsOn = true; // likewise
         ShowWindowsUpdateStatusToggle.IsOn = true; // likewise
-        ShowWeatherToggle.IsOn = false; // likewise; the ZIP code or city is kept
+        ShowWeatherToggle.IsOn = true; // likewise; the ZIP code or city is kept
         App.Settings.Current.WeatherCelsius = null; // back to the region's unit
         App.Settings.Save();
         WeatherUnitPicker.SelectedIndex = WeatherUnit == TemperatureUnit.Celsius ? 1 : 0;
