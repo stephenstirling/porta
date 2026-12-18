@@ -60,8 +60,9 @@ public sealed class SettingsStore
         if (settings.Version < 4)
             settings.GlassOpacity = settings.GlassOpacity == 25 ? 20 : GlassLook.OpacityOnNewRange(settings.GlassOpacity);
         if (settings.Version < 5) settings.GlassOpacity = GlassLook.FoldStrength(settings.GlassOpacity, strength);
+        if (settings.Version < 6) settings.ShowWeather = true; // weather came on by default in version 6
         settings.GlassStrength = null;
-        settings.Version = Math.Max(settings.Version, 5);
+        settings.Version = Math.Max(settings.Version, 6);
         // Folders and groups: older files have only apps, which load ungrouped and unchanged.
         foreach (var profile in settings.Profiles ?? []) PinLayout.Normalize(profile.Pins ??= []);
     }

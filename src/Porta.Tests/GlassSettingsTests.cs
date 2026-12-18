@@ -32,7 +32,7 @@ public sealed class GlassSettingsTests
 
         Assert.Equal(expected, settings.GlassOpacity);
         Assert.Equal("Frost", settings.GlassTint);
-        Assert.Equal(5, settings.Version);
+        Assert.Equal(6, settings.Version);
         Assert.Null(settings.GlassStrength);
     }
 

@@ -228,6 +228,8 @@ public sealed partial class MenuWindow : Window
         _ = RefreshUpdateOptionsAsync(); // background, at most once a minute
         // Windows Update row: after the menu is up, in the background, at most every 30 minutes.
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => _ = RefreshWindowsUpdateRowAsync());
+        // Weather row: the same, at most every 30 minutes, showing the last weather meanwhile.
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => _ = RefreshWeatherRowAsync());
         ShowStartupQuestion();
         ClockText.Text = DateTime.Now.ToString("t");
         DateText.Text = DateTime.Now.ToString("dddd, MMMM d");
@@ -1961,6 +1963,9 @@ public sealed partial class MenuWindow : Window
         ShowUserFolderToggle.IsOn = s.ShowUserFolderLink;
         ShowControlPanelToggle.IsOn = s.ShowControlPanel;
         ShowWindowsUpdateStatusToggle.IsOn = s.ShowWindowsUpdateStatus;
+        ShowWeatherToggle.IsOn = s.ShowWeather;
+        WeatherPlaceBox.Text = s.WeatherPlace ?? "";
+        WeatherUnitPicker.SelectedIndex = WeatherUnit == TemperatureUnit.Celsius ? 1 : 0;
         ShowClockToggle.IsOn = s.ShowClockCard;
         ShowLockToggle.IsOn = s.ShowLockButton;
         ShowSleepToggle.IsOn = s.ShowSleepButton;
@@ -1979,6 +1984,7 @@ public sealed partial class MenuWindow : Window
         ApplySleepPill(s.ShowSleepButton);
         ApplyUpdateOptions();
         ApplyWindowsUpdateRow();
+        ApplyWeatherRow();
         RefreshRecent();
     }
 
@@ -2022,6 +2028,112 @@ public sealed partial class MenuWindow : Window
         App.Settings.Save();
         ApplyWindowsUpdateRow();
         _ = RefreshWindowsUpdateRowAsync();
+    }
+
+    // ---------- Weather row ----------
+
+    private static TemperatureUnit WeatherUnit =>
+        WeatherText.UnitFor(App.Settings.Current.WeatherCelsius, System.Globalization.RegionInfo.CurrentRegion);
+
+    /// <summary>Shows the last weather now, then reads it again in the background if it's 30 minutes old.</summary>
+    private async Task RefreshWeatherRowAsync()
+    {
+        if (!App.Settings.Current.ShowWeather) return;
+        ApplyWeatherRow();
+        await WeatherService.RefreshIfStaleAsync(App.Settings.Current.WeatherPlace, WeatherUnit);
+        ApplyWeatherRow();
+    }
+
+    private void ApplyWeatherRow()
+    {
+        WeatherOptions.Visibility = App.Settings.Current.ShowWeather ? Visibility.Visible : Visibility.Collapsed;
+        var now = App.Settings.Current.ShowWeather ? WeatherService.Current : null;
+        bool askForPlace = App.Settings.Current.ShowWeather && WeatherService.NeedsPlace;
+        WeatherRow.Visibility = now is null && !askForPlace ? Visibility.Collapsed : Visibility.Visible;
+        WeatherIcon.Children.Clear();
+        if (now is null)
+        {
+            if (!askForPlace) return;
+            // Location off or refused and no ZIP code or city: the row asks for one.
+            WeatherIcon.Children.Add(new FontIcon { Glyph = WeatherText.Cloud, FontSize = 18 });
+            WeatherHeadline.Text = WeatherText.NoPlaceHeadline;
+            WeatherDetails.Text = WeatherText.NoPlaceDetails;
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WeatherRow, $"{WeatherText.NoPlaceHeadline}: {WeatherText.NoPlaceDetails}");
+            return;
+        }
+
+        foreach (var layer in WeatherText.Icon(WeatherText.KindFor(now.Report.Code), now.Report.IsDay))
+            WeatherIcon.Children.Add(new FontIcon
+            {
+                Glyph = layer.Glyph,
+                FontSize = layer.Size,
+                HorizontalAlignment = layer.Horizontal,
+                VerticalAlignment = layer.Vertical,
+                RenderTransform = new TranslateTransform { X = layer.OffsetX },
+            });
+        WeatherHeadline.Text = WeatherText.Headline(now.Report);
+        WeatherDetails.Text = WeatherText.Details(now.Place.Name, now.Report);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WeatherRow, WeatherText.Spoken(now.Place.Name, now.Report));
+    }
+
+    private void Weather_Click(object sender, RoutedEventArgs e)
+    {
+        if (WeatherService.Current is { } now)
+        {
+            HideMenu();
+            Launcher.Open(WeatherService.ClickUrl(now.Place, App.Settings.Current.WebSearchEngine));
+        }
+        else if (WeatherService.NeedsPlace)
+        {
+            // "Set your location": open Porta's settings at the ZIP code box.
+            _focusWeatherPlace = true;
+            PaletteFlyout.ShowAt(PaletteButton);
+        }
+    }
+
+    private bool _focusWeatherPlace;
+
+    private void PaletteFlyout_Opened(object? sender, object e)
+    {
+        if (!_focusWeatherPlace) return;
+        _focusWeatherPlace = false;
+        WeatherPlaceBox.StartBringIntoView();
+        WeatherPlaceBox.Focus(FocusState.Programmatic);
+    }
+
+    private void ShowWeatherToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.ShowWeather == ShowWeatherToggle.IsOn) return;
+        App.Settings.Current.ShowWeather = ShowWeatherToggle.IsOn;
+        App.Settings.Save();
+        ApplyWeatherRow();
+        _ = RefreshWeatherRowAsync();
+    }
+
+    private void WeatherPlaceBox_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Enter) { SaveWeatherPlace(); e.Handled = true; }
+    }
+
+    private void WeatherPlaceBox_LostFocus(object sender, RoutedEventArgs e) => SaveWeatherPlace();
+
+    private void SaveWeatherPlace()
+    {
+        var typed = string.IsNullOrWhiteSpace(WeatherPlaceBox.Text) ? null : WeatherPlaceBox.Text.Trim();
+        if (App.Settings.Current.WeatherPlace == typed) return;
+        App.Settings.Current.WeatherPlace = typed;
+        App.Settings.Save();
+        _ = RefreshWeatherRowAsync(); // a new place reads again straight away
+    }
+
+    private void WeatherUnitPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (WeatherUnitPicker.SelectedIndex < 0) return;
+        bool celsius = WeatherUnitPicker.SelectedIndex == 1;
+        if ((WeatherUnit == TemperatureUnit.Celsius) == celsius) return; // already showing it (also: the region's default)
+        App.Settings.Current.WeatherCelsius = celsius;
+        App.Settings.Save();
+        _ = RefreshWeatherRowAsync(); // a new unit reads again straight away
     }
 
     // ---------- Windows Update row ----------
@@ -2981,6 +3093,10 @@ public sealed partial class MenuWindow : Window
         ShowSleepToggle.IsOn = true; // saved by its Toggled handler
         ShowRecentPreviewsToggle.IsOn = true; // likewise
         ShowWindowsUpdateStatusToggle.IsOn = true; // likewise
+        ShowWeatherToggle.IsOn = true; // likewise; the ZIP code or city is kept
+        App.Settings.Current.WeatherCelsius = null; // back to the region's unit
+        App.Settings.Save();
+        WeatherUnitPicker.SelectedIndex = WeatherUnit == TemperatureUnit.Celsius ? 1 : 0;
     }
 
     private void GlassFlyout_Closed(object sender, object e)

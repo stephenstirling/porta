@@ -6,7 +6,7 @@ namespace Porta.Models;
 public sealed class PortaSettings
 {
     /// <summary>Settings layout version. 2: the menu got its new look (Recent, clock card and lock button became switches, glass default changed). 3: glass opacity sets how much the tint covers. 4: a more see-through opacity range. 5: Glass strength folded into opacity.</summary>
-    public int Version { get; set; } = 5;
+    public int Version { get; set; } = 6;
     public bool FirstRunDone { get; set; }
 
     // General
@@ -37,6 +37,18 @@ public sealed class PortaSettings
 
     /// <summary>The status line under Windows Update in the right-hand list (Up to date, Updates available, ...).</summary>
     public bool ShowWindowsUpdateStatus { get; set; } = true;
+
+    /// <summary>
+    /// The weather row under Windows Update. On by default (settings from before version 6 are switched on too); while
+    /// it's off, Porta never asks for the location and sends nothing to Open-Meteo.
+    /// </summary>
+    public bool ShowWeather { get; set; } = true;
+
+    /// <summary>The ZIP code or city for the weather when Windows' location is off or refused.</summary>
+    public string? WeatherPlace { get; set; }
+
+    /// <summary>Celsius (true) or Fahrenheit (false); null follows the region (Fahrenheit in the US).</summary>
+    public bool? WeatherCelsius { get; set; }
 
     /// <summary>The clock and date card at the bottom of the right-hand panel.</summary>
     public bool ShowClockCard { get; set; } = false;
