@@ -26,8 +26,9 @@ public sealed class WeatherRowTests
 
         var row = xaml[weather..xaml.IndexOf("</Button>", weather, StringComparison.Ordinal)];
         Assert.Contains("Orientation=\"Horizontal\" Spacing=\"14\"", row);
-        Assert.Contains("<Grid x:Name=\"WeatherIcon\" Width=\"18\" Height=\"18\" />", row);
-        Assert.Contains("FontSize=\"11\" Foreground=\"{ThemeResource TextFillColorTertiaryBrush}\"", row); // like "Up to date"
+        Assert.Contains("<Grid x:Name=\"WeatherIcon\" Width=\"18\" Height=\"18\" VerticalAlignment=\"Center\" />", row);
+        Assert.Contains("FontSize=\"11\" LineHeight=\"14\"", row); // like "Up to date"
+        Assert.Contains("Foreground=\"{ThemeResource TextFillColorTertiaryBrush}\"", row);
         Assert.Contains("Visibility=\"Collapsed\"", row); // hidden until there is weather, and on failure
     }
 

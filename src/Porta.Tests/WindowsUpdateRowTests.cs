@@ -13,22 +13,22 @@ public sealed class WindowsUpdateRowTests
         File.ReadAllText(Path.Combine(Path.GetDirectoryName(here)!, "..", "Porta", relative));
 
     [Theory]
-    [InlineData(false, 0, WindowsUpdateState.UpToDate, "Up to date", UpdateDotColour.None)]
-    [InlineData(false, 3, WindowsUpdateState.UpdatesAvailable, "Updates available", UpdateDotColour.Accent)]
-    [InlineData(true, 0, WindowsUpdateState.RestartRequired, "Restart required", UpdateDotColour.Orange)]
-    [InlineData(true, 2, WindowsUpdateState.RestartRequired, "Restart required", UpdateDotColour.Orange)] // the restart comes first
-    public void Each_status_has_its_words_and_dot(bool restart, int available, WindowsUpdateState state, string words, UpdateDotColour dot)
+    [InlineData(false, 0, WindowsUpdateState.UpToDate, "Up to date", UpdateBadge.None)]
+    [InlineData(false, 3, WindowsUpdateState.UpdatesAvailable, "Updates available", UpdateBadge.Orange)]
+    [InlineData(true, 0, WindowsUpdateState.RestartRequired, "Restart required", UpdateBadge.Red)]
+    [InlineData(true, 2, WindowsUpdateState.RestartRequired, "Restart required", UpdateBadge.Red)] // the restart comes first
+    public void Each_status_has_its_words_and_badge(bool restart, int available, WindowsUpdateState state, string words, UpdateBadge badge)
     {
         Assert.Equal(state, WindowsUpdateRowText.From(restart, available));
         Assert.Equal(words, WindowsUpdateRowText.Status(state));
-        Assert.Equal(dot, WindowsUpdateRowText.Dot(state));
+        Assert.Equal(badge, WindowsUpdateRowText.Badge(state));
     }
 
     [Fact]
     public void Checking_shows_while_the_first_answer_is_read()
     {
         Assert.Equal("Checking…", WindowsUpdateRowText.Status(WindowsUpdateState.Checking));
-        Assert.Equal(UpdateDotColour.None, WindowsUpdateRowText.Dot(WindowsUpdateState.Checking));
+        Assert.Equal(UpdateBadge.None, WindowsUpdateRowText.Badge(WindowsUpdateState.Checking));
         Assert.Equal(WindowsUpdateState.Checking, WindowsUpdateCheck.Current); // nothing read in the tests
     }
 
@@ -37,7 +37,7 @@ public sealed class WindowsUpdateRowTests
     {
         Assert.Equal(WindowsUpdateState.Unknown, WindowsUpdateRowText.From(true, null)); // Windows Update couldn't say
         Assert.Null(WindowsUpdateRowText.Status(WindowsUpdateState.Unknown));
-        Assert.Equal(UpdateDotColour.None, WindowsUpdateRowText.Dot(WindowsUpdateState.Unknown));
+        Assert.Equal(UpdateBadge.None, WindowsUpdateRowText.Badge(WindowsUpdateState.Unknown));
 
         Assert.Equal(WindowsUpdateState.Unknown, await WindowsUpdateCheck.ReadAsync(
             () => throw new InvalidOperationException("service stopped"), () => Task.FromResult<int?>(0)));
@@ -79,12 +79,12 @@ public sealed class WindowsUpdateRowTests
         int listEnd = xaml.IndexOf("</ScrollViewer>", row, StringComparison.Ordinal);
         Assert.True(run > 0 && row > run && listEnd > row); // in the scrolling list, so Sleep and Power stay put at any scale
         var rowXaml = xaml[row..xaml.IndexOf("</Button>", row, StringComparison.Ordinal)];
-        Assert.Contains("<FontIcon Glyph=\"&#xE895;\" FontSize=\"18\" />", rowXaml); // the sync symbol, the same size
+        Assert.Contains("<FontIcon x:Name=\"WindowsUpdateIcon\" Glyph=\"&#xE895;\" FontSize=\"18\" />", rowXaml); // the sync symbol, the same size
         Assert.Contains("Spacing=\"14\"", rowXaml);
-        Assert.DoesNotMatch(new Regex("Height=\"\\d+\"(?![^<]*Ellipse)"), rowXaml.Replace("Width=\"6\" Height=\"6\"", ""));
-        Assert.Contains("Fill=\"{ThemeResource AccentFillColorDefaultBrush}\"", rowXaml);
-        Assert.Contains("Fill=\"#F7630C\"", rowXaml); // the power button's orange
-        Assert.Contains("<Ellipse x:Name=\"UpdateDot\" Width=\"7\" Height=\"7\" Fill=\"#F7630C\"", xaml);
+        Assert.Contains("<Grid Width=\"18\" Height=\"18\" VerticalAlignment=\"Center\">", rowXaml); // centred on the two lines
+        Assert.DoesNotContain("Height=\"38\"", rowXaml); // its height comes from RowLayout, one or two lines
+        Assert.Contains("<Ellipse x:Name=\"WindowsUpdateBadge\" Width=\"7\" Height=\"7\"", rowXaml); // the badge, like the power dot
+        Assert.DoesNotContain("<Ellipse", rowXaml[rowXaml.IndexOf("<StackPanel VerticalAlignment=\"Center\">", StringComparison.Ordinal)..]); // no dot on the status line
 
         var code = Source("MenuWindow.xaml.cs");
         Assert.Contains("Launcher.Open(\"ms-settings:windowsupdate\");", code);

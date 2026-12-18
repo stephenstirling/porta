@@ -3,9 +3,6 @@ namespace Porta.Models;
 /// <summary>What the Windows Update row says under its name. Unknown (a check failed) shows no status line.</summary>
 public enum WindowsUpdateState { Checking, UpToDate, UpdatesAvailable, RestartRequired, Unknown }
 
-/// <summary>The small dot before the status: Porta's accent for new updates, the power button's orange for a restart.</summary>
-public enum UpdateDotColour { None, Accent, Orange }
-
 public static class WindowsUpdateRowText
 {
     /// <summary>
@@ -30,10 +27,18 @@ public static class WindowsUpdateRowText
         _ => null,
     };
 
-    public static UpdateDotColour Dot(WindowsUpdateState state) => state switch
+    /// <summary>The badge on the icon: orange for new updates, red for a restart, none otherwise.</summary>
+    public static UpdateBadge Badge(WindowsUpdateState state) => state switch
     {
-        WindowsUpdateState.UpdatesAvailable => UpdateDotColour.Accent,
-        WindowsUpdateState.RestartRequired => UpdateDotColour.Orange,
-        _ => UpdateDotColour.None,
+        WindowsUpdateState.UpdatesAvailable => UpdateBadge.Orange,
+        WindowsUpdateState.RestartRequired => UpdateBadge.Red,
+        _ => UpdateBadge.None,
     };
+
+    /// <summary>
+    /// Kept in step with the power button's dot, which is checked more often: once that check says a restart is waiting,
+    /// the row says so too (unless reading Windows Update failed, which shows no status at all).
+    /// </summary>
+    public static WindowsUpdateState InStep(WindowsUpdateState state, bool restartPending) =>
+        restartPending && state != WindowsUpdateState.Unknown ? WindowsUpdateState.RestartRequired : state;
 }

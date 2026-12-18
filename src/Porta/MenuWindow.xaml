@@ -824,32 +824,34 @@
                     <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE756;" FontSize="18" /><TextBlock Text="Run…" /></StackPanel>
                 </Button>
                 <!-- Windows Update, with its status in small type underneath ("Show Windows Update status" turns that off).
-                     Same 38 px row as the others; the dot is Porta's accent for new updates, the power button's orange
-                     for a restart. -->
+                     Two-line rows are taller by exactly the small line (RowLayout), so every row has the same gap; the
+                     icon is centred on both lines. The soft blue sync arrows get a badge when attention is needed:
+                     orange for new updates, red for a restart (the power button's dot uses the same red). -->
                 <Button x:Name="WindowsUpdateRow" Style="{StaticResource RailButton}" Click="WindowsUpdate_Click"
                         AutomationProperties.Name="Windows Update">
-                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE895;" FontSize="18" />
+                    <StackPanel Orientation="Horizontal" Spacing="14">
+                        <Grid Width="18" Height="18" VerticalAlignment="Center">
+                            <FontIcon x:Name="WindowsUpdateIcon" Glyph="&#xE895;" FontSize="18" />
+                            <Ellipse x:Name="WindowsUpdateBadge" Width="7" Height="7" Visibility="Collapsed"
+                                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-1,-2,0" />
+                        </Grid>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="Windows Update" />
-                            <StackPanel x:Name="WindowsUpdateStatusLine" Orientation="Horizontal" Spacing="5" Visibility="Collapsed">
-                                <Ellipse x:Name="WindowsUpdateAccentDot" Width="6" Height="6" VerticalAlignment="Center" Visibility="Collapsed"
-                                         Fill="{ThemeResource AccentFillColorDefaultBrush}" />
-                                <Ellipse x:Name="WindowsUpdateOrangeDot" Width="6" Height="6" VerticalAlignment="Center" Visibility="Collapsed"
-                                         Fill="#F7630C" />
-                                <TextBlock x:Name="WindowsUpdateStatusText" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                            </StackPanel>
+                            <TextBlock x:Name="WindowsUpdateStatusText" Visibility="Collapsed" FontSize="11" LineHeight="14"
+                                       LineStackingStrategy="BlockLineHeight" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                         </StackPanel>
                     </StackPanel>
                 </Button>
                 <!-- Weather ("Show weather", on by default): built like the Windows Update row above. Hidden until there
                      is weather to show, and whenever reading it fails; with no place to use it says "Set your location". -->
-                <Button x:Name="WeatherRow" Style="{StaticResource RailButton}" Click="Weather_Click" Visibility="Collapsed"
+                <Button x:Name="WeatherRow" Style="{StaticResource RailButton}" Height="52" Click="Weather_Click" Visibility="Collapsed"
                         AutomationProperties.Name="Weather">
                     <StackPanel Orientation="Horizontal" Spacing="14">
-                        <Grid x:Name="WeatherIcon" Width="18" Height="18" />
+                        <Grid x:Name="WeatherIcon" Width="18" Height="18" VerticalAlignment="Center" />
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock x:Name="WeatherHeadline" TextTrimming="CharacterEllipsis" MaxWidth="150" />
-                            <TextBlock x:Name="WeatherDetails" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                            <TextBlock x:Name="WeatherDetails" FontSize="11" LineHeight="14" LineStackingStrategy="BlockLineHeight"
+                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                                        TextTrimming="CharacterEllipsis" MaxWidth="150" />
                         </StackPanel>
                     </StackPanel>
@@ -1061,12 +1063,13 @@
                         <Button x:Name="PowerButton" Grid.Column="2" Style="{StaticResource RailIconButton}"
                                 Width="NaN" Height="34" CornerRadius="0,17,17,0" Padding="10,0,12,0"
                                 AutomationProperties.Name="Power options" ToolTipService.ToolTip="Power options">
-                            <!-- The orange dot: Windows has updates waiting (like the badge on Windows' own power button).
+                            <!-- The dot: red when a restart is waiting, orange when updates are available (like the badge on
+                                 Windows' own power button); the same colours as the Windows Update row's badge, set in code.
                                  A 14 px icon (as the palette's) in an 18 px box: 12 px from the divider, 14 px from the
                                  rounded end, mirroring the Sleep half; 40 x 34 px in all. -->
                             <Grid Width="18" Height="18">
                                 <FontIcon Glyph="&#xE7E8;" FontSize="14" />
-                                <Ellipse x:Name="UpdateDot" Width="7" Height="7" Fill="#F7630C" Visibility="Collapsed"
+                                <Ellipse x:Name="UpdateDot" Width="7" Height="7" Fill="#FF635A" Visibility="Collapsed"
                                          HorizontalAlignment="Right" VerticalAlignment="Top" />
                             </Grid>
                             <Button.Flyout>

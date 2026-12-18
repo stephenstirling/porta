@@ -10,9 +10,11 @@ public enum TemperatureUnit { Fahrenheit, Celsius }
 /// <summary>
 /// One symbol of a weather icon. The icon font the other rows use has only a sun, a moon, a cloud and a lightning
 /// bolt, so the rest are built from its own shapes: a cloud with a drop, flake or bolt under it, the sun or moon behind
-/// a cloud. Size is in pixels of the 18 px icon box; OffsetX nudges a symbol sideways (two raindrops).
+/// a cloud. Size is in pixels of the 18 px icon box; Tint picks its soft colour; OffsetX nudges a symbol sideways
+/// (two raindrops).
 /// </summary>
-public sealed record IconLayer(string Glyph, double Size, HorizontalAlignment Horizontal, VerticalAlignment Vertical, double OffsetX = 0);
+public sealed record IconLayer(string Glyph, double Size, HorizontalAlignment Horizontal, VerticalAlignment Vertical,
+                               WeatherTint Tint, double OffsetX = 0);
 
 /// <summary>The weather now and today's high and low, in the unit they were asked for.</summary>
 public sealed record WeatherReport(double Temperature, int Code, bool IsDay, double High, double Low, TemperatureUnit Unit);
@@ -20,8 +22,17 @@ public sealed record WeatherReport(double Temperature, int Code, bool IsDay, dou
 /// <summary>What the weather row shows, worked out from Open-Meteo's answer (WMO weather codes).</summary>
 public static class WeatherText
 {
-    public const string Sun = "", Moon = "", Cloud = "", Bolt = "", Drop = "",
-                        Flake = "", Waves = "";
+    public const string Sun = "\uE706", Moon = "\uE708", Cloud = "\uE753", Bolt = "\uE945", Drop = "\uEB42",
+                        Flake = "\uEDAD", Waves = "\uEDA8";
+
+    /// <summary>
+    /// Porta's own cloud, drawn instead of the font's outline-only one so it can have a soft fill: a flat base and three
+    /// round bumps, in an 18 x 18 box laid out like the font's (about 15 wide and 10 tall, resting on y = 14).
+    /// </summary>
+    public const string CloudShape = "M4.6,14 L13.6,14 A3.1,3.1 0 0 0 13.14,7.83 A4.6,4.6 0 0 0 4.03,8.05 A3,3 0 0 0 4.6,14 Z";
+
+    /// <summary>The cloud's outline at 18 px, as thin as the font's own strokes.</summary>
+    public const double CloudStroke = 1.5;
 
     public static WeatherKind KindFor(int code) => code switch
     {
@@ -63,19 +74,21 @@ public static class WeatherText
     /// <summary>The symbols for an 18 px icon box; at night, clear and partly cloudy use the moon.</summary>
     public static IReadOnlyList<IconLayer> Icon(WeatherKind kind, bool isDay)
     {
-        var light = isDay ? Sun : Moon;
+        var (light, lightTint) = isDay ? (Sun, WeatherTint.Sun) : (Moon, WeatherTint.Moon);
         const HorizontalAlignment Left = HorizontalAlignment.Left, Right = HorizontalAlignment.Right, Centre = HorizontalAlignment.Center;
         const VerticalAlignment Top = VerticalAlignment.Top, Bottom = VerticalAlignment.Bottom, Middle = VerticalAlignment.Center;
+        const WeatherTint C = WeatherTint.Cloud;
         return kind switch
         {
-            WeatherKind.Clear => [new(light, 18, Centre, Middle)],
-            WeatherKind.PartlyCloudy => [new(light, isDay ? 11 : 10, Right, Top), new(Cloud, 14, Left, Bottom)],
-            WeatherKind.Fog => [new(Waves, 15, Centre, Middle)],
-            WeatherKind.Drizzle => [new(Cloud, 15, Centre, Top), new(Drop, 5, Centre, Bottom)],
-            WeatherKind.Rain => [new(Cloud, 15, Centre, Top), new(Drop, 5, Centre, Bottom, -2.5), new(Drop, 5, Centre, Bottom, 2.5)],
-            WeatherKind.Snow => [new(Cloud, 15, Centre, Top), new(Flake, 6, Centre, Bottom)],
-            WeatherKind.Storm => [new(Cloud, 15, Centre, Top), new(Bolt, 7, Centre, Bottom)],
-            _ => [new(Cloud, 18, Centre, Middle)],
+            WeatherKind.Clear => [new(light, 18, Centre, Middle, lightTint)],
+            WeatherKind.PartlyCloudy => [new(light, isDay ? 11 : 10, Right, Top, lightTint), new(Cloud, 14, Left, Bottom, C)],
+            WeatherKind.Fog => [new(Waves, 15, Centre, Middle, WeatherTint.Fog)],
+            WeatherKind.Drizzle => [new(Cloud, 15, Centre, Top, C), new(Drop, 5, Centre, Bottom, WeatherTint.Rain)],
+            WeatherKind.Rain => [new(Cloud, 15, Centre, Top, C), new(Drop, 5, Centre, Bottom, WeatherTint.Rain, -2.5),
+                                 new(Drop, 5, Centre, Bottom, WeatherTint.Rain, 2.5)],
+            WeatherKind.Snow => [new(Cloud, 15, Centre, Top, C), new(Flake, 6, Centre, Bottom, WeatherTint.Snow)],
+            WeatherKind.Storm => [new(Cloud, 15, Centre, Top, C), new(Bolt, 7, Centre, Bottom, WeatherTint.Bolt)],
+            _ => [new(Cloud, 18, Centre, Middle, C)],
         };
     }
 
