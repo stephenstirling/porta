@@ -10,9 +10,11 @@ public enum TemperatureUnit { Fahrenheit, Celsius }
 /// <summary>
 /// One symbol of a weather icon. The icon font the other rows use has only a sun, a moon, a cloud and a lightning
 /// bolt, so the rest are built from its own shapes: a cloud with a drop, flake or bolt under it, the sun or moon behind
-/// a cloud. Size is in pixels of the 18 px icon box; OffsetX nudges a symbol sideways (two raindrops).
+/// a cloud. Size is in pixels of the 18 px icon box; Tint picks its soft colour; OffsetX nudges a symbol sideways
+/// (two raindrops).
 /// </summary>
-public sealed record IconLayer(string Glyph, double Size, HorizontalAlignment Horizontal, VerticalAlignment Vertical, double OffsetX = 0);
+public sealed record IconLayer(string Glyph, double Size, HorizontalAlignment Horizontal, VerticalAlignment Vertical,
+                               WeatherTint Tint, double OffsetX = 0);
 
 /// <summary>The weather now and today's high and low, in the unit they were asked for.</summary>
 public sealed record WeatherReport(double Temperature, int Code, bool IsDay, double High, double Low, TemperatureUnit Unit);
@@ -63,19 +65,21 @@ public static class WeatherText
     /// <summary>The symbols for an 18 px icon box; at night, clear and partly cloudy use the moon.</summary>
     public static IReadOnlyList<IconLayer> Icon(WeatherKind kind, bool isDay)
     {
-        var light = isDay ? Sun : Moon;
+        var (light, lightTint) = isDay ? (Sun, WeatherTint.Sun) : (Moon, WeatherTint.Moon);
         const HorizontalAlignment Left = HorizontalAlignment.Left, Right = HorizontalAlignment.Right, Centre = HorizontalAlignment.Center;
         const VerticalAlignment Top = VerticalAlignment.Top, Bottom = VerticalAlignment.Bottom, Middle = VerticalAlignment.Center;
+        const WeatherTint C = WeatherTint.Cloud;
         return kind switch
         {
-            WeatherKind.Clear => [new(light, 18, Centre, Middle)],
-            WeatherKind.PartlyCloudy => [new(light, isDay ? 11 : 10, Right, Top), new(Cloud, 14, Left, Bottom)],
-            WeatherKind.Fog => [new(Waves, 15, Centre, Middle)],
-            WeatherKind.Drizzle => [new(Cloud, 15, Centre, Top), new(Drop, 5, Centre, Bottom)],
-            WeatherKind.Rain => [new(Cloud, 15, Centre, Top), new(Drop, 5, Centre, Bottom, -2.5), new(Drop, 5, Centre, Bottom, 2.5)],
-            WeatherKind.Snow => [new(Cloud, 15, Centre, Top), new(Flake, 6, Centre, Bottom)],
-            WeatherKind.Storm => [new(Cloud, 15, Centre, Top), new(Bolt, 7, Centre, Bottom)],
-            _ => [new(Cloud, 18, Centre, Middle)],
+            WeatherKind.Clear => [new(light, 18, Centre, Middle, lightTint)],
+            WeatherKind.PartlyCloudy => [new(light, isDay ? 11 : 10, Right, Top, lightTint), new(Cloud, 14, Left, Bottom, C)],
+            WeatherKind.Fog => [new(Waves, 15, Centre, Middle, WeatherTint.Fog)],
+            WeatherKind.Drizzle => [new(Cloud, 15, Centre, Top, C), new(Drop, 5, Centre, Bottom, WeatherTint.Rain)],
+            WeatherKind.Rain => [new(Cloud, 15, Centre, Top, C), new(Drop, 5, Centre, Bottom, WeatherTint.Rain, -2.5),
+                                 new(Drop, 5, Centre, Bottom, WeatherTint.Rain, 2.5)],
+            WeatherKind.Snow => [new(Cloud, 15, Centre, Top, C), new(Flake, 6, Centre, Bottom, WeatherTint.Snow)],
+            WeatherKind.Storm => [new(Cloud, 15, Centre, Top, C), new(Bolt, 7, Centre, Bottom, WeatherTint.Bolt)],
+            _ => [new(Cloud, 18, Centre, Middle, C)],
         };
     }
 

@@ -93,6 +93,7 @@ public sealed partial class MenuWindow : Window
         if (frame != 0) Log.Write($"Windows didn't take the rounded frame (error 0x{frame:X8}); the menu shows square corners");
         ApplyBorderColour();
         Root.ActualThemeChanged += (_, _) => ApplyBorderColour();
+        Root.ActualThemeChanged += (_, _) => { ApplyWindowsUpdateRow(); ApplyWeatherRow(); ApplyUpdateOptions(); }; // icon colours
         // Dark or light follows Windows as it changes, with no restart. The glass and border redo their colours on
         // ActualThemeChanged, keeping the chosen tint and opacity.
         FollowWindowsTheme();
@@ -2055,7 +2056,11 @@ public sealed partial class MenuWindow : Window
         {
             if (!askForPlace) return;
             // Location off or refused and no ZIP code or city: the row asks for one.
-            WeatherIcon.Children.Add(new FontIcon { Glyph = WeatherText.Cloud, FontSize = 18 });
+            WeatherIcon.Children.Add(new FontIcon
+            {
+                Glyph = WeatherText.Cloud, FontSize = 18,
+                Foreground = new SolidColorBrush(StatusColours.Weather(WeatherTint.Cloud, Root.ActualTheme == ElementTheme.Light)),
+            });
             WeatherHeadline.Text = WeatherText.NoPlaceHeadline;
             WeatherDetails.Text = WeatherText.NoPlaceDetails;
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WeatherRow, $"{WeatherText.NoPlaceHeadline}: {WeatherText.NoPlaceDetails}");
@@ -2070,6 +2075,7 @@ public sealed partial class MenuWindow : Window
                 HorizontalAlignment = layer.Horizontal,
                 VerticalAlignment = layer.Vertical,
                 RenderTransform = new TranslateTransform { X = layer.OffsetX },
+                Foreground = new SolidColorBrush(StatusColours.Weather(layer.Tint, Root.ActualTheme == ElementTheme.Light)),
             });
         WeatherHeadline.Text = WeatherText.Headline(now.Report);
         WeatherDetails.Text = WeatherText.Details(now.Place.Name, now.Report);
@@ -2149,13 +2155,17 @@ public sealed partial class MenuWindow : Window
 
     private void ApplyWindowsUpdateRow()
     {
-        var state = WindowsUpdateCheck.Current;
-        var status = App.Settings.Current.ShowWindowsUpdateStatus ? WindowsUpdateRowText.Status(state) : null;
-        WindowsUpdateStatusLine.Visibility = status is null ? Visibility.Collapsed : Visibility.Visible;
+        bool showing = App.Settings.Current.ShowWindowsUpdateStatus;
+        var state = WindowsUpdateRowText.InStep(WindowsUpdateCheck.Current, UpdateStatus.IsPending);
+        var status = showing ? WindowsUpdateRowText.Status(state) : null;
+        WindowsUpdateStatusText.Visibility = status is null ? Visibility.Collapsed : Visibility.Visible;
         WindowsUpdateStatusText.Text = status ?? "";
-        var dot = WindowsUpdateRowText.Dot(state);
-        WindowsUpdateAccentDot.Visibility = dot == UpdateDotColour.Accent ? Visibility.Visible : Visibility.Collapsed;
-        WindowsUpdateOrangeDot.Visibility = dot == UpdateDotColour.Orange ? Visibility.Visible : Visibility.Collapsed;
+        WindowsUpdateRow.Height = RowLayout.HeightFor(twoLines: status is not null);
+        bool light = Root.ActualTheme == ElementTheme.Light;
+        WindowsUpdateIcon.Foreground = new SolidColorBrush(StatusColours.UpdateIcon(light));
+        var badge = showing ? WindowsUpdateRowText.Badge(state) : UpdateBadge.None;
+        WindowsUpdateBadge.Visibility = badge == UpdateBadge.None ? Visibility.Collapsed : Visibility.Visible;
+        if (badge != UpdateBadge.None) WindowsUpdateBadge.Fill = new SolidColorBrush(StatusColours.Badge(badge, light));
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WindowsUpdateRow, status is null ? "Windows Update" : $"Windows Update, {status}");
     }
 
@@ -2388,6 +2398,9 @@ public sealed partial class MenuWindow : Window
     {
         var shown = UpdatesOffered ? Visibility.Visible : Visibility.Collapsed;
         UpdateDot.Visibility = shown;
+        // The same red as the Windows Update row's "Restart required" badge, and the row follows this check too.
+        UpdateDot.Fill = new SolidColorBrush(StatusColours.Badge(UpdateBadge.Red, Root.ActualTheme == ElementTheme.Light));
+        ApplyWindowsUpdateRow();
         UpdateRestartItem.Visibility = shown;
         UpdateShutDownItem.Visibility = shown;
         ToolTipService.SetToolTip(PowerButton, UpdatesOffered ? "Power (updates are waiting)" : "Power");
