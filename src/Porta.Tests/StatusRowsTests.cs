@@ -86,6 +86,7 @@ public sealed class StatusRowsTests
             Assert.True(StatusColours.Contrast(StatusColours.UpdateIcon(light), panel) >= 3);
             Assert.True(StatusColours.Contrast(StatusColours.Badge(UpdateBadge.Orange, light), panel) >= 3);
             Assert.True(StatusColours.Contrast(StatusColours.Badge(UpdateBadge.Red, light), panel) >= 3);
+            Assert.True(StatusColours.Contrast(StatusColours.Badge(UpdateBadge.Green, light), panel) >= 3);
         }
         var sun = StatusColours.Weather(WeatherTint.Sun, false);
         Assert.True(sun.R > sun.G && sun.G > sun.B);                       // warm orange-yellow
@@ -98,7 +99,7 @@ public sealed class StatusRowsTests
     // ---------- Windows Update badge ----------
 
     [Theory]
-    [InlineData(WindowsUpdateState.UpToDate, false, UpdateBadge.None)]
+    [InlineData(WindowsUpdateState.UpToDate, false, UpdateBadge.Green)]       // a green check
     [InlineData(WindowsUpdateState.Checking, false, UpdateBadge.None)]
     [InlineData(WindowsUpdateState.Unknown, false, UpdateBadge.None)]
     [InlineData(WindowsUpdateState.UpdatesAvailable, false, UpdateBadge.Orange)]
@@ -117,7 +118,7 @@ public sealed class StatusRowsTests
     {
         var code = Source("MenuWindow.xaml.cs");
         Assert.Contains("UpdateDot.Fill = new SolidColorBrush(StatusColours.Badge(badge, Root.ActualTheme == ElementTheme.Light));", code);
-        Assert.Contains("? WindowsUpdateRowText.Badge(WindowsUpdateRowText.InStep(WindowsUpdateCheck.Current, UpdateStatus.IsPending))", code);
+        Assert.Contains("? WindowsUpdateRowText.PowerDot(WindowsUpdateRowText.InStep(WindowsUpdateCheck.Current, UpdateStatus.IsPending))", code);
         Assert.Contains("UpdateBadge.Orange => \"Power (updates available)\"", code);
         var apply = code[code.IndexOf("private void ApplyUpdateOptions()", StringComparison.Ordinal)..];
         Assert.Contains("ApplyWindowsUpdateRow();", apply[..apply.IndexOf("\n    }", StringComparison.Ordinal)]);
@@ -163,11 +164,12 @@ public sealed class StatusRowsTests
     [Theory]
     [InlineData(WindowsUpdateState.RestartRequired, false, UpdateBadge.Red)]
     [InlineData(WindowsUpdateState.UpdatesAvailable, false, UpdateBadge.Orange)]
-    [InlineData(WindowsUpdateState.UpToDate, false, UpdateBadge.None)]
+    [InlineData(WindowsUpdateState.UpToDate, false, UpdateBadge.None)]      // up to date: no dot on the power button
+    [InlineData(WindowsUpdateState.Checking, false, UpdateBadge.None)]
     [InlineData(WindowsUpdateState.UpdatesAvailable, true, UpdateBadge.Red)]
     public void The_power_dot_is_red_for_a_restart_and_orange_for_updates(WindowsUpdateState state, bool pending, UpdateBadge dot)
     {
-        Assert.Equal(dot, WindowsUpdateRowText.Badge(WindowsUpdateRowText.InStep(state, pending)));
+        Assert.Equal(dot, WindowsUpdateRowText.PowerDot(WindowsUpdateRowText.InStep(state, pending)));
         if (dot != UpdateBadge.None)
             Assert.NotEqual(StatusColours.Badge(UpdateBadge.Red, false), StatusColours.Badge(UpdateBadge.Orange, false));
     }

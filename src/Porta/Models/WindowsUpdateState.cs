@@ -27,13 +27,17 @@ public static class WindowsUpdateRowText
         _ => null,
     };
 
-    /// <summary>The badge on the icon: orange for new updates, red for a restart, none otherwise.</summary>
+    /// <summary>The badge on the icon: orange for new updates, red for a restart, a green check when up to date.</summary>
     public static UpdateBadge Badge(WindowsUpdateState state) => state switch
     {
         WindowsUpdateState.UpdatesAvailable => UpdateBadge.Orange,
         WindowsUpdateState.RestartRequired => UpdateBadge.Red,
+        WindowsUpdateState.UpToDate => UpdateBadge.Green,
         _ => UpdateBadge.None,
     };
+
+    /// <summary>The power button's dot: only when attention is needed (red or orange), never green.</summary>
+    public static UpdateBadge PowerDot(WindowsUpdateState state) => Badge(state) is UpdateBadge.Green ? UpdateBadge.None : Badge(state);
 
     /// <summary>
     /// Kept in step with the power button's dot, which is checked more often: once that check says a restart is waiting,
