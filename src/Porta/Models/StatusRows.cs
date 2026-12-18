@@ -23,8 +23,11 @@ public static class RowLayout
 /// <summary>What the weather icon's parts are, for their colours.</summary>
 public enum WeatherTint { Sun, Moon, Cloud, Rain, Snow, Bolt, Fog }
 
-/// <summary>The small badge on the Windows Update icon: orange for new updates, red for a restart; none when up to date.</summary>
-public enum UpdateBadge { None, Orange, Red }
+/// <summary>
+/// The small badge on the Windows Update icon: orange for new updates, red for a restart, a green check when up to date;
+/// none while checking or when the status couldn't be read.
+/// </summary>
+public enum UpdateBadge { None, Orange, Red, Green }
 
 /// <summary>
 /// Soft colours for the status rows' icons, like Windows' own weather and Settings icons, with darker matching ones in
@@ -65,7 +68,9 @@ public static class StatusColours
         (UpdateBadge.Orange, false) => Rgb(0xF7, 0x8C, 0x2A),
         (UpdateBadge.Orange, true) => Rgb(0xB8, 0x4D, 0x00),
         (UpdateBadge.Red, false) => Rgb(0xFF, 0x63, 0x5A),
-        _ => Rgb(0xC4, 0x2B, 0x1C),
+        (UpdateBadge.Red, true) => Rgb(0xC4, 0x2B, 0x1C),
+        (UpdateBadge.Green, false) => Rgb(0x6C, 0xCB, 0x5F),
+        _ => Rgb(0x0F, 0x7B, 0x0F),                          // green, light mode
     };
 
     /// <summary>WCAG contrast ratio between two colours (1 to 21).</summary>

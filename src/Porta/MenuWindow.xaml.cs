@@ -2194,7 +2194,8 @@ public sealed partial class MenuWindow : Window
         WindowsUpdateIcon.Foreground = new SolidColorBrush(StatusColours.UpdateIcon(light));
         var badge = showing ? WindowsUpdateRowText.Badge(state) : UpdateBadge.None;
         WindowsUpdateBadge.Visibility = badge == UpdateBadge.None ? Visibility.Collapsed : Visibility.Visible;
-        if (badge != UpdateBadge.None) WindowsUpdateBadge.Fill = new SolidColorBrush(StatusColours.Badge(badge, light));
+        if (badge != UpdateBadge.None) WindowsUpdateBadgeDot.Fill = new SolidColorBrush(StatusColours.Badge(badge, light));
+        WindowsUpdateBadgeCheck.Visibility = badge == UpdateBadge.Green ? Visibility.Visible : Visibility.Collapsed;
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WindowsUpdateRow, status is null ? "Windows Update" : $"Windows Update, {status}");
     }
 
@@ -2417,10 +2418,10 @@ public sealed partial class MenuWindow : Window
 
     /// <summary>
     /// The power button's dot, while "Show update options" is on: the Windows Update row's badge (red for a restart,
-    /// orange for updates available), from the same checks.
+    /// orange for updates available), from the same checks. "Up to date" needs no dot there.
     /// </summary>
     private static UpdateBadge PowerDotBadge => App.Settings.Current.ShowUpdateOptions
-        ? WindowsUpdateRowText.Badge(WindowsUpdateRowText.InStep(WindowsUpdateCheck.Current, UpdateStatus.IsPending))
+        ? WindowsUpdateRowText.PowerDot(WindowsUpdateRowText.InStep(WindowsUpdateCheck.Current, UpdateStatus.IsPending))
         : UpdateBadge.None;
 
     /// <summary>Asks Windows (or uses the answer from the last minute), then shows or hides the dot and the menu items.</summary>

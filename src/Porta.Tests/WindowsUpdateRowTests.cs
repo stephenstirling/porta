@@ -13,7 +13,7 @@ public sealed class WindowsUpdateRowTests
         File.ReadAllText(Path.Combine(Path.GetDirectoryName(here)!, "..", "Porta", relative));
 
     [Theory]
-    [InlineData(false, 0, WindowsUpdateState.UpToDate, "Up to date", UpdateBadge.None)]
+    [InlineData(false, 0, WindowsUpdateState.UpToDate, "Up to date", UpdateBadge.Green)]
     [InlineData(false, 3, WindowsUpdateState.UpdatesAvailable, "Updates available", UpdateBadge.Orange)]
     [InlineData(true, 0, WindowsUpdateState.RestartRequired, "Restart required", UpdateBadge.Red)]
     [InlineData(true, 2, WindowsUpdateState.RestartRequired, "Restart required", UpdateBadge.Red)] // the restart comes first
@@ -83,7 +83,7 @@ public sealed class WindowsUpdateRowTests
         Assert.Contains("Spacing=\"14\"", rowXaml);
         Assert.Contains("<Grid Width=\"18\" Height=\"18\" VerticalAlignment=\"Center\">", rowXaml); // centred on the two lines
         Assert.DoesNotContain("Height=\"38\"", rowXaml); // its height comes from RowLayout, one or two lines
-        Assert.Contains("<Ellipse x:Name=\"WindowsUpdateBadge\" Width=\"7\" Height=\"7\"", rowXaml); // the badge, like the power dot
+        Assert.Contains("<Grid x:Name=\"WindowsUpdateBadge\" Width=\"7\" Height=\"7\"", rowXaml); // the badge, like the power dot
         Assert.DoesNotContain("<Ellipse", rowXaml[rowXaml.IndexOf("<StackPanel VerticalAlignment=\"Center\">", StringComparison.Ordinal)..]); // no dot on the status line
 
         var code = Source("MenuWindow.xaml.cs");
