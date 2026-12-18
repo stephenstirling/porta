@@ -823,6 +823,24 @@
                 <Button Style="{StaticResource RailButton}" Click="Run_Click">
                     <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE756;" FontSize="18" /><TextBlock Text="Run…" /></StackPanel>
                 </Button>
+                <!-- Windows Update, with its status in small type underneath ("Show Windows Update status" turns that off).
+                     Same 38 px row as the others; the dot is Porta's accent for new updates, the power button's orange
+                     for a restart. -->
+                <Button x:Name="WindowsUpdateRow" Style="{StaticResource RailButton}" Click="WindowsUpdate_Click"
+                        AutomationProperties.Name="Windows Update">
+                    <StackPanel Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE895;" FontSize="18" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Windows Update" />
+                            <StackPanel x:Name="WindowsUpdateStatusLine" Orientation="Horizontal" Spacing="5" Visibility="Collapsed">
+                                <Ellipse x:Name="WindowsUpdateAccentDot" Width="6" Height="6" VerticalAlignment="Center" Visibility="Collapsed"
+                                         Fill="{ThemeResource AccentFillColorDefaultBrush}" />
+                                <Ellipse x:Name="WindowsUpdateOrangeDot" Width="6" Height="6" VerticalAlignment="Center" Visibility="Collapsed"
+                                         Fill="#F7630C" />
+                                <TextBlock x:Name="WindowsUpdateStatusText" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
             </StackPanel>
             </ScrollViewer>
 
@@ -904,6 +922,8 @@
                                               Toggled="ShowUserFolderToggle_Toggled" />
                                 <ToggleSwitch x:Name="ShowControlPanelToggle" Header="Show Control Panel"
                                               Toggled="ShowControlPanelToggle_Toggled" />
+                                <ToggleSwitch x:Name="ShowWindowsUpdateStatusToggle" Header="Show Windows Update status"
+                                              Toggled="ShowWindowsUpdateStatusToggle_Toggled" />
                                 <ToggleSwitch x:Name="ShowClockToggle" Header="Show clock card"
                                               Toggled="ShowClockToggle_Toggled" />
                                 <ToggleSwitch x:Name="ShowLockToggle" Header="Show lock button"

@@ -226,6 +226,8 @@ public sealed partial class MenuWindow : Window
         if (App.Catalog.IsLoaded) App.Games.RefreshIfStale(App.Catalog.Apps);
         if (App.Settings.Current.SearchEpicLibrary) EpicCatalogCache.RefreshIfChanged(); // background, only if the file changed
         _ = RefreshUpdateOptionsAsync(); // background, at most once a minute
+        // Windows Update row: after the menu is up, in the background, at most every 30 minutes.
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => _ = RefreshWindowsUpdateRowAsync());
         ShowStartupQuestion();
         ClockText.Text = DateTime.Now.ToString("t");
         DateText.Text = DateTime.Now.ToString("dddd, MMMM d");
@@ -1958,6 +1960,7 @@ public sealed partial class MenuWindow : Window
         ShowRecentPreviewsToggle.IsOn = s.ShowRecentPreviews;
         ShowUserFolderToggle.IsOn = s.ShowUserFolderLink;
         ShowControlPanelToggle.IsOn = s.ShowControlPanel;
+        ShowWindowsUpdateStatusToggle.IsOn = s.ShowWindowsUpdateStatus;
         ShowClockToggle.IsOn = s.ShowClockCard;
         ShowLockToggle.IsOn = s.ShowLockButton;
         ShowSleepToggle.IsOn = s.ShowSleepButton;
@@ -1975,6 +1978,7 @@ public sealed partial class MenuWindow : Window
         LockButton.Visibility = s.ShowLockButton ? Visibility.Visible : Visibility.Collapsed;
         ApplySleepPill(s.ShowSleepButton);
         ApplyUpdateOptions();
+        ApplyWindowsUpdateRow();
         RefreshRecent();
     }
 
@@ -2009,6 +2013,44 @@ public sealed partial class MenuWindow : Window
         App.Settings.Current.ShowControlPanel = ShowControlPanelToggle.IsOn;
         App.Settings.Save();
         ApplyLayoutSettings();
+    }
+
+    private void ShowWindowsUpdateStatusToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.ShowWindowsUpdateStatus == ShowWindowsUpdateStatusToggle.IsOn) return;
+        App.Settings.Current.ShowWindowsUpdateStatus = ShowWindowsUpdateStatusToggle.IsOn;
+        App.Settings.Save();
+        ApplyWindowsUpdateRow();
+        _ = RefreshWindowsUpdateRowAsync();
+    }
+
+    // ---------- Windows Update row ----------
+
+    /// <summary>Shows the last status now, then reads a new one in the background if it's 30 minutes old.</summary>
+    private async Task RefreshWindowsUpdateRowAsync()
+    {
+        if (!App.Settings.Current.ShowWindowsUpdateStatus) return;
+        ApplyWindowsUpdateRow();
+        await WindowsUpdateCheck.RefreshIfStaleAsync();
+        ApplyWindowsUpdateRow();
+    }
+
+    private void ApplyWindowsUpdateRow()
+    {
+        var state = WindowsUpdateCheck.Current;
+        var status = App.Settings.Current.ShowWindowsUpdateStatus ? WindowsUpdateRowText.Status(state) : null;
+        WindowsUpdateStatusLine.Visibility = status is null ? Visibility.Collapsed : Visibility.Visible;
+        WindowsUpdateStatusText.Text = status ?? "";
+        var dot = WindowsUpdateRowText.Dot(state);
+        WindowsUpdateAccentDot.Visibility = dot == UpdateDotColour.Accent ? Visibility.Visible : Visibility.Collapsed;
+        WindowsUpdateOrangeDot.Visibility = dot == UpdateDotColour.Orange ? Visibility.Visible : Visibility.Collapsed;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WindowsUpdateRow, status is null ? "Windows Update" : $"Windows Update, {status}");
+    }
+
+    private void WindowsUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        HideMenu();
+        Launcher.Open("ms-settings:windowsupdate");
     }
 
     private void ShowClockToggle_Toggled(object sender, RoutedEventArgs e)
@@ -2938,6 +2980,7 @@ public sealed partial class MenuWindow : Window
         GlassBlurToggle.IsOn = true;
         ShowSleepToggle.IsOn = true; // saved by its Toggled handler
         ShowRecentPreviewsToggle.IsOn = true; // likewise
+        ShowWindowsUpdateStatusToggle.IsOn = true; // likewise
     }
 
     private void GlassFlyout_Closed(object sender, object e)

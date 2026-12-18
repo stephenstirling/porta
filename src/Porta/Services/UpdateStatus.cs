@@ -22,7 +22,10 @@ public static class UpdateStatus
     /// <summary>The last answer (false until the first check finishes).</summary>
     public static bool IsPending { get; private set; }
 
-    /// <summary>The cached answer if it's under a minute old, otherwise a fresh check on a background thread.</summary>
+    /// <summary>
+    /// The cached answer if it's under a minute old, otherwise a fresh check on the shared shell thread, where all of
+    /// Porta's use of Windows Update's objects stays.
+    /// </summary>
     public static Task<bool> CheckAsync()
     {
         if (Simulated) return Task.FromResult(IsPending = true);
@@ -30,7 +33,7 @@ public static class UpdateStatus
         {
             if (_check is not null && (!_check.IsCompleted || DateTime.UtcNow - _checkedAt < CacheFor)) return _check;
             _checkedAt = DateTime.UtcNow;
-            return _check = Task.Run(() => IsPending = Check());
+            return _check = Sta.Shell(() => IsPending = Check());
         }
     }
 

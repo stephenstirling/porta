@@ -35,6 +35,9 @@ public sealed class PortaSettings
     /// <summary>Control Panel in the right-hand list.</summary>
     public bool ShowControlPanel { get; set; } = true;
 
+    /// <summary>The status line under Windows Update in the right-hand list (Up to date, Updates available, ...).</summary>
+    public bool ShowWindowsUpdateStatus { get; set; } = true;
+
     /// <summary>The clock and date card at the bottom of the right-hand panel.</summary>
     public bool ShowClockCard { get; set; } = false;
 
