@@ -25,6 +25,13 @@ public static class SiteSearch
         _ => LinkedIn(query),
     };
 
+    /// <summary>The filtered rows shown under the LinkedIn row, in this order.</summary>
+    public static readonly string[] LinkedInFilterAreas = { "People", "Jobs", "Companies" };
+
+    /// <summary>The filtered rows for a search, leaving out the area the main LinkedIn row already opens.</summary>
+    public static IReadOnlyList<string> LinkedInFilterAreasBeside(string? mainArea) =>
+        LinkedInFilterAreas.Where(a => a != NormalizeLinkedInArea(mainArea)).ToList();
+
     public static string LinkedInPeople(string query) => LinkedInCategory("people", query);
     public static string LinkedInCompanies(string query) => LinkedInCategory("companies", query);
     public static string LinkedInJobs(string query) =>

@@ -1839,6 +1839,9 @@ public sealed partial class MenuWindow : Window
         var linkedInArea = SiteSearch.NormalizeLinkedInArea(settings.LinkedInSearchArea);
         Add(settings.SearchLinkedIn, linkedInArea == "All" ? "LinkedIn" : "LinkedIn " + linkedInArea.ToLowerInvariant(),
             SiteSearch.LinkedInFor(linkedInArea, query));
+        // LinkedIn's own search narrowed to people, jobs or companies; like every row here, only a link opened in the browser.
+        foreach (var area in SiteSearch.LinkedInFilterAreasBeside(linkedInArea))
+            Add(settings.SearchLinkedIn, "LinkedIn " + area.ToLowerInvariant(), SiteSearch.LinkedInFor(area, query));
         Add(settings.SearchAmazon, "Amazon", SiteSearch.Amazon(query));
         Add(settings.SearchEbay, "eBay", SiteSearch.Ebay(query));
         Add(settings.SearchPhun, "Phun forum", SiteSearch.Phun(query));
