@@ -138,6 +138,27 @@ public sealed class SearchQualityTests
         Assert.Equal(expected, SiteSearch.LinkedInFor(area, " Jane Example "));
     }
 
+    [Theory]
+    [InlineData("All", "People,Jobs,Companies")]
+    [InlineData("People", "Jobs,Companies")]   // the main row already opens people
+    [InlineData("Jobs", "People,Companies")]
+    [InlineData("Posts", "People,Jobs,Companies")]
+    public void LinkedIn_adds_people_jobs_and_companies_rows_beside_the_main_one(string mainArea, string expected)
+    {
+        Assert.Equal(expected, string.Join(",", SiteSearch.LinkedInFilterAreasBeside(mainArea)));
+    }
+
+    [Fact]
+    public void LinkedIn_filter_rows_only_open_linkedin_search_links_and_follow_the_setting()
+    {
+        foreach (var area in SiteSearch.LinkedInFilterAreas)
+            Assert.StartsWith("https://www.linkedin.com/", SiteSearch.LinkedInFor(area, "sample words"));
+        var menu = File.ReadAllText(Path.Combine(Path.GetDirectoryName(Here())!, "..", "Porta", "MenuWindow.xaml.cs")).Replace("\r\n", "\n");
+        Assert.Contains("foreach (var area in SiteSearch.LinkedInFilterAreasBeside(linkedInArea))\n            Add(settings.SearchLinkedIn, ", menu);
+    }
+
+    private static string Here([System.Runtime.CompilerServices.CallerFilePath] string here = "") => here;
+
     [Fact]
     public void LinkedIn_search_area_defaults_to_all()
     {
