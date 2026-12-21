@@ -344,3 +344,7 @@ another) then receives the words you typed**, under that company's own privacy p
 
 - Clicking the Windows Start **button** still opens the Windows menu; the overlay that replaces it arrives in milestone 2.
 - x64 only for now; ARM64 is a one-line change once we package for the Store.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
