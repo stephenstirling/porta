@@ -36,6 +36,7 @@ Get-ChildItem $stage -Filter *.pdb -File | Remove-Item
 
 $ours = @(Get-ChildItem $stage -File | Where-Object { $_.Name -like 'Porta*.exe' -or $_.Name -like 'Porta*.dll' })
 if (-not ($ours | Where-Object Name -eq 'Porta.exe')) { throw 'Porta.exe was not published.' }
+if (-not (Test-Path (Join-Path $stage 'LICENSE.txt'))) { throw "Porta's LICENSE.txt was not published." }
 
 $cerPath = $null
 if ($PfxPath) {
