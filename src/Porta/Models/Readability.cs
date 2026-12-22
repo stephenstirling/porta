@@ -31,6 +31,23 @@ public static class Readability
         return needed[Math.Clamp((int)Math.Ceiling(Share * needed.Length) - 1, 0, needed.Length - 1)];
     }
 
+    /// <summary>The least span from "Clear" to "Frosted" once Clear has been made readable, so every slider step shows.</summary>
+    public const float MinSpan = 0.30f;
+
+    /// <summary>
+    /// The coverage for the Glass opacity slider at <paramref name="opacity"/> when "Clear" has to be thicker to be
+    /// readable: the slider then runs from <paramref name="readableClear"/> (as clear as can still be read) to at least
+    /// <see cref="MinSpan"/> above it, up to solid, in even steps. When the clearest glass is readable already (dark
+    /// backgrounds) it is exactly the chosen look, <paramref name="chosen"/>.
+    /// </summary>
+    /// <param name="clear">The coverage at opacity 0 without readability; <paramref name="frosted"/> the same at 100.</param>
+    public static float OnSlider(int opacity, float readableClear, float clear, float frosted, float chosen)
+    {
+        if (readableClear <= clear + 0.005f) return chosen;
+        float top = MathF.Max(frosted, MathF.Min(1f, readableClear + MinSpan));
+        return readableClear + (top - readableClear) * Math.Clamp(opacity, 0, 100) / 100f;
+    }
+
     /// <summary>
     /// The safety net when the screen can't be read: readable over the hardest background there is, white behind white
     /// text (dark mode) or black behind dark text (light mode).

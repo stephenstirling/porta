@@ -275,7 +275,8 @@ public sealed partial class MenuWindow : Window
             var place = AppWindow.Position;
             var size = AppWindow.Size;
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            _behindHdr = DisplayHdr.IsOnAt(place.X + size.Width / 2, place.Y + size.Height / 2) ?? true;
+            var hdr = DisplayHdr.IsOnAt(place.X + size.Width / 2, place.Y + size.Height / 2);
+            _behindHdr = hdr ?? true;
 #pragma warning disable CA1031 // a screen that can't be read leaves the readability floor, never a menu that won't open
             try { _behind = ScreenSample.Behind(place.X, place.Y, size.Width, size.Height); }
             catch (Exception ex) { Log.Write("couldn't read the colours behind the menu: " + ex.Message); }
@@ -288,13 +289,17 @@ public sealed partial class MenuWindow : Window
                 Log.Write(_behindUnread
                     ? $"readable glass: the screen behind the menu couldn't be read ({watch.Elapsed.TotalMilliseconds:0.0} ms); the readability floor applies"
                     : $"readable glass: read the colours behind the menu in {watch.Elapsed.TotalMilliseconds:0.0} ms" +
-                      $" (HDR {(_behindHdr ? "on or unknown" : "off")})");
+                      $" (HDR {(hdr is null ? "unknown, treated as on" : hdr.Value ? "on" : "off")})");
             }
         }
         ApplyReadableGlass();
     }
 
-    /// <summary>Thickens the glass just enough for the text over what was behind the menu; the chosen look where it's readable.</summary>
+    /// <summary>
+    /// Thickens the glass just enough for the text over what was behind the menu; the chosen look where it's readable.
+    /// Over a bright background the Glass opacity slider runs from that readable minimum ("Clear") up to frosted, so
+    /// each step still changes the glass; slider moves while the menu is open use the reading taken when it opened.
+    /// </summary>
     private void ApplyReadableGlass()
     {
         if (_backdrop is null || _clearBackdrop is null) return;
@@ -305,8 +310,9 @@ public sealed partial class MenuWindow : Window
             var colour = PanelBackdrop.TintColor(_backdrop.Tint, light);
             var tint = new Rgb(colour.R, colour.G, colour.B);
             bool blur = SystemBackdrop == _backdrop;
-            float chosen = blur ? GlassLook.Coverage(_backdrop.TintOpacity) : GlassLook.ClearAlpha(_backdrop.TintOpacity);
-            minimum = Readability.CoverFor(_behind, tint, light, chosen, _behindHdr);
+            float At(int opacity) => blur ? GlassLook.Coverage(opacity) : GlassLook.ClearAlpha(opacity);
+            float readableClear = Readability.CoverFor(_behind, tint, light, At(0), _behindHdr);
+            minimum = Readability.OnSlider(_backdrop.TintOpacity, readableClear, At(0), At(100), At(_backdrop.TintOpacity));
         }
         if (_backdrop.MinCoverage != minimum) _backdrop.MinCoverage = minimum;
         if (_clearBackdrop.MinCoverage != minimum) _clearBackdrop.MinCoverage = minimum;

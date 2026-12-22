@@ -131,7 +131,77 @@ public sealed class ReadableGlassTests(ITestOutputHelper output)
         Assert.True(Readability.Contrast(white, tint, false, normal, hdr: false) >= Readability.TargetContrast);
         Assert.True(Readability.Contrast(white, tint, false, hdr, hdr: true) >= Readability.TargetContrast);
         // Unknown counts as HDR: the menu asks for the screen's HDR state and falls back to the stricter mixing.
-        Assert.Contains("DisplayHdr.IsOnAt(place.X + size.Width / 2, place.Y + size.Height / 2) ?? true", Source("MenuWindow.xaml.cs"));
+        Assert.Contains("_behindHdr = hdr ?? true;", Source("MenuWindow.xaml.cs"));
+    }
+
+    /// <summary>The glass for each slider step, as the menu works it out (MenuWindow.ApplyReadableGlass).</summary>
+    private static float[] Slider(Rgb background, bool light, bool blur, bool hdr, string tint = "Midnight")
+    {
+        float clear = Chosen(blur, 0), frosted = Chosen(blur, 100);
+        float readableClear = Readability.CoverFor([background], Tint(tint, light), light, clear, hdr);
+        return Enumerable.Range(0, 21).Select(i => Readability.OnSlider(i * 5, readableClear, clear, frosted, Chosen(blur, i * 5))).ToArray();
+    }
+
+    public static TheoryData<bool, bool, bool, string> SliderLooks()
+    {
+        var data = new TheoryData<bool, bool, bool, string>();
+        foreach (var light in new[] { false, true })
+            foreach (var blur in new[] { true, false })
+                foreach (var hdr in new[] { false, true })
+                    foreach (var tint in new[] { "Midnight", "Wallpaper" })
+                        data.Add(light, blur, hdr, tint);
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(SliderLooks))]
+    public void Every_slider_step_changes_the_glass_and_clear_is_still_readable(bool light, bool blur, bool hdr, string tint)
+    {
+        foreach (var (name, background) in Backgrounds)
+        {
+            var steps = Slider(background, light, blur, hdr, tint);
+            output.WriteLine($"{(light ? "light" : "dark"),-5} blur {(blur ? "on " : "off")} HDR {(hdr ? "on " : "off")} {tint,-9} over {name,-8}: " +
+                             string.Join(" ", steps.Where((_, i) => i % 5 == 0).Select(c => $"{c:P0}")));
+
+            for (int i = 1; i < steps.Length; i++)
+                Assert.True(steps[i] > steps[i - 1] + 0.001f, $"{name}: step {i * 5} doesn't change the glass ({steps[i]:P1})");
+            // Clear is as clear as can still be read; the slider only ever adds glass above that.
+            Assert.True(Readability.Contrast(background, Tint(tint, light), light, steps[0], hdr) >= Readability.TargetContrast);
+            Assert.True(steps[20] >= Chosen(blur, 100));
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Over_dark_backgrounds_in_dark_mode_the_slider_gives_the_same_glass_as_before(bool blur)
+    {
+        foreach (var hdr in new[] { false, true })
+            Assert.Equal(Enumerable.Range(0, 21).Select(i => Chosen(blur, i * 5)), Slider(new(32, 32, 32), false, blur, hdr));
+    }
+
+    [Fact]
+    public void Over_white_on_a_normal_screen_the_slider_spans_readable_to_well_frosted()
+    {
+        var steps = Slider(new(255, 255, 255), light: false, blur: true, hdr: false);
+
+        Assert.InRange(steps[0], 0.55f, 0.62f);                      // Clear: just readable over white
+        Assert.Equal(steps[0] + Readability.MinSpan, steps[20], 3);  // Frosted: 30 points more
+        Assert.Equal((steps[20] - steps[0]) / 20, steps[1] - steps[0], 3); // even steps
+    }
+
+    [Fact]
+    public void With_the_switch_off_the_slider_is_the_plain_glass_and_moves_apply_while_open()
+    {
+        var code = Source("MenuWindow.xaml.cs");
+        // Off: no minimum, so both kinds of glass follow the slider alone (Coverage / ClearAlpha), as before.
+        Assert.Contains("float minimum = 0f;\n        if (App.Settings.Current.KeepTextReadable && (_behind is not null || _behindUnread))", code.Replace("\r\n", "\n"));
+        Assert.True(GlassLook.Coverage(5) > GlassLook.Coverage(0) && GlassLook.ClearAlpha(5) > GlassLook.ClearAlpha(0));
+        // A slider move sets the opacity, then fits the glass again from the reading taken at opening.
+        var moved = System.Text.RegularExpressions.Regex.Match(code, @"void GlassOpacitySlider_ValueChanged\(.*?\n    }", System.Text.RegularExpressions.RegexOptions.Singleline).Value;
+        Assert.Contains("_backdrop.TintOpacity = (int)e.NewValue;", moved);
+        Assert.Contains("ApplyReadableGlass();", moved);
+        Assert.DoesNotContain("ReadBehindMenu", moved); // the screen isn't read again while the menu covers it
     }
 
     [Fact]
