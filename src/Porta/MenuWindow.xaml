@@ -79,18 +79,18 @@
                 </Grid>
             </DataTemplate>
 
-            <!-- One Phun forum thread in search. Under the mouse the row shows the hand pointer and its title looks like a
-                 link: underlined, in the accent colour (kept in Tag so it follows light and dark mode); PhunRow_PointerEntered. -->
-            <DataTemplate x:Key="PhunRowTemplate" x:DataType="m:PhunEntry">
+            <!-- One forum post in search. Under the mouse the row shows the hand pointer and its title looks like a
+                 link: underlined, in the accent colour (kept in Tag so it follows light and dark mode); ForumRow_PointerEntered. -->
+            <DataTemplate x:Key="ForumRowTemplate" x:DataType="m:ForumPost">
                 <local:HandCursorGrid ColumnSpacing="12" MinHeight="66" Background="Transparent"
-                                      PointerEntered="PhunRow_PointerEntered" PointerExited="PhunRow_PointerExited"
-                                      PointerCanceled="PhunRow_PointerExited" PointerCaptureLost="PhunRow_PointerExited">
+                                      PointerEntered="ForumRow_PointerEntered" PointerExited="ForumRow_PointerExited"
+                                      PointerCanceled="ForumRow_PointerExited" PointerCaptureLost="ForumRow_PointerExited">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="40" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <Border Width="40" Height="40" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}" VerticalAlignment="Top">
                         <FontIcon Glyph="&#xE8F2;" FontSize="18" />
                     </Border>
                     <StackPanel Grid.Column="1" Spacing="2">
-                        <TextBlock x:Name="PhunTitle" Text="{x:Bind Title}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2"
+                        <TextBlock x:Name="ForumTitle" Text="{x:Bind Title}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2"
                                    Tag="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                         <TextBlock Text="{x:Bind Metadata}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{x:Bind Snippet}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" MaxLines="2" />
@@ -699,15 +699,16 @@
                                           ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
                             </StackPanel>
 
-                            <StackPanel x:Name="PhunSection" Visibility="Collapsed" Spacing="4">
-                                <TextBlock Text="From Phun Forum" FontSize="11" Margin="6,0,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="PhunEmptyText" Text="No forum previews available for this search. You can still search Phun directly." FontSize="11"
+                            <!-- Forum search: the labels carry the forum's name from settings (ShowForumLabels). -->
+                            <StackPanel x:Name="ForumSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock x:Name="ForumHeader" FontSize="11" Margin="6,0,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="ForumEmptyText" FontSize="11" TextWrapping="Wrap"
                                            Margin="6,2,0,4" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
-                                <ListView x:Name="PhunList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Phun_ItemClick"
-                                          ItemTemplate="{StaticResource PhunRowTemplate}"
+                                <ListView x:Name="ForumList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Forum_ItemClick"
+                                          ItemTemplate="{StaticResource ForumRowTemplate}"
                                           ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
-                                <Button Content="Search Phun in browser" HorizontalAlignment="Left" FontSize="12"
-                                        Padding="10,4" Click="OpenPhunSearch_Click" />
+                                <Button x:Name="ForumBrowserButton" HorizontalAlignment="Left" FontSize="12"
+                                        Padding="10,4" Click="OpenForumSearch_Click" />
                             </StackPanel>
 
                             <StackPanel x:Name="MoviesSection" Visibility="Collapsed" Spacing="4">
@@ -1012,7 +1013,6 @@
                                 </ComboBox>
                                 <ToggleSwitch x:Name="AmazonToggle" Header="Search Amazon" Toggled="AmazonToggle_Toggled" />
                                 <ToggleSwitch x:Name="EbayToggle" Header="Search eBay" Toggled="EbayToggle_Toggled" />
-                                <ToggleSwitch x:Name="PhunToggle" Header="Search Phun forum (adult content)" Toggled="PhunToggle_Toggled" />
                                 <TextBlock Text="Optional: with your own free eBay developer keys (developer.ebay.com, a Production keyset), eBay listings show with photos and prices as you type. What you type is then sent to eBay when you pause."
                                            FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -1024,7 +1024,20 @@
                                 </StackPanel>
                                 <TextBlock x:Name="EbayKeysStatus" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock Text="LinkedIn, Amazon and eBay add browser search rows. Phun search lists the five newest matching forum posts (title, snippet, forum and date; no pictures) a second after you stop typing, at most one search every 10 seconds; &quot;Search Phun in browser&quot; opens the full results. The LinkedIn row opens the area you choose: All, People, Companies, Jobs or Posts."
+                                <!-- Forum search: no forum is built in. Its switch appears once a forum address is saved. -->
+                                <TextBlock Text="Forum search works with XenForo forums. Enter the forum's address, or one of its sections to search only that, and the name the menu should use."
+                                           FontSize="12" TextWrapping="Wrap" Margin="0,4,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBox x:Name="ForumAddressBox" Header="Forum address" PlaceholderText="forum.example.com" Margin="0,0,0,4" />
+                                <TextBox x:Name="ForumNameBox" Header="Forum name" PlaceholderText="Shown in the menu" Margin="0,0,0,4" />
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,4">
+                                    <Button Content="Save forum" Click="Forum_Save" />
+                                    <Button Content="Remove forum" Click="Forum_Remove" />
+                                </StackPanel>
+                                <TextBlock x:Name="ForumStatus" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ToggleSwitch x:Name="ForumToggle" Header="Forum search" Toggled="ForumToggle_Toggled" Visibility="Collapsed" />
+                                <TextBlock Text="LinkedIn, Amazon and eBay add browser search rows. Forum search adds one too, and lists the five newest matching posts of your forum (title, snippet, forum and date; no pictures) a second after you stop typing, at most one search every 10 seconds; its browser button opens the full results. The LinkedIn row opens the area you choose: All, People, Companies, Jobs or Posts."
                                            FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <ComboBox x:Name="WebEngineBox" Header="Web search engine" HorizontalAlignment="Stretch" Margin="0,0,0,4"

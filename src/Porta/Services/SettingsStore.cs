@@ -36,6 +36,36 @@ public sealed class SettingsStore
 
         Migrate(Current);
         if (Current.Profiles.Count == 0) Current.Profiles.Add(new Profile { Name = "Personal" });
+        if (ApplyForumImport(Current, _folder)) Save();
+    }
+
+    /// <summary>The forum search settings handed to Porta once, in forum-import.json beside settings.json.</summary>
+    public sealed record ForumImport(bool SearchForum, string ForumAddress, string ForumName);
+
+    /// <summary>
+    /// Takes forum search's address, name and switch from a one-time forum-import.json in Porta's settings folder, then
+    /// deletes the file. It only fills in a forum when none is set, so it never replaces one chosen in Porta. The file
+    /// lets forum search carry on for someone who used it before it had settings, without any forum named in Porta.
+    /// </summary>
+    public static bool ApplyForumImport(PortaSettings settings, string folder)
+    {
+        var path = Path.Combine(folder, "forum-import.json");
+        if (!File.Exists(path)) return false;
+        var applied = false;
+        try
+        {
+            var import = JsonSerializer.Deserialize<ForumImport>(File.ReadAllText(path), Json);
+            if (import is not null && settings.ForumAddress.Trim().Length == 0 && ForumSite.From(import.ForumAddress, import.ForumName) is not null)
+            {
+                settings.ForumAddress = import.ForumAddress.Trim();
+                settings.ForumName = (import.ForumName ?? "").Trim();
+                settings.SearchForum = import.SearchForum;
+                applied = true;
+            }
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException) { }
+        try { File.Delete(path); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return applied;
     }
 
     /// <summary>

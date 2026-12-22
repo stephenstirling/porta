@@ -1,7 +1,7 @@
 namespace Porta.Models;
 
-/// <summary>A public Phun thread returned by the forum search page: text only, Porta loads no pictures from the forum.</summary>
-public sealed class PhunEntry
+/// <summary>A public forum post returned by forum search: text only, Porta loads no pictures from the forum.</summary>
+public sealed class ForumPost
 {
     public required string Title { get; init; }
     public required string Url { get; init; }

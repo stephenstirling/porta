@@ -40,8 +40,13 @@ public sealed partial class MenuWindow : Window
     private readonly ObservableCollection<GameEntry> _battleNet = []; // Battle.net games from Porta's list, between the Steam store rows and Wikipedia
     private readonly ObservableCollection<WikiEntry> _wiki = []; // Wikipedia articles, below the store results
     private CancellationTokenSource? _wikiSearch;
-    private readonly ObservableCollection<PhunEntry> _phun = [];
-    private CancellationTokenSource? _phunSearch;
+    private readonly ObservableCollection<ForumPost> _forum = [];
+    private CancellationTokenSource? _forumSearch;
+
+    /// <summary>The forum forum search uses, while it is switched on and its address is usable; otherwise null.</summary>
+    private static ForumSite? Forum => App.Settings.Current.SearchForum
+        ? ForumSite.From(App.Settings.Current.ForumAddress, App.Settings.Current.ForumName)
+        : null;
     private readonly ObservableCollection<MediaEntry> _movies = [];
     private readonly ObservableCollection<MediaEntry> _youtube = [];
     private readonly ObservableCollection<MediaEntry> _ebay = [];
@@ -120,7 +125,7 @@ public sealed partial class MenuWindow : Window
         StoreList.ItemsSource = _store;
         SystemList.ItemsSource = _system;
         WikiList.ItemsSource = _wiki;
-        PhunList.ItemsSource = _phun;
+        ForumList.ItemsSource = _forum;
         MoviesList.ItemsSource = _movies;
         YouTubeList.ItemsSource = _youtube;
         EbayList.ItemsSource = _ebay;
@@ -988,9 +993,9 @@ public sealed partial class MenuWindow : Window
         _wikiSearch?.Cancel();
         _wiki.Clear();
         WikiSection.Visibility = Visibility.Collapsed;
-        _phunSearch?.Cancel();
-        _phun.Clear();
-        PhunSection.Visibility = Visibility.Collapsed;
+        _forumSearch?.Cancel();
+        _forum.Clear();
+        ForumSection.Visibility = Visibility.Collapsed;
         _movieSearch?.Cancel();
         _youtubeSearch?.Cancel();
         _ebayListings?.Cancel();
@@ -1092,8 +1097,8 @@ public sealed partial class MenuWindow : Window
             _ = AddStoreResultsAsync(query);
         if (query.Length >= 3 && App.Settings.Current.SearchWikipedia)
             _ = AddWikipediaResultsAsync(query);
-        if (query.Length >= 3 && App.Settings.Current.SearchPhun)
-            _ = AddPhunResultsAsync(query);
+        if (query.Length >= 3 && Forum is not null)
+            _ = AddForumResultsAsync(query);
         if (query.Length >= 3 && App.Settings.Current.SearchIMDb)
             _ = AddMediaResultsAsync(query, MediaSearchProvider.Imdb);
         if (query.Length >= 3 && App.Settings.Current.SearchYouTube)
@@ -1115,15 +1120,15 @@ public sealed partial class MenuWindow : Window
         BattleNetSection.Visibility = _battleNet.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         WikiSection.Visibility = _wiki.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        bool showPhun = App.Settings.Current.SearchPhun && query.Length >= 3;
-        PhunSection.Visibility = _phun.Count > 0 || showPhun ? Visibility.Visible : Visibility.Collapsed;
-        PhunEmptyText.Visibility = _phun.Count == 0 && showPhun ? Visibility.Visible : Visibility.Collapsed;
+        bool showForum = Forum is not null && query.Length >= 3;
+        ForumSection.Visibility = _forum.Count > 0 || showForum ? Visibility.Visible : Visibility.Collapsed;
+        ForumEmptyText.Visibility = _forum.Count == 0 && showForum ? Visibility.Visible : Visibility.Collapsed;
         MoviesSection.Visibility = _movies.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         YouTubeSection.Visibility = _youtube.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         EbaySection.Visibility = _ebay.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // "Nothing matches" only when every section is empty.
-        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _phun.Count == 0 && _movies.Count == 0 && _youtube.Count == 0 && _ebay.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0 && _archives.Count == 0;
+        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _forum.Count == 0 && _movies.Count == 0 && _youtube.Count == 0 && _ebay.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0 && _archives.Count == 0;
         NoResultsText.Text = $"Nothing matches “{query}”";
         // The quick answer and web rows sit at the top when nothing else matched; keep the message below them.
         NoResultsText.Margin = new Thickness(0, 40 + 56 * (_quick.Count + _web.Count), 0, 0);
@@ -1371,56 +1376,66 @@ public sealed partial class MenuWindow : Window
         else _ = LoadBattleNetPicturesAsync();
     }
 
-    private async Task AddPhunResultsAsync(string query)
+    private async Task AddForumResultsAsync(string query)
     {
-        _phunSearch?.Cancel();
+        _forumSearch?.Cancel();
+        if (Forum is not { } site) return;
         var cts = new CancellationTokenSource();
-        _phunSearch = cts;
+        _forumSearch = cts;
         try
         {
             await Task.Delay(1000, cts.Token); // only once typing has paused for a second
-            var results = await PhunSearch.SearchAsync(query, cts.Token);
-            if (cts.IsCancellationRequested || !ReferenceEquals(_phunSearch, cts) ||
-                SearchBox.Text.Trim() != query || !App.Settings.Current.SearchPhun) return;
+            var results = await ForumSearch.SearchAsync(site, query, cts.Token);
+            if (cts.IsCancellationRequested || !ReferenceEquals(_forumSearch, cts) ||
+                SearchBox.Text.Trim() != query || Forum != site) return;
 
-            _phun.Clear();
-            foreach (var result in results) _phun.Add(result);
+            _forum.Clear();
+            foreach (var result in results) _forum.Add(result);
             UpdateSearchSections(query);
         }
         catch (OperationCanceledException) { }
         finally
         {
-            if (ReferenceEquals(_phunSearch, cts)) _phunSearch = null;
+            if (ReferenceEquals(_forumSearch, cts)) _forumSearch = null;
             cts.Dispose();
         }
     }
 
-    private void OpenPhunSearch_Click(object sender, RoutedEventArgs e)
+    private void OpenForumSearch_Click(object sender, RoutedEventArgs e)
     {
         var query = SearchBox.Text.Trim();
-        if (query.Length < 3) return;
+        if (query.Length < 3 || Forum is not { } site) return;
         HideMenu();
-        Launcher.Open(PhunSearch.BuildSearchUrl(query));
+        Launcher.Open(site.SearchUrl(query));
     }
 
-    /// <summary>The mouse is over a Phun row: its title (only) looks like a link, underlined in the accent colour.</summary>
-    private void PhunRow_PointerEntered(object sender, PointerRoutedEventArgs e)
+    /// <summary>The forum section's labels, with the name the person gave the forum in settings.</summary>
+    private void ShowForumLabels()
     {
-        if ((sender as FrameworkElement)?.FindName("PhunTitle") is not TextBlock title) return;
+        var name = ForumSite.From(App.Settings.Current.ForumAddress, App.Settings.Current.ForumName)?.DisplayName ?? "the forum";
+        ForumHeader.Text = $"From {name}";
+        ForumEmptyText.Text = $"No forum previews for this search. You can still search {name} directly.";
+        ForumBrowserButton.Content = $"Search {name} in browser";
+    }
+
+    /// <summary>The mouse is over a forum row: its title (only) looks like a link, underlined in the accent colour.</summary>
+    private void ForumRow_PointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.FindName("ForumTitle") is not TextBlock title) return;
         title.TextDecorations = Windows.UI.Text.TextDecorations.Underline;
         if (title.Tag is Brush accent) title.Foreground = accent;
     }
 
-    private void PhunRow_PointerExited(object sender, PointerRoutedEventArgs e)
+    private void ForumRow_PointerExited(object sender, PointerRoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.FindName("PhunTitle") is not TextBlock title) return;
+        if ((sender as FrameworkElement)?.FindName("ForumTitle") is not TextBlock title) return;
         title.TextDecorations = Windows.UI.Text.TextDecorations.None;
         title.ClearValue(TextBlock.ForegroundProperty);
     }
 
-    private void Phun_ItemClick(object sender, ItemClickEventArgs e)
+    private void Forum_ItemClick(object sender, ItemClickEventArgs e)
     {
-        if (e.ClickedItem is not PhunEntry thread) return;
+        if (e.ClickedItem is not ForumPost thread) return;
         HideMenu();
         Launcher.Open(thread.Url);
     }
@@ -1844,7 +1859,7 @@ public sealed partial class MenuWindow : Window
             Add(settings.SearchLinkedIn, "LinkedIn " + area.ToLowerInvariant(), SiteSearch.LinkedInFor(area, query));
         Add(settings.SearchAmazon, "Amazon", SiteSearch.Amazon(query));
         Add(settings.SearchEbay, "eBay", SiteSearch.Ebay(query));
-        Add(settings.SearchPhun, "Phun forum", SiteSearch.Phun(query));
+        if (Forum is { } forum) Add(true, forum.DisplayName, forum.GoogleUrl(query));
     }
 
     /// <summary>Redoes the quick and web rows for what is typed (after a switch or the engine changed).</summary>
@@ -1916,7 +1931,11 @@ public sealed partial class MenuWindow : Window
         LinkedInSearchToggle.IsOn = s.SearchLinkedIn;
         LinkedInAreaBox.SelectedIndex = Array.IndexOf(SiteSearch.LinkedInAreas, SiteSearch.NormalizeLinkedInArea(s.LinkedInSearchArea));
         LinkedInAreaBox.IsEnabled = LinkedInSearchToggle.IsOn;
-        PhunToggle.IsOn = s.SearchPhun;
+        ForumToggle.IsOn = s.SearchForum;
+        ForumToggle.Visibility = ForumSite.From(s.ForumAddress, s.ForumName) is null ? Visibility.Collapsed : Visibility.Visible;
+        ForumAddressBox.Text = s.ForumAddress;
+        ForumNameBox.Text = s.ForumName;
+        ShowForumLabels();
         WebEngineBox.SelectedIndex = Array.IndexOf(WebSearch.Engines, WebSearch.Normalize(s.WebSearchEngine));
         WebEngineBox.IsEnabled = WebSearchToggle.IsOn;
         SearchArchivesToggle.IsOn = s.SearchArchiveContents;
@@ -2583,20 +2602,61 @@ public sealed partial class MenuWindow : Window
         else if (SearchBox.Text.Trim().Length >= 3) _ = AddMediaResultsAsync(SearchBox.Text.Trim(), MediaSearchProvider.Imdb);
     }
 
-    private void PhunToggle_Toggled(object sender, RoutedEventArgs e)
+    private void ForumToggle_Toggled(object sender, RoutedEventArgs e)
     {
-        if (_loadingQuickSettings || App.Settings.Current.SearchPhun == PhunToggle.IsOn) return;
-        App.Settings.Current.SearchPhun = PhunToggle.IsOn;
+        if (_loadingQuickSettings || App.Settings.Current.SearchForum == ForumToggle.IsOn) return;
+        App.Settings.Current.SearchForum = ForumToggle.IsOn;
         App.Settings.Save();
-        if (!PhunToggle.IsOn)
-        {
-            _phunSearch?.Cancel();
-            _phunSearch = null;
-            _phun.Clear();
-            PhunSection.Visibility = Visibility.Collapsed;
-        }
+        if (!ForumToggle.IsOn) StopForumSearch();
         else if (SearchBox.Text.Trim().Length >= 3)
-            _ = AddPhunResultsAsync(SearchBox.Text.Trim());
+            _ = AddForumResultsAsync(SearchBox.Text.Trim());
+        RefreshQuickRows();
+    }
+
+    private void StopForumSearch()
+    {
+        _forumSearch?.Cancel();
+        _forumSearch = null;
+        _forum.Clear();
+        ForumSection.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>Saves the forum's address and name; the Forum search switch appears once the address is usable.</summary>
+    private void Forum_Save(object sender, RoutedEventArgs e)
+    {
+        var address = ForumAddressBox.Text.Trim();
+        var name = ForumNameBox.Text.Trim();
+        if (ForumSite.From(address, name) is null)
+        {
+            ForumStatus.Text = "Porta can't use that address. Enter the forum's web address, such as forum.example.com (https only).";
+            return;
+        }
+        App.Settings.Current.ForumAddress = address;
+        App.Settings.Current.ForumName = name;
+        App.Settings.Save();
+        StopForumSearch();
+        ForumToggle.Visibility = Visibility.Visible;
+        ForumStatus.Text = App.Settings.Current.SearchForum ? "Saved." : "Saved. Turn on Forum search below to use it.";
+        ShowForumLabels();
+        RefreshQuickRows();
+    }
+
+    /// <summary>Forgets the forum: forum search goes off and its switch is hidden again.</summary>
+    private void Forum_Remove(object sender, RoutedEventArgs e)
+    {
+        App.Settings.Current.ForumAddress = "";
+        App.Settings.Current.ForumName = "";
+        App.Settings.Current.SearchForum = false;
+        App.Settings.Save();
+        StopForumSearch();
+        _loadingQuickSettings = true;
+        ForumToggle.IsOn = false;
+        _loadingQuickSettings = false;
+        ForumToggle.Visibility = Visibility.Collapsed;
+        ForumAddressBox.Text = "";
+        ForumNameBox.Text = "";
+        ForumStatus.Text = "Forum removed.";
+        ShowForumLabels();
         RefreshQuickRows();
     }
 

@@ -134,10 +134,14 @@ public sealed class PortaSettings
     public string LinkedInSearchArea { get; set; } = "All";
 
     /// <summary>
-    /// Offer a "Search Phun forum" row. Off by default: the forum has adult material. Nothing is sent until the row is
-    /// opened in the browser.
+    /// Forum search: a browser row and, as you type, the newest matching posts of the XenForo forum at
+    /// <see cref="ForumAddress"/>. Off by default, and its switch is hidden until an address is set.
     /// </summary>
-    public bool SearchPhun { get; set; } = false;
+    public bool SearchForum { get; set; } = false;
+    /// <summary>The forum, or one of its sections, that forum search uses (ForumSite). Empty by default: Porta names no forum.</summary>
+    public string ForumAddress { get; set; } = "";
+    /// <summary>What the menu calls the forum ("Search … for"); empty means the forum's address.</summary>
+    public string ForumName { get; set; } = "";
 
     /// <summary>
     /// Which search engine that row opens in the browser: Google, DuckDuckGo or Bing. Null until the user picks one,
