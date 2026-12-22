@@ -67,6 +67,10 @@ public sealed partial class MenuWindow : Window
     private bool _isOpen;
     private bool _dragging; // a pinned app is being dragged to a new place
     private long _shownAt; // Environment.TickCount64 when the menu last opened
+    private Rgb[]? _behind; // the colours behind the menu when it last opened, in memory only (Keep text readable)
+    private bool _behindUnread; // ... and the screen couldn't be read then, so the readability floor applies
+    private bool _behindHdr = true; // ... and that screen had HDR on (or it couldn't be told): the stricter mixing
+    private int _readabilityLogs; // the first few openings log how long reading the screen took
     private long _closedByFocusAt; // ... and when focus loss last closed it (0 = never)
     private readonly MouseHook _outsideClicks = new();
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _focusTimer;
@@ -98,6 +102,7 @@ public sealed partial class MenuWindow : Window
         if (frame != 0) Log.Write($"Windows didn't take the rounded frame (error 0x{frame:X8}); the menu shows square corners");
         ApplyBorderColour();
         Root.ActualThemeChanged += (_, _) => ApplyBorderColour();
+        Root.ActualThemeChanged += (_, _) => ApplyReadableGlass(); // the text and tint colours change with the theme
         Root.ActualThemeChanged += (_, _) => { ApplyWindowsUpdateRow(); ApplyWeatherRow(); ApplyUpdateOptions(); }; // icon colours
         // Dark or light follows Windows as it changes, with no restart. The glass and border redo their colours on
         // ActualThemeChanged, keeping the chosen tint and opacity.
@@ -168,6 +173,7 @@ public sealed partial class MenuWindow : Window
             GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity; // also updates the glass
             GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
             GlassBlurToggle.IsOn = App.Settings.Current.GlassBlur;
+            KeepReadableToggle.IsOn = App.Settings.Current.KeepTextReadable;
             CloseElsewhereToggle.IsOn = App.Settings.Current.CloseWhenClickedElsewhere;
             UpdateOutsideClickWatch();
             StartButtonToggle.IsOn = App.Settings.Current.OpenFromStartButton;
@@ -243,6 +249,7 @@ public sealed partial class MenuWindow : Window
         Native.MakeToolWindow(_hwnd); // again before placing: WinUI can restore its frame styles
         ApplyBorderColour(); // again on each opening, in case Windows' accent settings changed while it was hidden
         PlaceAboveTaskbar();
+        ReadBehindMenu(); // while the menu is still hidden, on whichever screen it now opens
         AppWindow.Show(true);
         Native.ForceForeground(_hwnd);
         _backdrop.OnShown();
@@ -252,6 +259,57 @@ public sealed partial class MenuWindow : Window
         _shownAt = Environment.TickCount64;
         _dragging = false;
         UpdateOutsideClickWatch();
+    }
+
+    /// <summary>
+    /// "Keep text readable on bright backgrounds": reads the colours where the menu is about to open (it is still hidden,
+    /// so this is what is behind it) and fits the glass to them. Each opening reads again, so a menu opened on another
+    /// screen is fitted to that screen. With the setting off the screen isn't read at all.
+    /// </summary>
+    private void ReadBehindMenu()
+    {
+        _behind = null;
+        _behindUnread = false;
+        if (App.Settings.Current.KeepTextReadable)
+        {
+            var place = AppWindow.Position;
+            var size = AppWindow.Size;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            _behindHdr = DisplayHdr.IsOnAt(place.X + size.Width / 2, place.Y + size.Height / 2) ?? true;
+#pragma warning disable CA1031 // a screen that can't be read leaves the readability floor, never a menu that won't open
+            try { _behind = ScreenSample.Behind(place.X, place.Y, size.Width, size.Height); }
+            catch (Exception ex) { Log.Write("couldn't read the colours behind the menu: " + ex.Message); }
+#pragma warning restore CA1031
+            watch.Stop();
+            _behindUnread = _behind is null;
+            if (_behindUnread || watch.Elapsed.TotalMilliseconds >= 20 || _readabilityLogs < 5)
+            {
+                _readabilityLogs++;
+                Log.Write(_behindUnread
+                    ? $"readable glass: the screen behind the menu couldn't be read ({watch.Elapsed.TotalMilliseconds:0.0} ms); the readability floor applies"
+                    : $"readable glass: read the colours behind the menu in {watch.Elapsed.TotalMilliseconds:0.0} ms" +
+                      $" (HDR {(_behindHdr ? "on or unknown" : "off")})");
+            }
+        }
+        ApplyReadableGlass();
+    }
+
+    /// <summary>Thickens the glass just enough for the text over what was behind the menu; the chosen look where it's readable.</summary>
+    private void ApplyReadableGlass()
+    {
+        if (_backdrop is null || _clearBackdrop is null) return;
+        float minimum = 0f;
+        if (App.Settings.Current.KeepTextReadable && (_behind is not null || _behindUnread))
+        {
+            bool light = Root.ActualTheme == ElementTheme.Light;
+            var colour = PanelBackdrop.TintColor(_backdrop.Tint, light);
+            var tint = new Rgb(colour.R, colour.G, colour.B);
+            bool blur = SystemBackdrop == _backdrop;
+            float chosen = blur ? GlassLook.Coverage(_backdrop.TintOpacity) : GlassLook.ClearAlpha(_backdrop.TintOpacity);
+            minimum = Readability.CoverFor(_behind, tint, light, chosen, _behindHdr);
+        }
+        if (_backdrop.MinCoverage != minimum) _backdrop.MinCoverage = minimum;
+        if (_clearBackdrop.MinCoverage != minimum) _clearBackdrop.MinCoverage = minimum;
     }
 
     /// <summary>Content fades in and rises 10 px over 150 ms. The acrylic behind it belongs to the window and appears at once.</summary>
@@ -2363,6 +2421,7 @@ public sealed partial class MenuWindow : Window
         GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
         GlassBlurToggle.IsOn = App.Settings.Current.GlassBlur;
         GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
+        KeepReadableToggle.IsOn = App.Settings.Current.KeepTextReadable;
     }
 
     /// <summary>Says who keeps Porta up to date. Checked on every opening: Integra can be installed while Porta runs.</summary>
@@ -3190,12 +3249,27 @@ public sealed partial class MenuWindow : Window
     {
         if (_backdrop is not null) _backdrop.TintOpacity = (int)e.NewValue;
         if (_clearBackdrop is not null) _clearBackdrop.TintOpacity = (int)e.NewValue;
+        ApplyReadableGlass();
     }
 
     private void GlassBlurToggle_Toggled(object sender, RoutedEventArgs e)
     {
         if (_backdrop is null || _clearBackdrop is null) return;
         SystemBackdrop = GlassBlurToggle.IsOn ? _backdrop : _clearBackdrop;
+        ApplyReadableGlass(); // the two kinds of glass cover differently at the same opacity
+    }
+
+    /// <summary>
+    /// Saved at once. Turning it off goes back to the chosen look straight away; turning it on takes effect the next
+    /// time the menu opens, because the screen can only be read while the menu is hidden.
+    /// </summary>
+    private void KeepReadableToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.KeepTextReadable == KeepReadableToggle.IsOn) return;
+        App.Settings.Current.KeepTextReadable = KeepReadableToggle.IsOn;
+        App.Settings.Save();
+        if (!KeepReadableToggle.IsOn) { _behind = null; _behindUnread = false; }
+        ApplyReadableGlass();
     }
 
     private void GlassTintPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -3204,6 +3278,7 @@ public sealed partial class MenuWindow : Window
         {
             _backdrop.Tint = tint;
             if (_clearBackdrop is not null) _clearBackdrop.Tint = tint;
+            ApplyReadableGlass();
             ApplyWindowsUpdateRow(); // the badge's ring is the glass's colour
         }
     }
@@ -3219,6 +3294,7 @@ public sealed partial class MenuWindow : Window
         GlassOpacitySlider.Value = PortaSettings.DefaultGlassOpacity;
         GlassTintPicker.SelectedIndex = TintIndex(PortaSettings.DefaultGlassTint);
         GlassBlurToggle.IsOn = true;
+        KeepReadableToggle.IsOn = true; // saved by its Toggled handler
         ShowSleepToggle.IsOn = true; // saved by its Toggled handler
         ShowRecentPreviewsToggle.IsOn = true; // likewise
         ShowWindowsUpdateStatusToggle.IsOn = true; // likewise

@@ -121,6 +121,14 @@ internal sealed class PanelBackdrop : SystemBackdrop
 
     private string _tint = "Midnight";
     private int _tintOpacity = PortaSettings.DefaultGlassOpacity;
+    private float _minCoverage;
+
+    /// <summary>The least coverage that keeps the text readable over what is behind the menu (Readability); 0 for none.</summary>
+    public float MinCoverage
+    {
+        get => _minCoverage;
+        set { _minCoverage = Math.Clamp(value, 0f, 1f); ApplyTheme(); }
+    }
 
     public string Tint
     {
@@ -150,7 +158,7 @@ internal sealed class PanelBackdrop : SystemBackdrop
         // TintOpacity barely shows, even at 1. So opacity sets the coverage. (Windows doesn't let the blur be changed.)
         var tint = TintColor(_tint, IsLight);
         _controller.TintColor = tint;
-        var coverage = GlassLook.Coverage(_tintOpacity);
+        var coverage = MathF.Max(GlassLook.Coverage(_tintOpacity), _minCoverage);
         // Wallpaper: no colour layer, only the neutral brightness veil, so the glass keeps the wallpaper's own colours.
         _controller.TintOpacity = _tint == "Wallpaper" ? 0f : coverage;
         _controller.LuminosityOpacity = coverage;
