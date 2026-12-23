@@ -69,7 +69,6 @@ public sealed partial class MenuWindow : Window
     private long _shownAt; // Environment.TickCount64 when the menu last opened
     private Rgb[]? _behind; // the colours behind the menu when it last opened, in memory only (Keep text readable)
     private bool _behindUnread; // ... and the screen couldn't be read then, so the readability floor applies
-    private bool _behindHdr = true; // ... and that screen had HDR on (or it couldn't be told): the stricter mixing
     private int _readabilityLogs; // the first few openings log how long reading the screen took
     private long _closedByFocusAt; // ... and when focus loss last closed it (0 = never)
     private readonly MouseHook _outsideClicks = new();
@@ -276,8 +275,6 @@ public sealed partial class MenuWindow : Window
             var place = AppWindow.Position;
             var size = AppWindow.Size;
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            var hdr = DisplayHdr.IsOnAt(place.X + size.Width / 2, place.Y + size.Height / 2);
-            _behindHdr = hdr ?? true;
 #pragma warning disable CA1031 // a screen that can't be read leaves the readability floor, never a menu that won't open
             try { _behind = ScreenSample.Behind(place.X, place.Y, size.Width, size.Height); }
             catch (Exception ex) { Log.Write("couldn't read the colours behind the menu: " + ex.Message); }
@@ -289,8 +286,7 @@ public sealed partial class MenuWindow : Window
                 _readabilityLogs++;
                 Log.Write(_behindUnread
                     ? $"readable glass: the screen behind the menu couldn't be read ({watch.Elapsed.TotalMilliseconds:0.0} ms); the readability floor applies"
-                    : $"readable glass: read the colours behind the menu in {watch.Elapsed.TotalMilliseconds:0.0} ms" +
-                      $" (HDR {(hdr is null ? "unknown, treated as on" : hdr.Value ? "on" : "off")})");
+                    : $"readable glass: read the colours behind the menu in {watch.Elapsed.TotalMilliseconds:0.0} ms");
             }
         }
         ApplyReadableGlass();
@@ -312,7 +308,7 @@ public sealed partial class MenuWindow : Window
             var tint = new Rgb(colour.R, colour.G, colour.B);
             bool blur = SystemBackdrop == _backdrop;
             float At(int opacity) => blur ? GlassLook.Coverage(opacity) : GlassLook.ClearAlpha(opacity);
-            float readableClear = Readability.CoverFor(_behind, tint, light, At(0), _behindHdr);
+            float readableClear = Readability.CoverFor(_behind, tint, light, At(0));
             minimum = Readability.OnSlider(_backdrop.TintOpacity, readableClear, At(0), At(100), At(_backdrop.TintOpacity));
         }
         if (_backdrop.MinCoverage != minimum) _backdrop.MinCoverage = minimum;
