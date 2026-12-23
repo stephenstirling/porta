@@ -2452,6 +2452,7 @@ public sealed partial class MenuWindow : Window
                 ? "Porta doesn't update itself. Install it from Integra to get new versions automatically."
                 : "Porta doesn't update itself. Integra, the suite's installer, can install and update it.";
         OpenIntegraButton.Visibility = integraFound ? Visibility.Visible : Visibility.Collapsed;
+        if (Volatile.Read(ref _openingIntegra) == 0) OpenIntegraStatus.Visibility = Visibility.Collapsed;
     }
 
     private int _openingIntegra;
@@ -2461,13 +2462,16 @@ public sealed partial class MenuWindow : Window
         // A second click must not launch another process while the first handshake is in progress.
         if (Interlocked.Exchange(ref _openingIntegra, 1) != 0) return;
         OpenIntegraButton.IsEnabled = false;
+        // Said at once, and any failure is said here too: a dialog over the open settings panel may never be seen.
+        ShowOpenIntegraStatus("Opening Integra\u2026");
 
         try
         {
+            Integra.LetRunningIntegraComeForward();
             if (!Integra.TryOpen(out System.Diagnostics.Process? integraProcess, out var error, Integra.UpdatesArgument))
             {
-                await ShowMessageAsync("Couldn't open Integra", error +
-                    "\n\nIf Integra is installed, try launching it from the Start menu or reinstalling it.");
+                ShowOpenIntegraStatus("Couldn't open Integra: " + error +
+                    " If Integra is installed, try opening it from the Start menu or reinstalling it.");
                 return;
             }
 
@@ -2480,15 +2484,29 @@ public sealed partial class MenuWindow : Window
                 else if (!readiness.IsReady)
                 {
                     Log.Write("Integra readiness was not confirmed: " + readiness.Error);
-                    await ShowMessageAsync("Integra didn't finish starting",
-                        readiness.Error + "\n\nCheck Integra's startup log at " +
-                        "%LOCALAPPDATA%\\Integra\\Logs\\startup.log for details.");
+                    ShowOpenIntegraStatus("Integra didn't finish starting: " + readiness.Error +
+                        " Its startup log at %LOCALAPPDATA%\\Integra\\Logs\\startup.log says more.");
                     return;
                 }
-
                 else
+                {
                     Log.Write($"Integra is ready (PID {readiness.ProcessId}, version {readiness.Version}).");
+                    // "Ready" only means it runs. The menu stays (it's on top) until Integra's window is really in
+                    // front, so Windows doesn't hand the front to the window behind the menu first.
+                    if (readiness.ProcessId is int id)
+                    {
+                        Interop.Native.AllowSetForegroundWindow((uint)id);
+                        if (!await Integra.WaitUntilInFrontAsync(id, Integra.ForegroundProcessId, TimeSpan.FromSeconds(3)))
+                        {
+                            Log.Write("Integra is running but its window didn't come to the front.");
+                            ShowOpenIntegraStatus("Integra is open, but Windows kept it behind other windows. Click Integra on the taskbar.");
+                            return;
+                        }
+                        Log.Write("Integra is in front.");
+                    }
+                }
             }
+            OpenIntegraStatus.Visibility = Visibility.Collapsed;
             HideMenu();
             return;
         }
@@ -2499,15 +2517,20 @@ public sealed partial class MenuWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             Log.Write("couldn't confirm Integra readiness: " + ex);
-            await ShowMessageAsync("Couldn't confirm Integra started",
-                "Windows started Integra, but Porta couldn't confirm that its window is ready. " +
-                "Try opening Integra from the Start menu.\n\n" + ex.Message);
+            ShowOpenIntegraStatus("Windows started Integra, but Porta couldn't confirm its window is ready: " + ex.Message +
+                " Try opening Integra from the Start menu.");
         }
         finally
         {
             OpenIntegraButton.IsEnabled = true;
             Interlocked.Exchange(ref _openingIntegra, 0);
         }
+    }
+
+    private void ShowOpenIntegraStatus(string text)
+    {
+        OpenIntegraStatus.Text = text;
+        OpenIntegraStatus.Visibility = Visibility.Visible;
     }
 
     private void OpenStartupSettings_Click(object sender, RoutedEventArgs e)
