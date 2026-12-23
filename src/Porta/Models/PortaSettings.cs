@@ -35,6 +35,9 @@ public sealed class PortaSettings
     /// <summary>The user's name in the right-hand list opens their folder.</summary>
     public bool ShowUserFolderLink { get; set; } = true;
 
+    /// <summary>Coloured icons in the right-hand list ("Colored icons"); plain outlines when off, and in Windows' high contrast mode.</summary>
+    public bool ColoredIcons { get; set; } = true;
+
     /// <summary>Control Panel in the right-hand list.</summary>
     public bool ShowControlPanel { get; set; } = true;
 
