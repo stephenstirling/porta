@@ -60,7 +60,7 @@ public class SignInTaskTests
     public void A_start_by_the_task_checks_the_switches_before_it_takes_the_Win_key_and_a_second_start_exits()
     {
         var program = Source("Program.cs");
-        InOrder(program, "SignInTask.CleanupSwitch", "if (early && Services.StartupRegistration.IsTurnedOffInWindows())", "AppInstance.FindOrRegisterForKey",
+        InOrder(program, "SignInTask.CleanupSwitch", "if (early && Services.StartupRegistration.IsTurnedOffInWindows())", "if (atSignIn && Cli.IsRunning()) return 0;", "IntegraCurrentCopy()", "AppInstance.FindOrRegisterForKey",
             "if (atSignIn) return 0;", "App.Settings.Load();", "if (early && !App.EarlyStartWanted())", "Interop.WinKey.Take(");
         // An old version hands over to the current one with the same switches.
         Assert.Contains("early ? $\"{Services.StartupRegistration.StartupSwitch} {Services.SignInTask.EarlySwitch}\"", program);
@@ -71,6 +71,7 @@ public class SignInTaskTests
     {
         var app = Source("App.xaml.cs");
         Assert.Contains("_ = SyncSignInTaskAsync(askedByUser: false);", app);
+        Assert.Contains("Sta.Shell(() => SignInTask.Sync(EarlyStartWanted, askedByUser));", app); // see Sta.Shell: other threads can break the app list
         var apply = app[app.IndexOf("public static void ApplyStartAtSignIn()", StringComparison.Ordinal)..];
         Assert.Contains("StartupRegistration.Apply(on);", apply[..400]);
         var menu = Source("MenuWindow.xaml.cs");

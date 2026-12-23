@@ -73,6 +73,9 @@ public static class Program
 
         // Started at sign-in: an old version Integra has since replaced hands over to the current one.
         bool atSignIn = args.Any(a => a.Equals(Services.StartupRegistration.StartupSwitch, StringComparison.OrdinalIgnoreCase));
+        // The second of the two sign-in starts. AppInstance below only sees copies of the same exe, and the task and the
+        // Run entry could name two versions for a while.
+        if (atSignIn && Cli.IsRunning()) return 0;
         if (atSignIn && Services.StartupRegistration.IntegraCurrentCopy() is { } current)
         {
             Process.Start(new ProcessStartInfo(current,

@@ -179,7 +179,8 @@ public partial class App : Application
         SignInTask.Wanted(Settings.Current.StartAtSignIn, Settings.Current.StartEarly, StartupRegistration.IsTurnedOffInWindows());
 
     /// <summary>Creates, renews or removes the sign-in task in the background. Null when done, otherwise what to tell the user.</summary>
-    public static Task<string?> SyncSignInTaskAsync(bool askedByUser) => Task.Run(() => SignInTask.Sync(EarlyStartWanted, askedByUser));
+    public static Task<string?> SyncSignInTaskAsync(bool askedByUser) => 
+        Sta.Shell(() => SignInTask.Sync(EarlyStartWanted, askedByUser)); // "dynamic" COM, so on that one thread
 
     /// <summary>Completes when Explorer's taskbar exists: at once, except right after sign-in. After a minute Porta goes on without it.</summary>
     private static async Task TaskbarReadyAsync()
