@@ -13,12 +13,12 @@ h1{font-size:30px;line-height:1.15;font-weight:600;margin:0 0 6px}
 h2{font-size:20px;font-weight:600;margin:44px 0 4px}
 main>p{margin:0 0 16px;max-width:72ch;color:var(--dim)}
 .flow{display:flex;flex-wrap:wrap;gap:22px}
-.pair{border-radius:14px;padding:20px;display:grid;gap:10px;justify-items:center}
+.pair{border-radius:14px;padding:20px;display:grid;gap:10px;justify-items:center;align-content:start}
 .pair>b{font-weight:600;justify-self:start}
 .wall-dark{background:linear-gradient(150deg,#26364a,#3b4c66 60%,#1f2a3a)}
 .wall-light{background:linear-gradient(150deg,#a9c3dc,#cfdfee 60%,#93b3d1)}
-.dark{--t1:#fff;--t2:#ffffffc8;--t3:#ffffffa3;--line2:#ffffff17;--hov:#ffffff0f;--glass:#1b1f29;--card:#232833;--edge:#ffffff1f;--rain:#8fc0f5;--bar:#ffffff24;--focus:#fff;color:var(--t1);color-scheme:dark}
-.light{--t1:#000000e4;--t2:#000000b0;--t3:#0000009c;--line2:#00000014;--hov:#00000009;--glass:#eaf0f6;--card:#f3f6fa;--edge:#00000021;--rain:#1f5f9f;--bar:#0000001c;--focus:#000;color:var(--t1);color-scheme:light}
+.dark{--t1:#fff;--t2:#ffffffc8;--t3:#ffffffa3;--line2:#ffffff17;--hov:#ffffff0f;--glass:#1b1f29;--card:#232833;--edge:#ffffff1f;--rain:#8fc0f5;--bar:#ffffff24;--focus:#fff;--warn:#ffa3a3;--warnbg:#ff5a5a2b;--calm:#e3cb92;--calmbg:#e3cb921a;color:var(--t1);color-scheme:dark}
+.light{--t1:#000000e4;--t2:#000000b0;--t3:#0000009c;--line2:#00000014;--hov:#00000009;--glass:#eaf0f6;--card:#f3f6fa;--edge:#00000021;--rain:#1f5f9f;--bar:#0000001c;--focus:#000;--warn:#a91b16;--warnbg:#d92d2021;--calm:#6b4f10;--calmbg:#a074141c;color:var(--t1);color-scheme:light}
 /* the row, as it is in Porta today */
 .w{height:52px;width:256px;padding:0 12px;border:0;border-radius:10px;display:flex;align-items:center;gap:14px;font:14px/19px "Segoe UI Variable Text","Segoe UI",sans-serif;background:none;color:inherit;text-align:left;white-space:nowrap}
 button.w{cursor:pointer}.w:hover{background:var(--hov)}
@@ -54,6 +54,19 @@ button.w{cursor:pointer}.w:hover{background:var(--hov)}
 .full{width:100%;height:34px;border:0;border-radius:8px;background:var(--hov);color:inherit;font:inherit;cursor:pointer}
 .full:hover{background:var(--bar)}
 :focus-visible{outline:2px solid var(--focus,currentColor);outline-offset:1px}
+/* warnings */
+.w small.warn{color:var(--warn);font-weight:600}.w small.calm{color:var(--calm)}
+small.warn svg,small.calm svg,small.note svg{width:11px;height:11px;vertical-align:-1.5px;margin-right:4px}
+.al{display:grid;grid-template-columns:20px 1fr auto;gap:10px;align-items:center;border-radius:8px;padding:8px 10px;margin:0 0 8px}
+.al svg{width:20px;height:20px;display:block}.al b{display:block;font-weight:600}.al small{display:block;font-size:12px;line-height:16px;color:var(--t2)}
+.al.warn{background:var(--warnbg)}.al.warn b,.al.warn svg{color:var(--warn)}
+.al.calm{background:var(--calmbg)}.al.calm b,.al.calm svg{color:var(--calm)}
+.al.none{border:1px solid var(--line2)}.al.none b{font-weight:400}
+.hc .al{border:1px solid #fff}
+.al a{color:inherit;font-size:12px;text-underline-offset:2px}
+.set{width:300px;padding:16px;border-radius:12px;background:var(--card);border:1px solid var(--edge);font-size:14px;line-height:20px}
+.set small{display:block;font-size:12px;line-height:16px;color:var(--t2);margin-top:4px}
+.sw{display:flex;align-items:center;gap:12px;margin:6px 0 14px}.sw i{width:40px;height:20px;border-radius:10px;background:#4c8fd6;position:relative}.sw i:after{content:"";position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50%;background:#fff}
 /* live demo */
 .bar{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 12px;align-items:center;font-size:14px}
 .bar select{font:inherit;padding:4px 8px}
@@ -67,14 +80,14 @@ button.w{cursor:pointer}.w:hover{background:var(--hov)}
 .pics{display:flex;flex-wrap:wrap;gap:16px 24px;padding:20px;border-radius:14px;margin-bottom:14px;background:var(--card)}
 .pics div{text-align:center;font-size:12px;color:var(--t2)}.pics svg{width:96px;height:96px;display:block}
 .scale{display:flex;flex-wrap:wrap;gap:22px;align-items:end;padding:20px;border-radius:14px}
-.hc{--t1:#fff;--t2:#fff;--t3:#fff;--line2:#fff;--hov:#000;--glass:#000;--card:#000;--edge:#fff;--rain:#fff;--bar:#555;--focus:#1aebff;color:#fff}
+.hc{--t1:#fff;--t2:#fff;--t3:#fff;--line2:#fff;--hov:#000;--glass:#000;--card:#000;--edge:#fff;--rain:#fff;--bar:#555;--focus:#1aebff;--warn:#fff;--warnbg:#000;--calm:#fff;--calmbg:#000;color:#fff}
 .hc .track i{background:#fff}.hc .full{border:1px solid #fff}
 </style>
 </head>
 <body>
 <main>
 <h1>Weather row and card</h1>
-<p>Nothing here is built into Porta yet. The towns and weather are made up; the small icons are the ones Porta already uses.</p>
+<p>The row and card are built on the weather-card branch, not merged. The warnings are only in this preview. The towns and weather are made up; the small icons are the ones Porta already uses.</p>
 
 <h2>Try it</h2>
 <p>Click the weather row to open the card. Esc or a click outside closes the card and the menu stays open. Tab moves to “Full forecast”.</p>
@@ -88,6 +101,12 @@ button.w{cursor:pointer}.w:hover{background:var(--hov)}
 <h2>The card</h2>
 <p>Sun, rain, snow, storm and a clear night, each in dark and light mode.</p>
 <div class="flow" id="cards"></div>
+
+<h2>Weather warnings (new, not built yet)</h2>
+<p>For places in the US, from the National Weather Service. Warnings are red with a filled triangle. Watches and advisories are a calm gold with a circle. The words always say which it is, so nothing depends on colour alone.</p>
+<div class="rows" id="wrows"></div>
+<p style="margin-top:24px">On the card, every active alert is at the top, most serious first. “Details” opens the official National Weather Service page for the town.</p>
+<div class="flow" id="wcards"></div>
 
 <h2>Every picture, day and night</h2>
 <p>Porta's own drawings.</p>
@@ -162,10 +181,13 @@ const SCENES={
 const deg=(v,u)=>Math.round(u==='C'?(v-32)/1.8:v)+'°';
 const hr=(h,u)=>{h%=24;return u==='C'?String(h).padStart(2,'0')+':00':(h%12||12)+' '+(h<12?'AM':'PM');};
 const clock=([h,m],u)=>u==='C'?String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'):(h%12||12)+':'+String(m).padStart(2,'0')+' '+(h<12?'AM':'PM');
-function card(name,mode,u='F',age='Updated 10 min ago'){
+const TRI='<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M8.7,2.2 A1.5,1.5 0 0 1 11.3,2.2 L18.8,15.8 A1.5,1.5 0 0 1 17.5,18 H2.5 A1.5,1.5 0 0 1 1.2,15.8 Z M9,7 V12 H11 V7 Z M9,13.5 V15.5 H11 V13.5 Z"/></svg>';
+const RING='<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1,10 A9,9 0 1 1 19,10 A9,9 0 1 1 1,10 Z M2.8,10 A7.2,7.2 0 1 0 17.2,10 A7.2,7.2 0 1 0 2.8,10 Z M9,9 V14.5 H11 V9 Z M9,5.5 V7.5 H11 V5.5 Z"/></svg>';
+const alertBox=a=>`<div class="al ${a[0]}">${a[0]==='warn'?TRI:RING}<span><b>${a[1]}</b><small>${a[2]}</small></span><a href="#" onclick="return false">Details</a></div>`;
+function card(name,mode,u='F',age='Updated 10 min ago',alerts=[]){
   const w=SCENES[name], lo=Math.min(...w.d.map(d=>d[3])), span=Math.max(...w.d.map(d=>d[2]))-lo;
   return `<section class="card" role="dialog" aria-label="Weather in Springfield">
-<div class="head">${mode==='hc'?small(w.icon,'hc'):big(w.kind,w.day,mode)}<div><div class="deg">${deg(w.t,u)}</div><div class="cond">${w.cond}</div><div class="sub">Feels like ${deg(w.f,u)}</div></div></div>
+${alerts.map(alertBox).join('')}<div class="head">${mode==='hc'?small(w.icon,'hc'):big(w.kind,w.day,mode)}<div><div class="deg">${deg(w.t,u)}</div><div class="cond">${w.cond}</div><div class="sub">Feels like ${deg(w.f,u)}</div></div></div>
 <div class="where"><b>Springfield · H ${deg(w.hi,u)} L ${deg(w.lo,u)}</b><span>${age}</span></div>
 <div class="hours">${w.h.map((h,i)=>`<div><small>${hr(w.hour+1+i,u)}</small>${small(h[0],mode)}${deg(h[1],u)}<span class="pct">${h[2]>=10?h[2]+'%':''}</span></div>`).join('')}</div>
 <div class="days">${w.d.map((d,i)=>`<div class="day"><span>${i?d[0]:'Tomorrow'}</span>${small(d[1],mode)}<span class="pct">${d[4]>=10?d[4]+'%':''}</span><span class="lo">${deg(d[3],u)}</span><span class="track"><i style="left:${(d[3]-lo)/span*100}%;right:${100-(d[2]-lo)/span*100}%"></i></span><span class="hi">${deg(d[2],u)}</span></div>`).join('')}</div>
@@ -180,6 +202,8 @@ $('rows').innerHTML=[
  ['Rain starting within 6 hours','SunBehindCloud','64° Partly cloudy','Rain around 6 PM'],
  ['Snow starting within 6 hours','Cloud','33° Cloudy','Snow around 9 PM'],
  ['Storm starting within 6 hours','SunBehindCloud','84° Partly cloudy','Storm around 5 PM'],
+ ['Already raining, stopping within 6 hours','Rain','55° Rain','Rain until 8 PM'],
+ ['Already snowing, stopping within 6 hours','Snow','29° Snow','Snow until 4 PM'],
  ['Feels 7 degrees or more different','Rain','55° Rain','Feels like 48°'],
  ['Both at once: rain or snow wins','Cloud','55° Cloudy','Rain around 6 PM'],
  ['Clear night','Moon','52° Clear','Springfield · H 66° L 45°'],
@@ -190,6 +214,21 @@ $('rows').innerHTML=[
 
 const pair=(label,mode,html)=>`<div class="pair wall-${mode} ${mode}"><b>${label}</b>${html}</div>`;
 $('cards').innerHTML=Object.keys(SCENES).map(n=>pair(n+', dark','dark',card(n,'dark'))+pair(n+', light','light',card(n,'light'))).join('');
+$('wrows').innerHTML=[
+ ['Warning','Storm','71° Thunderstorm','warn','Tornado Warning'],
+ ['Warning with a long name','Storm','71° Thunderstorm','warn','Severe Thunderstorm Warning'],
+ ['Watch','SunBehindCloud','84° Partly cloudy','calm','Tornado Watch'],
+ ['Advisory','Snow','29° Snow','calm','Winter Weather Advisory'],
+ ['Several at once: the most serious, and how many more','Rain','55° Rain','warn','Flood Warning +2'],
+ ['Check failed: the row says so, so it never looks as if there are none','Sun','78° Sunny','note','Couldn’t check for warnings'],
+].map(r=>`<div>${r[0]}</div>`+['dark','light'].map(m=>`<div class="p ${m}">${row(r[1],r[2],r[4],m).replace('<small>',`<small class="${r[3]}">${r[3]==='warn'?TRI:r[3]?RING:''}`)}</div>`).join('')).join('');
+const A={tor:['warn','Tornado Warning','Until 5:45 PM today'],flood:['calm','Flood Watch','Until 6 AM tomorrow'],win:['calm','Winter Weather Advisory','Until 10 PM today'],
+ fail:['none','Couldn’t check for warnings','There may be some. Last tried 10 min ago.'],old:['warn','Tornado Warning','Until 5:45 PM today · last checked 40 min ago']};
+$('wcards').innerHTML=pair('Warning and a watch, dark','dark',card('Storm','dark','F',undefined,[A.tor,A.flood]))+pair('Warning and a watch, light','light',card('Storm','light','F',undefined,[A.tor,A.flood]))
+ +pair('Advisory, dark','dark',card('Snow','dark','F',undefined,[A.win]))+pair('Advisory, light','light',card('Snow','light','F',undefined,[A.win]))
+ +pair('Check failed','dark',card('Sunny','dark','F',undefined,[A.fail]))+pair('Check failed, but one was known','light',card('Storm','light','F',undefined,[A.old]))
+ +`<div class="pair wall-dark hc"><b>High contrast</b>${card('Storm','hc','F',undefined,[A.tor,A.flood])}</div>`
+ +pair('The setting','dark',`<div class="set">Show weather<div class="sw"><i></i>On</div>Weather warnings (US)<div class="sw" style="margin-bottom:0"><i></i>On</div><small>From the National Weather Service, checked when the menu opens. Don’t rely on Porta for urgent warnings.</small></div>`);
 $('pics').innerHTML=['dark','light'].map(m=>[1,0].map(d=>`<div class="pics ${m}">${['Clear','PartlyCloudy','Cloudy','Fog','Drizzle','Rain','Snow','Storm'].map(k=>`<div>${big(k,d,m)}${({PartlyCloudy:'Partly cloudy'})[k]||k}${d?'':', night'}</div>`).join('')}</div>`).join('')).join('');
 $('other').innerHTML=pair('Older forecast','dark',card('Rain','dark','F','Updated 3 hours ago'))+pair('Celsius','light',card('Snow','light','C'))+`<div class="pair wall-dark hc"><b>High contrast</b>${card('Storm','hc')}</div>`;
 $('scale').innerHTML=[1,1.25,1.5].map(z=>`<div style="zoom:${z}">${card('Rain','dark')}</div>`).join('');
