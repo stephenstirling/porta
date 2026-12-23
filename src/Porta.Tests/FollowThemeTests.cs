@@ -44,7 +44,8 @@ public sealed class FollowThemeTests
         var glass = Source("PanelBackdrop.cs");
         Assert.Contains("_root.ActualThemeChanged += OnThemeChanged;", glass);
         Assert.Contains("var tint = TintColor(_tint, IsLight);", glass);
-        Assert.Contains("var coverage = GlassLook.Coverage(_tintOpacity);", glass);
+        // ... raised only where the text needs it (Keep text readable).
+        Assert.Contains("var coverage = MathF.Max(GlassLook.Coverage(_tintOpacity), _minCoverage);", glass);
         Assert.Contains("_root.ActualThemeChanged += OnThemeChanged;", Source("ClearBackdrop.cs"));
     }
 }

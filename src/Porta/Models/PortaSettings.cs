@@ -167,6 +167,11 @@ public sealed class PortaSettings
     public int GlassOpacity { get; set; } = DefaultGlassOpacity;
     /// <summary>"Blur behind menu": on is Windows' frosted glass; off is a flat see-through tint, wallpaper sharp behind it.</summary>
     public bool GlassBlur { get; set; } = true;
+    /// <summary>
+    /// "Keep text readable on bright backgrounds": as the menu opens, the colours behind it are read (in memory only) and
+    /// the glass is made just thick enough for its text to keep 4.5:1 contrast (Readability). On by default.
+    /// </summary>
+    public bool KeepTextReadable { get; set; } = true;
 
     // Start button (used from milestone 2)
     public bool ReplaceStartButton { get; set; } = true;

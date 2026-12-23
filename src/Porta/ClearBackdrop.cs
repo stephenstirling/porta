@@ -40,6 +40,15 @@ internal sealed class ClearBackdrop : SystemBackdrop
         set { _tintOpacity = Math.Clamp(value, 0, 100); Apply(); }
     }
 
+    private float _minCoverage;
+
+    /// <summary>The least tint alpha that keeps the text readable over what is behind the menu (Readability); 0 for none.</summary>
+    public float MinCoverage
+    {
+        get => _minCoverage;
+        set { _minCoverage = Math.Clamp(value, 0f, 1f); Apply(); }
+    }
+
     #pragma warning disable CA1031 // any failure here must leave the normal glass, never a closed Porta
     protected override void OnTargetConnected(ICompositionSupportsSystemBackdrop connectedTarget, XamlRoot xamlRoot)
     {
@@ -87,6 +96,7 @@ internal sealed class ClearBackdrop : SystemBackdrop
         if (_brush is null) return;
         var light = _root?.ActualTheme == ElementTheme.Light;
         var tint = PanelBackdrop.TintColor(_tint, light);
-        _brush.Color = Color.FromArgb((byte)MathF.Round(255 * GlassLook.ClearAlpha(_tintOpacity)), tint.R, tint.G, tint.B);
+        var alpha = MathF.Max(GlassLook.ClearAlpha(_tintOpacity), _minCoverage);
+        _brush.Color = Color.FromArgb((byte)MathF.Ceiling(255 * alpha), tint.R, tint.G, tint.B);
     }
 }
