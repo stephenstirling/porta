@@ -20,23 +20,26 @@ public static class StartupRegistration
 
     /// <summary>
     /// Writes the entry so it points at the Porta that is running now (an update moves Porta to a new folder), or
-    /// removes it. A development build (bin\Debug or bin\Release) never takes over an entry that points at an
-    /// installed Porta that still exists, so building Porta doesn't change what starts at sign-in.
+    /// removes it. Only the installed copy does either (see <see cref="OwnsEntry"/>), so a build or a test copy never
+    /// changes what starts at sign-in. Windows' own switch for it (StartupApproved) is never written.
     /// </summary>
     public static void Apply(bool on)
     {
         try
         {
+            var exe = Environment.ProcessPath;
+            if (exe is null) return;
+            if (!OwnsEntry(exe, IntegraInstalledCopy(), Path.GetTempPath()))
+            {
+                Log.Write("sign-in entry left alone: only the installed Porta changes it, not " + exe);
+                return;
+            }
             using var key = Registry.CurrentUser.CreateSubKey(RunKey);
             if (!on)
             {
                 key.DeleteValue(ValueName, throwOnMissingValue: false);
                 return;
             }
-            var exe = Environment.ProcessPath;
-            if (exe is null) return;
-            if (IsDevBuild(exe) && ExeIn(key.GetValue(ValueName) as string) is { } registered
-                && !IsDevBuild(registered) && File.Exists(registered)) return;
             var command = $"\"{exe}\" {StartupSwitch}";
             if (!command.Equals(key.GetValue(ValueName) as string, StringComparison.OrdinalIgnoreCase))
                 key.SetValue(ValueName, command);
@@ -64,6 +67,22 @@ public static class StartupRegistration
         }
     }
 
+    /// <summary>This Porta is the installed copy (see <see cref="OwnsEntry"/>); otherwise a test build.</summary>
+    public static bool IsInstalledCopy =>
+        Environment.ProcessPath is { } exe && OwnsEntry(exe, IntegraInstalledCopy(), Path.GetTempPath());
+
+    /// <summary>
+    /// The installed copy owns the sign-in entry: the Porta Integra's list names, or, when Integra hasn't installed
+    /// Porta, a copy unzipped by hand. A development build (bin\Debug or bin\Release) or a copy in the temp folder never
+    /// owns it, and neither does an older version Integra keeps for going back.
+    /// </summary>
+    public static bool OwnsEntry(string exe, string? integraInstalled, string tempFolder)
+    {
+        exe = Path.GetFullPath(exe);
+        if (integraInstalled is not null) return exe.Equals(Path.GetFullPath(integraInstalled), StringComparison.OrdinalIgnoreCase);
+        return !IsDevBuild(exe) && !exe.StartsWith(Path.GetFullPath(tempFolder), StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>
     /// Integra installs each version in its own folder and doesn't start Porta again after an update, so the next
     /// sign-in still starts the old version. That copy hands over: if Integra's list names another Porta.exe as the
@@ -71,14 +90,26 @@ public static class StartupRegistration
     /// </summary>
     public static string? IntegraCurrentCopy()
     {
+        var exe = Environment.ProcessPath;
+        if (exe is null || !Path.GetFullPath(exe).StartsWith(IntegraAppsFolder, StringComparison.OrdinalIgnoreCase)) return null;
+        return IntegraInstalledCopy() is { } current && !current.Equals(Path.GetFullPath(exe), StringComparison.OrdinalIgnoreCase)
+            ? current : null;
+    }
+
+    private static string IntegraAppsFolder => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Integra", "Apps", "porta") + Path.DirectorySeparatorChar;
+
+    /// <summary>The Porta.exe Integra's list names as the current one, if it still exists; null when Integra hasn't installed Porta.</summary>
+    private static string? IntegraInstalledCopy()
+    {
         try
         {
             var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            var appsFolder = Path.Combine(local, "Integra", "Apps", "porta") + Path.DirectorySeparatorChar;
-            var exe = Environment.ProcessPath;
-            if (exe is null || !Path.GetFullPath(exe).StartsWith(appsFolder, StringComparison.OrdinalIgnoreCase)) return null;
+            var appsFolder = IntegraAppsFolder;
+            var list = Path.Combine(local, "Integra", "installed.json");
+            if (!File.Exists(list)) return null; // no Integra: nothing to say
 
-            using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(local, "Integra", "installed.json")));
+            using var doc = JsonDocument.Parse(File.ReadAllText(list));
             if (doc.RootElement.ValueKind != JsonValueKind.Array) return null;
             foreach (var record in doc.RootElement.EnumerateArray())
             {
@@ -86,9 +117,7 @@ public static class StartupRegistration
                     || !record.TryGetProperty("Id", out var id) || id.GetString() != "porta"
                     || !record.TryGetProperty("Path", out var path) || path.GetString() is not { Length: > 0 } current) continue;
                 current = Path.GetFullPath(current);
-                return current.StartsWith(appsFolder, StringComparison.OrdinalIgnoreCase)
-                       && !current.Equals(Path.GetFullPath(exe), StringComparison.OrdinalIgnoreCase)
-                       && File.Exists(current) ? current : null;
+                return current.StartsWith(appsFolder, StringComparison.OrdinalIgnoreCase) && File.Exists(current) ? current : null;
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException or InvalidOperationException)
@@ -101,17 +130,4 @@ public static class StartupRegistration
     private static bool IsDevBuild(string exe) =>
         exe.Contains(@"\bin\Debug\", StringComparison.OrdinalIgnoreCase) || exe.Contains(@"\bin\Release\", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The exe path in a Run command like <c>"C:\...\Porta.exe" --startup</c>.</summary>
-    private static string? ExeIn(string? command)
-    {
-        if (string.IsNullOrWhiteSpace(command)) return null;
-        command = command.Trim();
-        if (command.StartsWith('"'))
-        {
-            var end = command.IndexOf('"', 1);
-            return end > 1 ? command[1..end] : null;
-        }
-        var space = command.IndexOf(' ');
-        return space < 0 ? command : command[..space];
-    }
 }

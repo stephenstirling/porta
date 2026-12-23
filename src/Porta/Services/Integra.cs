@@ -44,6 +44,46 @@ public static class Integra
         return File.Exists(standard) ? standard : null;
     }
 
+    /// <summary>
+    /// Windows only lets a window come forward when its program has the right to. Porta has it (the click was in its
+    /// menu) and passes it on to an Integra that is already running, so Integra in the tray comes to the front on this
+    /// click, also an Integra that doesn't pass the right on itself when the start is handed over (0.5.13 and older).
+    /// </summary>
+    public static void LetRunningIntegraComeForward()
+    {
+        foreach (var process in System.Diagnostics.Process.GetProcessesByName("Integra"))
+        {
+            using (process)
+            {
+                if (!Interop.Native.AllowSetForegroundWindow((uint)process.Id))
+                    Log.Write($"couldn't pass Integra (PID {process.Id}) the right to come to the front: error {System.Runtime.InteropServices.Marshal.GetLastWin32Error()}");
+            }
+        }
+    }
+
+    /// <summary>The process whose window is in front now (0 when none).</summary>
+    public static int ForegroundProcessId()
+    {
+        Interop.Native.GetWindowThreadProcessId(Interop.Native.GetForegroundWindow(), out var id);
+        return (int)id;
+    }
+
+    /// <summary>
+    /// Waits until a window of <paramref name="processId"/> is in front, checking every 50 ms. False when it isn't by
+    /// the timeout: Integra runs, but Windows kept its window behind others.
+    /// </summary>
+    public static async Task<bool> WaitUntilInFrontAsync(int processId, Func<int> foregroundProcessId, TimeSpan timeout,
+        CancellationToken cancellationToken = default)
+    {
+        var until = DateTime.UtcNow + timeout;
+        while (foregroundProcessId() != processId)
+        {
+            if (DateTime.UtcNow >= until) return false;
+            await Task.Delay(50, cancellationToken);
+        }
+        return true;
+    }
+
     /// <summary>Starts Integra and returns a useful diagnostic when Windows cannot launch it.</summary>
     public static bool TryOpen(out string error)
     {

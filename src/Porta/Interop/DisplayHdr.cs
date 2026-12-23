@@ -13,7 +13,7 @@ public sealed record HdrDisplay(string Name, uint AdapterLow, int AdapterHigh, u
 public static class DisplayHdr
 {
     // DISPLAYCONFIG_DEVICE_INFO_TYPE
-    private const uint GetSourceName = 1, GetTargetName = 2, GetAdvancedColorInfo = 9, SetAdvancedColorState = 10,
+    private const uint GetTargetName = 2, GetAdvancedColorInfo = 9, SetAdvancedColorState = 10,
                        GetAdvancedColorInfo2 = 15, SetHdrState = 16;
     private const uint QdcOnlyActivePaths = 2;
     private const int PathInfoSize = 72, ModeInfoSize = 64;
@@ -41,24 +41,6 @@ public static class DisplayHdr
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DevicePath;
     }
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct SourceName
-    {
-        public Header Header;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string GdiDeviceName;
-    }
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct MonitorInfo
-    {
-        public int Size;
-        public Native.RECT Monitor, Work;
-        public uint Flags;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Device;
-    }
-
-    [DllImport("user32.dll")] private static extern int DisplayConfigGetDeviceInfo(ref SourceName info);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
     [DllImport("user32.dll")] private static extern int GetDisplayConfigBufferSizes(uint flags, out uint paths, out uint modes);
     [DllImport("user32.dll")] private static extern int QueryDisplayConfig(uint flags, ref uint paths, byte[] pathInfo, ref uint modes, byte[] modeInfo, IntPtr topology);
     [DllImport("user32.dll")] private static extern int DisplayConfigGetDeviceInfo(ref ColorInfo info);
@@ -71,46 +53,6 @@ public static class DisplayHdr
 
     /// <summary>Reads the older answer: bit 0 "advanced colour supported", bit 1 "enabled", bit 2 "wide colour forced" (not HDR).</summary>
     public static (bool Supported, bool On) FromColorInfo(uint value) => ((value & 0x1) != 0 && (value & 0x4) == 0, (value & 0x2) != 0);
-
-    /// <summary>
-    /// Whether HDR is on for the screen showing the point (x, y), for "Keep text readable": with HDR on Windows mixes the
-    /// glass in linear light, which veils a bright background less. Null when it can't tell; never changes anything.
-    /// </summary>
-    public static bool? IsOnAt(int x, int y)
-    {
-        try
-        {
-            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-            var monitor = Native.MonitorFromPoint(new Native.POINT { X = x, Y = y }, 2); // MONITOR_DEFAULTTONEAREST
-            if (monitor == IntPtr.Zero || !GetMonitorInfo(monitor, ref info)) return null;
-
-            if (GetDisplayConfigBufferSizes(QdcOnlyActivePaths, out var pathCount, out var modeCount) != 0) return null;
-            var paths = new byte[pathCount * PathInfoSize];
-            var modes = new byte[modeCount * ModeInfoSize];
-            if (QueryDisplayConfig(QdcOnlyActivePaths, ref pathCount, paths, ref modeCount, modes, IntPtr.Zero) != 0) return null;
-            for (int i = 0; i < pathCount; i++)
-            {
-                int at = i * PathInfoSize; // sourceInfo: adapter LUID, then source id; targetInfo from byte 20
-                var source = new SourceName { Header = Head(GetSourceName, Marshal.SizeOf<SourceName>(),
-                    BitConverter.ToUInt32(paths, at), BitConverter.ToInt32(paths, at + 4), BitConverter.ToUInt32(paths, at + 8)) };
-                if (DisplayConfigGetDeviceInfo(ref source) != 0 ||
-                    !string.Equals(source.GdiDeviceName, info.Device, StringComparison.OrdinalIgnoreCase)) continue;
-
-                uint low = BitConverter.ToUInt32(paths, at + 20), id = BitConverter.ToUInt32(paths, at + 28);
-                int high = BitConverter.ToInt32(paths, at + 24);
-                var info2 = new ColorInfo2 { Header = Head(GetAdvancedColorInfo2, Marshal.SizeOf<ColorInfo2>(), low, high, id) };
-                if (DisplayConfigGetDeviceInfo(ref info2) == 0) return FromColorInfo2(info2.Value).On;
-                var old = new ColorInfo { Header = Head(GetAdvancedColorInfo, Marshal.SizeOf<ColorInfo>(), low, high, id) };
-                if (DisplayConfigGetDeviceInfo(ref old) == 0) { var (supported, on) = FromColorInfo(old.Value); return supported && on; }
-                return null;
-            }
-            return null;
-        }
-        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or MarshalDirectiveException)
-        {
-            return null;
-        }
-    }
 
     /// <summary>The active screens that can show HDR. Empty on any failure; never changes anything.</summary>
     public static List<HdrDisplay> List()

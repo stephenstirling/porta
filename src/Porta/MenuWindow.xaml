@@ -492,6 +492,21 @@
                                 <Button Content="No" MinWidth="72" Click="StartupNo_Click" />
                             </StackPanel>
                         </InfoBar>
+                        <!-- Porta is set to start at sign-in, but Windows' own switch for it is off. Porta never turns that back on. -->
+                        <Grid x:Name="StartupOffLine" Visibility="Collapsed" Margin="8,0,4,4" ColumnSpacing="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Porta is turned off in Windows startup" FontSize="12" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <HyperlinkButton Grid.Column="1" Content="Open Startup settings" FontSize="12" Padding="4,2"
+                                             Click="OpenStartupSettings_Click" />
+                            <Button Grid.Column="2" Content="&#xE711;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="10"
+                                    Padding="6,4" Background="Transparent" BorderThickness="0" Click="StartupOffLineDismiss_Click"
+                                    ToolTipService.ToolTip="Don't show this again" AutomationProperties.Name="Don't show this again" />
+                        </Grid>
                         <!-- First start only, and only for this session: copy the pins from Windows' own Start menu? -->
                         <InfoBar x:Name="WindowsPinsInfoBar" IsOpen="False" IsClosable="False" Severity="Informational" Margin="4,0,4,4">
                             <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
@@ -1056,6 +1071,23 @@
                                 <TextBlock Text="Updates" FontSize="13" FontWeight="SemiBold" Margin="0,12,0,0" />
                                 <TextBlock x:Name="UpdatesNote" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <HyperlinkButton x:Name="OpenIntegraButton" Content="Open Integra's updates" Padding="0,4" Click="OpenIntegra_Click" />
+                                <!-- "Opening Integra..." from the click on, then the reason if it fails: here in the panel, where it's always seen -->
+                                <TextBlock x:Name="OpenIntegraStatus" Visibility="Collapsed" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <!-- Which Porta this is: "Porta 0.5.5"; a test build also says so, with its commit and build time -->
+                                <Grid Margin="0,12,0,0" ColumnSpacing="4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="VersionText" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <HyperlinkButton Grid.Column="1" Content="Copy" FontSize="12" Padding="4,2" VerticalAlignment="Center"
+                                                     Click="CopyVersion_Click" ToolTipService.ToolTip="Copy the version" />
+                                    <HyperlinkButton x:Name="WhatsNewButton" Grid.Column="2" Content="What's new" FontSize="12" Padding="4,2"
+                                                     VerticalAlignment="Center" Click="WhatsNew_Click" />
+                                </Grid>
                             </StackPanel>
                             </ScrollViewer>
                         </Flyout>

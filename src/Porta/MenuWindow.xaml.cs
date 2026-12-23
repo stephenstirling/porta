@@ -69,7 +69,6 @@ public sealed partial class MenuWindow : Window
     private long _shownAt; // Environment.TickCount64 when the menu last opened
     private Rgb[]? _behind; // the colours behind the menu when it last opened, in memory only (Keep text readable)
     private bool _behindUnread; // ... and the screen couldn't be read then, so the readability floor applies
-    private bool _behindHdr = true; // ... and that screen had HDR on (or it couldn't be told): the stricter mixing
     private int _readabilityLogs; // the first few openings log how long reading the screen took
     private long _closedByFocusAt; // ... and when focus loss last closed it (0 = never)
     private readonly MouseHook _outsideClicks = new();
@@ -243,6 +242,7 @@ public sealed partial class MenuWindow : Window
         // Weather row: the same, at most every 30 minutes, showing the last weather meanwhile.
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => _ = RefreshWeatherRowAsync());
         ShowStartupQuestion();
+        UpdateStartupNote();
         ClockText.Text = DateTime.Now.ToString("t");
         DateText.Text = DateTime.Now.ToString("dddd, MMMM d");
 
@@ -275,8 +275,6 @@ public sealed partial class MenuWindow : Window
             var place = AppWindow.Position;
             var size = AppWindow.Size;
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            var hdr = DisplayHdr.IsOnAt(place.X + size.Width / 2, place.Y + size.Height / 2);
-            _behindHdr = hdr ?? true;
 #pragma warning disable CA1031 // a screen that can't be read leaves the readability floor, never a menu that won't open
             try { _behind = ScreenSample.Behind(place.X, place.Y, size.Width, size.Height); }
             catch (Exception ex) { Log.Write("couldn't read the colours behind the menu: " + ex.Message); }
@@ -288,8 +286,7 @@ public sealed partial class MenuWindow : Window
                 _readabilityLogs++;
                 Log.Write(_behindUnread
                     ? $"readable glass: the screen behind the menu couldn't be read ({watch.Elapsed.TotalMilliseconds:0.0} ms); the readability floor applies"
-                    : $"readable glass: read the colours behind the menu in {watch.Elapsed.TotalMilliseconds:0.0} ms" +
-                      $" (HDR {(hdr is null ? "unknown, treated as on" : hdr.Value ? "on" : "off")})");
+                    : $"readable glass: read the colours behind the menu in {watch.Elapsed.TotalMilliseconds:0.0} ms");
             }
         }
         ApplyReadableGlass();
@@ -311,7 +308,7 @@ public sealed partial class MenuWindow : Window
             var tint = new Rgb(colour.R, colour.G, colour.B);
             bool blur = SystemBackdrop == _backdrop;
             float At(int opacity) => blur ? GlassLook.Coverage(opacity) : GlassLook.ClearAlpha(opacity);
-            float readableClear = Readability.CoverFor(_behind, tint, light, At(0), _behindHdr);
+            float readableClear = Readability.CoverFor(_behind, tint, light, At(0));
             minimum = Readability.OnSlider(_backdrop.TintOpacity, readableClear, At(0), At(100), At(_backdrop.TintOpacity));
         }
         if (_backdrop.MinCoverage != minimum) _backdrop.MinCoverage = minimum;
@@ -2416,14 +2413,27 @@ public sealed partial class MenuWindow : Window
         UpdateStartupNote();
     }
 
-    private void UpdateStartupNote() =>
-        StartupOffInWindowsNote.Visibility = App.Settings.Current.StartAtSignIn == true && StartupRegistration.IsTurnedOffInWindows()
-            ? Visibility.Visible : Visibility.Collapsed;
+    private void UpdateStartupNote()
+    {
+        bool offInWindows = App.Settings.Current.StartAtSignIn == true && StartupRegistration.IsTurnedOffInWindows();
+        StartupOffInWindowsNote.Visibility = offInWindows ? Visibility.Visible : Visibility.Collapsed;
+        StartupOffLine.Visibility = offInWindows && !App.Settings.Current.StartupOffLineDismissed ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>The menu's line goes for good; the note in the palette pop-up stays while Windows has Porta switched off.</summary>
+    private void StartupOffLineDismiss_Click(object sender, RoutedEventArgs e)
+    {
+        App.Settings.Current.StartupOffLineDismissed = true;
+        App.Settings.Save();
+        StartupOffLine.Visibility = Visibility.Collapsed;
+    }
 
     private void PaletteFlyout_Opening(object? sender, object e)
     {
         UpdateStartupNote();
         UpdateUpdatesNote();
+        VersionText.Text = PortaVersion.Line;
+        WhatsNewButton.Visibility = PortaVersion.WhatsNewUrl is null ? Visibility.Collapsed : Visibility.Visible;
         GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
         GlassBlurToggle.IsOn = App.Settings.Current.GlassBlur;
         GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
@@ -2440,6 +2450,7 @@ public sealed partial class MenuWindow : Window
                 ? "Porta doesn't update itself. Install it from Integra to get new versions automatically."
                 : "Porta doesn't update itself. Integra, the suite's installer, can install and update it.";
         OpenIntegraButton.Visibility = integraFound ? Visibility.Visible : Visibility.Collapsed;
+        if (Volatile.Read(ref _openingIntegra) == 0) OpenIntegraStatus.Visibility = Visibility.Collapsed;
     }
 
     private int _openingIntegra;
@@ -2449,13 +2460,16 @@ public sealed partial class MenuWindow : Window
         // A second click must not launch another process while the first handshake is in progress.
         if (Interlocked.Exchange(ref _openingIntegra, 1) != 0) return;
         OpenIntegraButton.IsEnabled = false;
+        // Said at once, and any failure is said here too: a dialog over the open settings panel may never be seen.
+        ShowOpenIntegraStatus("Opening Integra\u2026");
 
         try
         {
+            Integra.LetRunningIntegraComeForward();
             if (!Integra.TryOpen(out System.Diagnostics.Process? integraProcess, out var error, Integra.UpdatesArgument))
             {
-                await ShowMessageAsync("Couldn't open Integra", error +
-                    "\n\nIf Integra is installed, try launching it from the Start menu or reinstalling it.");
+                ShowOpenIntegraStatus("Couldn't open Integra: " + error +
+                    " If Integra is installed, try opening it from the Start menu or reinstalling it.");
                 return;
             }
 
@@ -2468,15 +2482,29 @@ public sealed partial class MenuWindow : Window
                 else if (!readiness.IsReady)
                 {
                     Log.Write("Integra readiness was not confirmed: " + readiness.Error);
-                    await ShowMessageAsync("Integra didn't finish starting",
-                        readiness.Error + "\n\nCheck Integra's startup log at " +
-                        "%LOCALAPPDATA%\\Integra\\Logs\\startup.log for details.");
+                    ShowOpenIntegraStatus("Integra didn't finish starting: " + readiness.Error +
+                        " Its startup log at %LOCALAPPDATA%\\Integra\\Logs\\startup.log says more.");
                     return;
                 }
-
                 else
+                {
                     Log.Write($"Integra is ready (PID {readiness.ProcessId}, version {readiness.Version}).");
+                    // "Ready" only means it runs. The menu stays (it's on top) until Integra's window is really in
+                    // front, so Windows doesn't hand the front to the window behind the menu first.
+                    if (readiness.ProcessId is int id)
+                    {
+                        Interop.Native.AllowSetForegroundWindow((uint)id);
+                        if (!await Integra.WaitUntilInFrontAsync(id, Integra.ForegroundProcessId, TimeSpan.FromSeconds(3)))
+                        {
+                            Log.Write("Integra is running but its window didn't come to the front.");
+                            ShowOpenIntegraStatus("Integra is open, but Windows kept it behind other windows. Click Integra on the taskbar.");
+                            return;
+                        }
+                        Log.Write("Integra is in front.");
+                    }
+                }
             }
+            OpenIntegraStatus.Visibility = Visibility.Collapsed;
             HideMenu();
             return;
         }
@@ -2487,15 +2515,42 @@ public sealed partial class MenuWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             Log.Write("couldn't confirm Integra readiness: " + ex);
-            await ShowMessageAsync("Couldn't confirm Integra started",
-                "Windows started Integra, but Porta couldn't confirm that its window is ready. " +
-                "Try opening Integra from the Start menu.\n\n" + ex.Message);
+            ShowOpenIntegraStatus("Windows started Integra, but Porta couldn't confirm its window is ready: " + ex.Message +
+                " Try opening Integra from the Start menu.");
         }
         finally
         {
             OpenIntegraButton.IsEnabled = true;
             Interlocked.Exchange(ref _openingIntegra, 0);
         }
+    }
+
+    private void CopyVersion_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+            package.SetText(PortaVersion.Line);
+            Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+            Windows.ApplicationModel.DataTransfer.Clipboard.Flush(); // still there after Porta closes
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+        {
+            Log.Write("couldn't copy the version: " + ex.Message); // another program is holding the clipboard
+        }
+    }
+
+    private void WhatsNew_Click(object sender, RoutedEventArgs e)
+    {
+        if (PortaVersion.WhatsNewUrl is not { } page) return;
+        HideMenu();
+        Launcher.Open(page);
+    }
+
+    private void ShowOpenIntegraStatus(string text)
+    {
+        OpenIntegraStatus.Text = text;
+        OpenIntegraStatus.Visibility = Visibility.Visible;
     }
 
     private void OpenStartupSettings_Click(object sender, RoutedEventArgs e)

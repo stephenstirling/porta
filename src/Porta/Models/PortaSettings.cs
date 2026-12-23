@@ -18,6 +18,9 @@ public sealed class PortaSettings
     /// </summary>
     public bool? StartAtSignIn { get; set; }
 
+    /// <summary>The menu's "Porta is turned off in Windows startup" line was dismissed for good.</summary>
+    public bool StartupOffLineDismissed { get; set; }
+
     /// <summary>A click on the taskbar's Start button opens Porta instead of Windows' Start menu. When off, Porta doesn't watch the mouse at all.</summary>
     public bool OpenFromStartButton { get; set; } = true;
 
