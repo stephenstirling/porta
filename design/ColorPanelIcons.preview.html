@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Coloured panel icons preview</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171c);--ink:light-dark(#1a1d24,#eceef2);--dim:light-dark(#596070,#a2a9b7);--line:light-dark(#d9dce3,#30343d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",sans-serif}
+main{max-width:1260px;margin:auto;padding:32px 20px 60px}
+h1{font-size:30px;line-height:1.15;font-weight:600;margin:0 0 6px}
+h2{font-size:20px;font-weight:600;margin:44px 0 4px}
+p{margin:0 0 16px;max-width:72ch;color:var(--dim)}
+.row{display:flex;flex-wrap:wrap;gap:22px}
+figure{margin:0}
+figcaption{font-weight:600;margin-bottom:8px}
+.panel{width:280px;border-radius:14px;padding:20px 12px 14px;font-family:"Segoe UI Variable Text","Segoe UI",sans-serif;position:relative}
+.photo{width:100px;height:100px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;font-size:34px}
+.name{text-align:center;font-size:22px;font-weight:300;line-height:29px;margin-bottom:12px}
+.r{height:38px;padding:0 12px;border-radius:10px;display:flex;align-items:center;gap:14px;font-size:14px;line-height:19px;white-space:nowrap}
+.r.two{height:52px}
+.r small{display:block;font-size:11px;line-height:14px}
+.dark .r:hover{background:#ffffff0f}.light .r:hover{background:#00000009}
+.i{width:18px;height:18px;flex:none;position:relative;display:block;overflow:visible}
+.f{font-family:"Segoe Fluent Icons","Segoe MDL2 Assets";font-size:18px;line-height:18px;width:18px;height:18px;flex:none;position:relative}
+.f svg{position:absolute;inset:0;width:18px;height:18px;overflow:visible}
+.foot{display:flex;align-items:center;justify-content:space-between;margin-top:18px;padding:0 3px;height:40px}
+.foot span{font-family:"Segoe Fluent Icons","Segoe MDL2 Assets"}
+.pill{border-radius:17px;height:34px;display:flex;align-items:center;gap:22px;padding:0 14px;font-size:15px}
+.strip{display:flex;flex-wrap:wrap;gap:10px 22px;padding:16px 18px;border-radius:12px;margin-bottom:12px}
+.strip div{display:flex;gap:10px;align-items:center;font-size:13px}
+.big{gap:20px}.big div{display:block;text-align:center;font-size:12px}.big svg{display:block;margin:0 auto 6px}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;font-size:13px;width:100%}
+td,th{padding:5px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+td:first-child,th:first-child{text-align:left}
+.bad{color:#d13438;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>Coloured icons for the right panel</h1>
+<p>Each pair shows the panel as it is now and with the new icons. Text, spacing, row height and hover are the same in both. The settings, Sleep and power buttons stay plain. Names, weather and status are samples.</p>
+<div class="row" id="pairs"></div>
+
+<h2>Over the hardest backgrounds</h2>
+<p>Dark mode over a white window, and light mode over a black one. The glass turns mid-grey there, so the icons lighten or darken just enough to stay clear. Everywhere else they keep their normal colours.</p>
+<div class="row" id="hard"></div>
+
+<h2>Windows Update and weather, every state</h2>
+<p>Orange, red and green stay the strongest colours in the panel.</p>
+<div id="states"></div>
+
+<h2>Close up</h2>
+<p>The same drawings, four times larger.</p>
+<div id="big"></div>
+
+<h2>High contrast mode</h2>
+<p>The plain icons, in the colours Windows' contrast theme sets.</p>
+<div class="row" id="hc"></div>
+
+<h2>Contrast against the panel</h2>
+<p>The lowest figure for any part that forms the icon's outline. The aim is at least 3.0 everywhere.</p>
+<div class="wrap"><table id="table"></table></div>
+</main>
+<script>
+{
+// ---------- colour sums, the same as Porta's (Readability.cs, StatusColours) ----------
+const rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16));
+const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2,'0')).join('');
+const mix = (a,b,t) => a.map((v,i) => v + (b[i]-v)*t);
+const lin = v => { v/=255; return v<=.04045 ? v/12.92 : ((v+.055)/1.055)**2.4; };
+const lum = c => .2126*lin(c[0]) + .7152*lin(c[1]) + .0722*lin(c[2]);
+const con = (a,b) => { const x=lum(a), y=lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); };
+const W=[255,255,255], K=[0,0,0];
+const TINT = {dark:rgb('#12141c'), light:rgb('#f7f7fa')};
+// The panel's colour over a background: the glass, thick enough for 4.5:1 text, then the panel's thin white layer.
+function panelOver(bg, mode) {
+  let c = .025 + .6 * .45**1.25; // default opacity, 45
+  const text = g => mode==='dark' ? W : g.map(v => v*(1-228/255));
+  while (c<1) { const g=mix(bg,TINT[mode],c); if (con(text(g),g)>=4.5) break; c+=.005; }
+  return mix(mix(bg,TINT[mode],c), W, mode==='dark' ? .05 : .22);
+}
+
+// ---------- shapes, in the 18 x 18 box the icons have now ----------
+const R = (x,y,w,h,r=0) => r ? `M${x+r},${y} H${x+w-r} A${r},${r} 0 0 1 ${x+w},${y+r} V${y+h-r} A${r},${r} 0 0 1 ${x+w-r},${y+h} H${x+r} A${r},${r} 0 0 1 ${x},${y+h-r} V${y+r} A${r},${r} 0 0 1 ${x+r},${y} Z` : `M${x},${y} H${x+w} V${y+h} H${x} Z`;
+const C = (x,y,r,q=r) => `M${x-r},${y} A${r},${q} 0 1 1 ${x+r},${y} A${r},${q} 0 1 1 ${x-r},${y} Z`;
+const P = (a,r,cx=9,cy=9) => { const t=a*Math.PI/180; return (cx+r*Math.cos(t)).toFixed(2)+','+(cy+r*Math.sin(t)).toFixed(2); };
+const gear = () => { let d=''; for (let i=0;i<8;i++) { const a=i*45; d += (i?'L':'M')+P(a-15,6.2)+' L'+P(a-10,8.2)+' L'+P(a+10,8.2)+' L'+P(a+15,6.2)+' '; } return d+'Z'; };
+// A thick arc with an arrowhead: half of the sync symbol.
+const sweep = (a,b) => `M${P(a,7.4)} A7.4,7.4 0 0 1 ${P(b,7.4)} L${P(b,9.1)} L${P(b+36,6.1)} L${P(b,3.1)} L${P(b,4.8)} A4.8,4.8 0 0 0 ${P(a,4.8)} Z`;
+const rays = (cx,cy,r0,r1,w) => { let d=''; for (let i=0;i<8;i++) { const a=i*45*Math.PI/180, x=Math.cos(a), y=Math.sin(a), p=(r,s)=>(cx+r*x-s*y).toFixed(2)+','+(cy+r*y+s*x).toFixed(2); d+=`M${p(r0,-w)} L${p(r1,-w)} L${p(r1,w)} L${p(r0,w)} Z `; } return d; };
+const cloud = (x,y,s) => { const n=(v,o)=>(o+v*s).toFixed(2), a=r=>(r*s).toFixed(2);
+  return [`M${n(4.2,x)},${n(14.5,y)} H${n(14,x)} A${a(3.3)},${a(3.3)} 0 0 0 ${n(13.6,x)},${n(7.95,y)} A${a(5)},${a(5)} 0 0 0 ${n(3.9,x)},${n(8.1,y)} A${a(3.2)},${a(3.2)} 0 0 0 ${n(4.2,x)},${n(14.5,y)} Z`,
+          `M${n(4.2,x)},${n(14.5,y)} H${n(14,x)} A${a(3.3)},${a(3.3)} 0 0 0 ${n(17.2,x)},${n(10.7,y)} C${n(14,x)},${n(12.6,y)} ${n(6,x)},${n(12.8,y)} ${n(1.1,x)},${n(10.7,y)} A${a(3.2)},${a(3.2)} 0 0 0 ${n(4.2,x)},${n(14.5,y)} Z`]; };
+const drop = (x,y) => `M${x},${y} C${x+.5},${y+1.3} ${x+1.4},${y+2} ${x+1.4},${y+3} A1.4,1.4 0 0 1 ${x-1.4},${y+3} C${x-1.4},${y+2} ${x-.5},${y+1.3} ${x},${y} Z`;
+const flake = (x,y) => { let d=''; for (let i=0;i<3;i++) { const a=i*60*Math.PI/180, c=Math.cos(a), s=Math.sin(a), p=(r,w)=>(x+r*c-w*s).toFixed(2)+','+(y+r*s+w*c).toFixed(2); d+=`M${p(-2.6,-.55)} L${p(2.6,-.55)} L${p(2.6,.55)} L${p(-2.6,.55)} Z `; } return d; };
+
+// Roles: m main, s second shade (both can form the outline); the rest sit inside: l light detail, k dark detail, others named.
+const [big1,big2]=cloud(0,-.9,1), [mid1,mid2]=cloud(1.1,-3,.86), [low1,low2]=cloud(-.6,3.6,.92);
+const ICONS = {
+  Documents:[['m','M4.5,1 H11 V5 H15 V15.5 A1.5,1.5 0 0 1 13.5,17 H4.5 A1.5,1.5 0 0 1 3,15.5 V2.5 A1.5,1.5 0 0 1 4.5,1 Z'],['s','M11,1 L15,5 H11 Z'],['l',R(5.5,7.4,7,1.4,.7)+R(5.5,10.2,7,1.4,.7)+R(5.5,13,4.4,1.4,.7)]],
+  Downloads:[['s','M1.5,11 H4.3 V14.2 H13.7 V11 H16.5 V15.4 A1.6,1.6 0 0 1 14.9,17 H3.1 A1.6,1.6 0 0 1 1.5,15.4 Z'],['m','M7.2,1 H10.8 V6 H14.2 L9,12 L3.8,6 H7.2 Z']],
+  Music:[['m',C(5,14.3,3,2.6)+C(12.5,12.5,3,2.6)+R(6,4,2,10.3)+R(13.5,2.5,2,10)],['s','M6,3.3 L15.5,1 V5 L6,7.3 Z']],
+  Pictures:[['m',R(1,2,16,14,2)],['k',R(3,4,12,10,.6)],['sun',C(6.3,7,1.7)],['s','M3,14 V12.2 L6,9.8 L8.2,11.5 L11.4,7.8 L15,11.6 V14 Z']],
+  'Your folder':[['s','M1,4 A1.5,1.5 0 0 1 2.5,2.5 H6.6 L8.6,4.5 H15.5 A1.5,1.5 0 0 1 17,6 V9 H1 Z'],['m',R(1,6.2,16,9.8,1.5)],['k',C(9,9.1,1.6)+'M5.9,14.4 A3.1,3.1 0 0 1 12.1,14.4 Z']],
+  PC:[['m',R(1,2,16,11,1.6)],['l',R(2.8,3.8,12.4,7.4,.5)],['s',R(7.4,13,3.2,2.4)+R(5,15,8,1.8,.9)]],
+  'Control Panel':[['m',R(1,2,16,14,2.4)],['s',R(3.6,5.6,10.8,1.6,.8)+R(3.6,10.8,10.8,1.6,.8)],['l',C(11.2,6.4,2)+C(6.8,11.6,2)]],
+  Settings:[['m',gear()],['s',C(9,9,4.2)],['l',C(9,9,2.7)]],
+  'Run…':[['m',R(1,2,16,14,2)],['k',R(2.6,5.4,12.8,9,.7)],['go','M4.4,7.8 L5.5,6.7 L8.5,9.7 L5.5,12.7 L4.4,11.6 L6.3,9.7 Z '+R(9,11.3,4,1.5,.6)]],
+  'Windows Update':[['m',sweep(195,322)],['s',sweep(15,142)]],
+};
+const sun=(cx,cy,k)=>[['sunS',rays(cx,cy,5.6*k,8.3*k,.85*k)],['sunM',C(cx,cy,4.2*k)]];
+const moon=(x,y,k)=>[['moonM',`M${x+6*k},${y} A${8*k},${8*k} 0 1 0 ${x+15.6*k},${y+10.6*k} A${6.9*k},${6.9*k} 0 0 1 ${x+6*k},${y} Z`]];
+const WEATHER = {
+  'Sunny':sun(9,9,1), 'Clear night':moon(1,1,1),
+  'Partly cloudy':[...sun(12.2,5.8,.68),['m',low1],['s',low2]], 'Partly cloudy night':[...moon(8.4,.4,.58),['m',low1],['s',low2]],
+  'Cloudy':[['m',big1],['s',big2]],
+  'Fog':[['m',R(2,3.4,12,2.2,1.1)+R(4,12.4,12,2.2,1.1)],['s',R(1,7.9,16,2.2,1.1)]],
+  'Rain':[['m',mid1],['s',mid2],['rain',drop(5.6,12.4)+drop(11.8,12.4)]],
+  'Snow':[['m',mid1],['s',mid2],['snow',flake(5.4,14.7)+flake(12.2,14.7)]],
+  'Storm':[['m',mid1],['s',mid2],['bolt','M9.8,10.6 L5.8,14.6 H8.4 L7.4,17.8 L12.2,13.4 H9.5 L11,10.6 Z']],
+};
+
+// ---------- colours: normal ones for dark and light mode ----------
+const COL = { dark:{
+  Documents:{m:'#6fa3e0',s:'#b7d2f3',l:'#f2f7fd'}, Downloads:{m:'#74b892',s:'#a9d3bb'}, Music:{m:'#dd8aa6',s:'#efb9ca'},
+  Pictures:{m:'#62b0b0',s:'#8fcccb',k:'#1b4447',sun:'#edcb6a'}, 'Your folder':{m:'#e2c06c',s:'#c9a24e',k:'#5b4315'},
+  PC:{m:'#93a6bd',s:'#b4c2d2',l:'#c4e4f8'}, 'Control Panel':{m:'#a892d6',s:'#7a63ad',l:'#ebe4fa'},
+  Settings:{m:'#a3afbd',s:'#6f7c8c',l:'#c4e4f8'}, 'Run…':{m:'#94a1b2',k:'#1a212b',go:'#7cc79a'},
+  'Windows Update':{m:'#6fb0de',s:'#a6d0ee'},
+  Weather:{m:'#c3d0e0',s:'#9db0c8',sunM:'#ecca6b',sunS:'#dcb452',moonM:'#ddd3a6',rain:'#79aee6',snow:'#eef4fb',bolt:'#ecca6b'} },
+ light:{
+  Documents:{m:'#3f74b8',s:'#28528a',l:'#eef4fc'}, Downloads:{m:'#3b8059',s:'#27613f'}, Music:{m:'#b2506f',s:'#8a3551'},
+  Pictures:{m:'#2f8080',s:'#76b8b7',k:'#174648',sun:'#edcb6a'}, 'Your folder':{m:'#94701c',s:'#775812',k:'#fdf3d8'},
+  PC:{m:'#5b6f88',s:'#42546a',l:'#c4e4f8'}, 'Control Panel':{m:'#7a5fae',s:'#b9a7dc',l:'#f3eefc'},
+  Settings:{m:'#616d7c',s:'#8b98a8',l:'#cbe8fa'}, 'Run…':{m:'#4b5666',k:'#1f2732',go:'#7cc79a'},
+  'Windows Update':{m:'#2f73ad',s:'#1f5585'},
+  Weather:{m:'#6b7f97',s:'#506379',sunM:'#a07414',sunS:'#85600f',moonM:'#7a6b2c',rain:'#336fb0',snow:'#5b7f9f',bolt:'#94701c'} } };
+const BADGE = { dark:{Orange:'#f78c2a',Red:'#ff635a',Green:'#6ccb5f'}, light:{Orange:'#b84d00',Red:'#c42b1c',Green:'#0f7b0f'} };
+// Parts that can form the outline; the others are drawn on top of the main shape.
+const INSIDE = {Pictures:['s'],'Control Panel':['s'],Settings:['s']};
+const outline = (name,role) => /^(m|s|sunM|sunS|moonM|rain|snow|bolt)$/.test(role) && !(INSIDE[name]||[]).includes(role);
+
+// Moves an icon's colours towards white (dark mode) or black (light mode) only as far as 3:1 on this panel needs.
+function fit(name, mode, panel) {
+  const base = COL[mode][name], end = mode==='dark' ? W : K, out = {};
+  for (const [k,v] of Object.entries(base)) if (outline(name,k)) {
+    let c=rgb(v), t=0; while (con(c,panel)<3.05 && t<1) { t+=.02; c=mix(rgb(v),end,t); } out[k]=c;
+  }
+  for (const [k,v] of Object.entries(base)) if (!out[k]) {
+    // A detail that has come too close to the shape under it takes that shape's opposite instead.
+    let c=rgb(v); const on = (k==='go'||k==='sun'||(name==='Pictures'&&k==='s')) ? rgb(base.k) : out.m;
+    if (con(c,on)<1.6) c = lum(on)>.35 ? mix(rgb(COL[mode][name].m),K,.62) : mix(rgb(COL[mode][name].m),W,.8);
+    out[k]=c;
+  }
+  return Object.fromEntries(Object.entries(out).map(([k,c])=>[k,hex(c)]));
+}
+const badge = (state,mode,panel) => { if(!state) return ''; const g={Orange:'M15.5,13.4 V15.9 M15.5,17.55 V17.6',Green:'M13.6,15.6 L14.9,16.9 L17.4,14.2',Red:''}[state];
+  return `<circle cx="15.5" cy="15.5" r="4.75" fill="none" stroke="${hex(panel)}" stroke-width="1.5"/><circle cx="15.5" cy="15.5" r="4" fill="${BADGE[mode][state]}"/>`+(g?`<path d="${g}" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>`:''); };
+function icon(parts, name, mode, panel, state='', size=18) {
+  const c=fit(name,mode,panel);
+  return `<svg class="i" viewBox="0 0 18 18" style="width:${size}px;height:${size}px" aria-hidden="true">${parts.map(([r,d])=>`<path d="${d}" fill="${c[r]}"/>`).join('')}${badge(state,mode,panel)}</svg>`;
+}
+
+// ---------- the panel ----------
+const GLYPH={Documents:'E8A5',Downloads:'E896',Music:'E8D6',Pictures:'E8B9','Your folder':'E77B',PC:'E977','Control Panel':'E9E9',Settings:'E713','Run…':'E756'};
+const ch=h=>`&#x${h};`;
+function panel(mode, back, kind) {
+  const p = kind==='hc' ? K : panelOver(back,mode), d = mode==='dark', hc = kind==='hc';
+  const text2 = hc?'#fff':d?'rgba(255,255,255,.77)':'rgba(0,0,0,.61)', text3 = hc?'#fff':d?'rgba(255,255,255,.54)':'rgba(0,0,0,.45)', text1=hc||d?'#fff':'rgba(0,0,0,.89)';
+  const colour = kind==='new';
+  const rows = Object.keys(GLYPH).map(n=>`<div class="r">${colour?icon(ICONS[n],n,mode,p):`<span class="f">${ch(GLYPH[n])}</span>`}<span>${n}</span></div>`).join('');
+  const blue = hc?'#fff':d?'#4cc2ff':'#0067c0', cl=hc?'#fff':d?'#a8beda':'#4a688c';
+  const upd = colour ? icon(ICONS['Windows Update'],'Windows Update',mode,p,'Orange') : `<span class="f" style="color:${blue}">${ch('E895')}<svg viewBox="0 0 18 18">${badge('Orange',mode,p)}</svg></span>`;
+  const wx = colour ? icon(WEATHER['Partly cloudy'],'Weather',mode,p) : `<span class="f"><span style="position:absolute;right:0;top:0;font-size:11px;line-height:11px;color:${hc?'#fff':d?'#ffb938':'#b45f00'}">${ch('E706')}</span><svg viewBox="0 0 18 18"><g transform="translate(0 4) scale(.778)"><path d="M4.6,14 L13.6,14 A3.1,3.1 0 0 0 13.14,7.83 A4.6,4.6 0 0 0 4.03,8.05 A3,3 0 0 0 4.6,14 Z" fill="${hc?'none':d?'#6e8db573':'#4a688c46'}" stroke="${cl}" stroke-width="1.5"/></g></svg></span>`;
+  return `<div class="panel ${mode}" style="background:${hex(p)};color:${text2}${hc?';border:1px solid #fff':''}">
+<div class="photo" style="background:${d?'#ffffff1a':'#00000012'};color:${text1}">P</div><div class="name" style="color:${text1}">Your name</div>${rows}
+<div class="r two">${upd}<span>Windows Update<small style="color:${text3}">Updates available</small></span></div>
+<div class="r two">${wx}<span>41° Partly cloudy<small style="color:${text3}">Townname · H 45° L 32°</small></span></div>
+<div class="foot" style="color:${text1}"><span style="margin-left:9px;font-size:14px">${ch('F8A6')}</span><span class="pill" style="background:${d?'#ffffff17':'#0000000f'}"><span>${ch('E708')}</span><span>${ch('E7E8')}</span></span></div></div>`;
+}
+const fig=(t,h)=>`<figure><figcaption>${t}</figcaption>${h}</figure>`, $=id=>document.getElementById(id);
+const night=rgb('#26364a'), day=rgb('#a9c3dc'); // everyday wallpapers
+$('pairs').innerHTML = fig('Dark mode, now',panel('dark',night,'old'))+fig('Dark mode, new',panel('dark',night,'new'))+fig('Light mode, now',panel('light',day,'old'))+fig('Light mode, new',panel('light',day,'new'));
+$('hard').innerHTML = fig('Dark mode over white, now',panel('dark',W,'old'))+fig('Dark mode over white, new',panel('dark',W,'new'))+fig('Light mode over black, now',panel('light',K,'old'))+fig('Light mode over black, new',panel('light',K,'new'));
+$('hc').innerHTML = fig('Contrast theme',panel('dark',K,'hc'));
+for (const [mode,back] of [['dark',night],['light',day]]) {
+  const p=panelOver(back,mode), st=`style="background:${hex(p)};color:${mode==='dark'?'#fffc':'#000b'}"`;
+  $('states').insertAdjacentHTML('beforeend',`<div class="strip" ${st}>${[['','No status'],['Green','Up to date'],['Orange','Updates available'],['Red','Restart needed']].map(([s,t])=>`<div>${icon(ICONS['Windows Update'],'Windows Update',mode,p,s)}${t}</div>`).join('')}${Object.keys(WEATHER).map(n=>`<div>${icon(WEATHER[n],'Weather',mode,p)}${n}</div>`).join('')}</div>`);
+  $('big').insertAdjacentHTML('beforeend',`<div class="strip big" ${st}>${Object.keys(ICONS).map(n=>`<div>${icon(ICONS[n],n,mode,p,'',72)}${n}</div>`).join('')}${['Sunny','Partly cloudy','Rain'].map(n=>`<div>${icon(WEATHER[n],'Weather',mode,p,'',72)}${n}</div>`).join('')}</div>`);
+}
+
+// ---------- checks ----------
+const cases=[['Dark, everyday','dark',night],['Dark over black','dark',K],['Dark over white','dark',W],['Light, everyday','light',day],['Light over white','light',W],['Light over black','light',K]];
+const names=[...Object.keys(ICONS),'Weather'];
+let low=99; const body=names.map(n=>`<tr><td>${n}</td>${cases.map(([,m,b])=>{ const p=panelOver(b,m), c=fit(n,m,p), v=Math.min(...Object.keys(c).filter(k=>outline(n,k)).map(k=>con(rgb(c[k]),p))); low=Math.min(low,v); return `<td class="${v<3?'bad':''}">${v.toFixed(1)}</td>`; }).join('')}</tr>`).join('');
+$('table').innerHTML=`<thead><tr><th>Icon</th>${cases.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${body}</tbody>`;
+// Colour strength (OKLab chroma): no icon part may be stronger than the weakest badge.
+const chroma=h=>{ const [r,g,b]=rgb(h).map(lin), l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b), m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b), s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b); return Math.hypot(1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s); };
+const worst={}; for (const [,m,b] of cases) for (const n of names) for (const [k,v] of Object.entries(fit(n,m,panelOver(b,m)))) { const c=chroma(v); if(!(c<=(worst[m]?.[0]??0))) worst[m]=[c,n+' '+k]; }
+document.body.dataset.checks=JSON.stringify({lowest:low.toFixed(2),strongestIcon:worst,badges:Object.fromEntries(Object.entries(BADGE).map(([m,o])=>[m,Object.values(o).map(h=>chroma(h).toFixed(3))]))});
+}
+</script>
+</body>
+</html>
