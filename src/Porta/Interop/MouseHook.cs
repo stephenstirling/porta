@@ -14,9 +14,10 @@ internal sealed class MouseHook : IDisposable
     private readonly Native.LowLevelKeyboardProc _callback; // kept in a field so the GC can't collect it
     private readonly uint _ourProcess = (uint)Environment.ProcessId;
     private IntPtr _hook;
+    private const int TimeOffset = 16; // of MSLLHOOKSTRUCT.time: after the position, mouseData and flags
 
-    /// <summary>Raised on the thread that installed the hook, after the click has already gone through.</summary>
-    public event Action? ClickedElsewhere;
+    /// <summary>Raised on the thread that installed the hook, after the click has already gone through, with the time Windows gave the click.</summary>
+    public event Action<uint>? ClickedElsewhere;
 
     public MouseHook() => _callback = OnMouse;
 
@@ -45,7 +46,7 @@ internal sealed class MouseHook : IDisposable
             var window = Native.WindowFromPoint(point);
             // Our own windows (the menu, its pop-ups and right-click menus) are not "elsewhere".
             if (window != IntPtr.Zero && Native.GetWindowThreadProcessId(window, out uint process) != 0 && process != _ourProcess)
-                ClickedElsewhere?.Invoke();
+                ClickedElsewhere?.Invoke((uint)Marshal.ReadInt32(lParam, TimeOffset));
         }
         return Native.CallNextHookEx(_hook, nCode, wParam, lParam);
     }

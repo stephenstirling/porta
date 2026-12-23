@@ -49,7 +49,16 @@ internal sealed class StartButtonHook : IDisposable
     [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
 
     /// <summary>Raised on the hook's own thread; the receiver must hand the work to the UI thread.</summary>
-    public event Action? StartClicked;
+    public event Action<StartClick>? StartClicked;
+
+    /// <param name="Id">Its number in <see cref="Guard"/>.</param>
+    /// <param name="Time">The time Windows gave the press; every hook sees the same one.</param>
+    public readonly record struct StartClick(int Id, uint Time, bool Touch);
+
+    public StartClickGuard Guard { get; } = new();
+
+    /// <summary>Asked on the hook's thread, so it must be quick.</summary>
+    public Func<bool> MenuVisible { get; set; } = () => false;
 
     private readonly HookProc _callback; // kept in a field so the GC can't collect it
     private readonly ManualResetEventSlim _stopFinder = new();
@@ -120,8 +129,13 @@ internal sealed class StartButtonHook : IDisposable
                     var info = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
                     if (IsRealClick(info) && IsOverStartButton(info.pt))
                     {
+                        if (Guard.Take(MenuVisible) is not int id)
+                        {
+                            ThreadPool.QueueUserWorkItem(_ => Porta.Services.Log.Write("Start clicked: let through to Windows, because the menu didn't open last time"));
+                            return CallNextHookEx(_hook, nCode, wParam, lParam);
+                        }
                         _swallowNextUp = true;
-                        StartClicked?.Invoke();
+                        StartClicked?.Invoke(new StartClick(id, info.time, IsTouch(info)));
                         return 1;
                     }
                 }
@@ -141,7 +155,9 @@ internal sealed class StartButtonHook : IDisposable
 
     /// <summary>Mouse, touch or pen; not clicks that another program made up with SendInput.</summary>
     private static bool IsRealClick(MSLLHOOKSTRUCT info) =>
-        (info.flags & LLMHF_INJECTED) == 0 || ((uint)info.dwExtraInfo & SignatureMask) == TouchPenSignature;
+        (info.flags & LLMHF_INJECTED) == 0 || IsTouch(info);
+
+    private static bool IsTouch(MSLLHOOKSTRUCT info) => ((uint)info.dwExtraInfo & SignatureMask) == TouchPenSignature;
 
     private bool IsOverStartButton(Native.POINT pt)
     {
@@ -219,15 +235,17 @@ internal sealed class StartButtonHook : IDisposable
             if (TryReadRect(f)) found.Add(f);
         }
         _buttons = found.Select(f => f.Rect).ToArray();
+        var places = string.Concat(found.Select(f => $" [{f.Rect.Left},{f.Rect.Top} {f.Rect.Right - f.Rect.Left}x{f.Rect.Bottom - f.Rect.Top}]"));
         if (found.Count != _loggedCount)
-        {
-            _loggedCount = found.Count;
-            Porta.Services.Log.Write($"Start button hook: {found.Count} of {taskbars.Count} taskbar Start buttons found" +
-                string.Concat(found.Select(f => $" [{f.Rect.Left},{f.Rect.Top} {f.Rect.Right - f.Rect.Left}x{f.Rect.Bottom - f.Rect.Top}]")));
-        }
+            Porta.Services.Log.Write($"Start button hook: {found.Count} of {taskbars.Count} taskbar Start buttons found" + places);
+        else if (places != _loggedPlaces)
+            Porta.Services.Log.Write("Start button hook: the button moved to" + places); // a centred taskbar shifts as apps open
+        _loggedCount = found.Count;
+        _loggedPlaces = places;
     }
 
     private int _loggedCount = -1; // the finder thread only
+    private string _loggedPlaces = "";
 
     private static List<IntPtr> FindTaskbars()
     {
