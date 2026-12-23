@@ -249,7 +249,8 @@ Porta has no telemetry. These search features go online, and only while they're 
 - **Weather** (`ShowWeather`, **on** by default, also for settings from earlier versions; "Show weather" switch in the
   palette pop-up, saved and included in settings backups, turned back on by Reset appearance): the weather row under
   Windows Update asks the free Open-Meteo service (`api.open-meteo.com`, no account or key) for the weather, at most
-  every 30 minutes, with the `Porta/<version>` User-Agent.
+  every 30 minutes, with the `Porta/<version>` User-Agent. One request brings everything the row and its card show: the
+  weather now, the coming hours and days, wind, humidity, sunrise and sunset.
   **Only rough coordinates or the ZIP code are sent, to Open-Meteo, and nothing else.**
   The place comes from Windows' location service; Windows may ask once for permission,
   the first time the menu opens (never at startup). The coordinates are rounded to about 1 km before they leave the PC,
@@ -257,7 +258,8 @@ Porta has no telemetry. These search features go online, and only while they're 
   (CC BY 4.0). When location is off or refused, the ZIP code or city typed under "Show weather" is sent to Open-Meteo's
   geocoding (`geocoding-api.open-meteo.com`) to find the town, and its rounded coordinates are then used the same way;
   with neither, the row says "Set your location" and sends nothing.
-  The location is never guessed from your internet connection. Clicking the row opens a weather search for the town in your chosen search engine.
+  The location is never guessed from your internet connection. Clicking the row opens the card and sends nothing;
+  **Full forecast** on the card opens a weather search for the town in your chosen search engine. The forecast is kept only in memory.
   To turn it off, open Porta's settings (the sliders button at the bottom of the right panel) and switch off
   **Show weather**: Porta then never asks for the location and sends nothing.
 

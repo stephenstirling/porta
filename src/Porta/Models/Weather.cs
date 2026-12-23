@@ -17,7 +17,11 @@ public sealed record IconLayer(string Glyph, double Size, HorizontalAlignment Ho
                                WeatherTint Tint, double OffsetX = 0);
 
 /// <summary>The weather now and today's high and low, in the unit they were asked for.</summary>
-public sealed record WeatherReport(double Temperature, int Code, bool IsDay, double High, double Low, TemperatureUnit Unit);
+public sealed record WeatherReport(double Temperature, int Code, bool IsDay, double High, double Low, TemperatureUnit Unit)
+{
+    /// <summary>The hours, days and details for the card; null when Open-Meteo left any of it out (the row still works).</summary>
+    public WeatherForecast? Forecast { get; init; }
+}
 
 /// <summary>What the weather row shows, worked out from Open-Meteo's answer (WMO weather codes).</summary>
 public static class WeatherText

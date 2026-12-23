@@ -373,6 +373,7 @@ public sealed partial class MenuWindow : Window
             _confirmDialog?.Hide(); // don't leave a Restart/Shut down question waiting in the hidden menu
             _excludeDialog?.Hide();
             PaletteFlyout.Hide(); // its Closed handler saves the glass settings; hiding the window alone never closes it
+            WeatherFlyout.Hide();
         }
         finally
         {
@@ -2186,6 +2187,7 @@ public sealed partial class MenuWindow : Window
         WeatherIcon.Children.Clear();
         if (now is null)
         {
+            RefreshOpenWeatherCard(); // nothing left to show in it
             if (!askForPlace) return;
             // Location off or refused and no ZIP code or city: the row asks for one.
             WeatherIcon.Children.Add(_coloredIcons ? ColoredIcon(PanelIcons.Cloud) : WeatherIconPart(
@@ -2200,8 +2202,11 @@ public sealed partial class MenuWindow : Window
         if (_coloredIcons) WeatherIcon.Children.Add(ColoredIcon(PanelIcons.Weather(kind, now.Report.IsDay)));
         else foreach (var layer in WeatherText.Icon(kind, now.Report.IsDay)) WeatherIcon.Children.Add(WeatherIconPart(layer));
         WeatherHeadline.Text = WeatherText.Headline(now.Report);
-        WeatherDetails.Text = WeatherText.Details(now.Place.Name, now.Report);
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WeatherRow, WeatherText.Spoken(now.Place.Name, now.Report));
+        var extra = ForecastText.Extra(now.Report, now.PlaceTime(DateTime.UtcNow), System.Globalization.CultureInfo.CurrentCulture);
+        WeatherDetails.Text = extra ?? WeatherText.Details(now.Place.Name, now.Report);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WeatherRow,
+            WeatherText.Spoken(now.Place.Name, now.Report) + (extra is null ? "" : ". " + extra));
+        RefreshOpenWeatherCard();
     }
 
     /// <summary>
@@ -2244,11 +2249,7 @@ public sealed partial class MenuWindow : Window
 
     private void Weather_Click(object sender, RoutedEventArgs e)
     {
-        if (WeatherService.Current is { } now)
-        {
-            HideMenu();
-            Launcher.Open(WeatherService.ClickUrl(now.Place, App.Settings.Current.WebSearchEngine));
-        }
+        if (WeatherService.Current is not null) OpenWeatherCard();
         else if (WeatherService.NeedsPlace)
         {
             // "Set your location": open Porta's settings at the ZIP code box.

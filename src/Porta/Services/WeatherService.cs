@@ -5,7 +5,11 @@ using Windows.Devices.Geolocation;
 namespace Porta.Services;
 
 /// <summary>The weather row's last answer: where, and the weather there.</summary>
-public sealed record WeatherNow(WeatherPlace Place, WeatherReport Report, DateTime ReadAt);
+public sealed record WeatherNow(WeatherPlace Place, WeatherReport Report, DateTime ReadAt)
+{
+    /// <summary>The clock at the place, which may be in another time zone than the PC.</summary>
+    public DateTime PlaceTime(DateTime utcNow) => DateTime.SpecifyKind(utcNow + (Report.Forecast?.UtcOffset ?? TimeSpan.Zero), DateTimeKind.Unspecified);
+}
 
 /// <summary>
 /// A reading: the weather, or "needs a place" (location off or refused and no usable ZIP code or city: the row asks
@@ -28,11 +32,14 @@ public static class WeatherService
 {
     public static readonly TimeSpan RefreshAfter = TimeSpan.FromMinutes(30);
 
+    /// <summary>When reading fails, the last answer stays (the card says how old it is) until it is this old.</summary>
+    public static readonly TimeSpan KeepFor = TimeSpan.FromHours(6);
+
     private static Task? _running;
     private static DateTime _triedAt;
     private static string? _key;
 
-    /// <summary>The last weather read, or null (nothing yet, no place, or the last try failed).</summary>
+    /// <summary>The last weather read, or null (nothing yet, no place, or reading has failed for hours).</summary>
     public static WeatherNow? Current { get; private set; }
 
     /// <summary>Location is off or refused and there's no usable ZIP code or city: the row says "Set your location".</summary>
@@ -51,17 +58,22 @@ public static class WeatherService
         if (_running is { IsCompleted: false }) return _running;
         var key = KeyFor(typed, unit);
         if (!IsStale(_key, key, _triedAt, DateTime.UtcNow)) return Task.CompletedTask;
+        bool sameSettings = _key == key;
         _key = key;
         _triedAt = DateTime.UtcNow;
-        return _running = RefreshAsync(typed, unit);
+        return _running = RefreshAsync(typed, unit, sameSettings);
     }
 
-    private static async Task RefreshAsync(string? typed, TemperatureUnit unit)
+    private static async Task RefreshAsync(string? typed, TemperatureUnit unit, bool sameSettings)
     {
         var result = await ReadAsync(WindowsLocationAsync, OpenMeteo.GeocodeAsync, OpenMeteo.ForecastAsync,
                                      TownName, typed, RegionInfo.CurrentRegion.TwoLetterISORegionName, unit);
-        (Current, NeedsPlace) = (result.Now, result.NeedsPlace);
+        (Current, NeedsPlace) = (Next(Current, result, sameSettings, DateTime.UtcNow), result.NeedsPlace);
     }
+
+    /// <summary>What to show after a reading: the new weather; after a failure the last one, if it's for the same settings and not too old.</summary>
+    public static WeatherNow? Next(WeatherNow? last, WeatherResult result, bool sameSettings, DateTime now) =>
+        result.Now ?? (!result.NeedsPlace && sameSettings && last is not null && now - last.ReadAt < KeepFor ? last : null);
 
     /// <summary>
     /// Finds the place (Windows' location first, then the typed ZIP code or city) and reads its weather. No place gives
@@ -153,7 +165,7 @@ public static class WeatherService
     }
 
     /// <summary>
-    /// Where clicking the row goes: a weather search for the place in the user's chosen search engine, with the
+    /// Where "Full forecast" goes: a weather search for the place in the user's chosen search engine, with the
     /// country's name so a town that exists in several countries finds the right one.
     /// </summary>
     public static string ClickUrl(WeatherPlace place, string? engine)

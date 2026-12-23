@@ -28,8 +28,11 @@ public static class OpenMeteo
     public static string ForecastUrl(double latitude, double longitude, TemperatureUnit unit) =>
         FormattableString.Invariant(
             $"https://api.open-meteo.com/v1/forecast?latitude={Rough(latitude):0.##}&longitude={Rough(longitude):0.##}") +
-        "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min" +
-        $"&temperature_unit={(unit == TemperatureUnit.Celsius ? "celsius" : "fahrenheit")}&timezone=auto&forecast_days=1";
+        "&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m" +
+        "&hourly=temperature_2m,weather_code,is_day,precipitation_probability" +
+        "&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,sunrise,sunset" +
+        $"&temperature_unit={(unit == TemperatureUnit.Celsius ? "celsius" : "fahrenheit&wind_speed_unit=mph")}" +
+        "&timezone=auto&forecast_hours=24&forecast_days=7"; // more than the card shows, so an older answer still fills it
 
     /// <summary>
     /// The search for a typed ZIP code or city. A ZIP code alone is looked up in the PC's own country; for "Town, State"
@@ -58,9 +61,33 @@ public static class OpenMeteo
                 now.GetProperty("is_day").GetInt32() == 1,
                 daily.GetProperty("temperature_2m_max")[0].GetDouble(),
                 daily.GetProperty("temperature_2m_min")[0].GetDouble(),
-                unit);
+                unit) { Forecast = ParseDetails(root, now, daily) };
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException or FormatException)
+        {
+            return null;
+        }
+    }
+
+    private static WeatherForecast? ParseDetails(JsonElement root, JsonElement now, JsonElement daily)
+    {
+        try
+        {
+            var hourly = root.GetProperty("hourly");
+            static DateTime Time(JsonElement e) => DateTime.Parse(e.GetString()!, CultureInfo.InvariantCulture);
+            static int? Percent(JsonElement e) => e.ValueKind == JsonValueKind.Number ? (int)Math.Round(e.GetDouble()) : null;
+            var hours = hourly.GetProperty("time").EnumerateArray().Select((t, i) => new HourForecast(Time(t),
+                hourly.GetProperty("temperature_2m")[i].GetDouble(), hourly.GetProperty("weather_code")[i].GetInt32(),
+                hourly.GetProperty("is_day")[i].GetInt32() == 1, Percent(hourly.GetProperty("precipitation_probability")[i]))).ToArray();
+            var days = daily.GetProperty("time").EnumerateArray().Select((t, i) => new DayForecast(Time(t),
+                daily.GetProperty("temperature_2m_max")[i].GetDouble(), daily.GetProperty("temperature_2m_min")[i].GetDouble(),
+                daily.GetProperty("weather_code")[i].GetInt32(), Percent(daily.GetProperty("precipitation_probability_max")[i]))).ToArray();
+            return new WeatherForecast(TimeSpan.FromSeconds(root.GetProperty("utc_offset_seconds").GetInt32()),
+                now.GetProperty("apparent_temperature").GetDouble(), (int)Math.Round(now.GetProperty("relative_humidity_2m").GetDouble()),
+                now.GetProperty("wind_speed_10m").GetDouble(), (int)Math.Round(now.GetProperty("wind_direction_10m").GetDouble()),
+                Time(daily.GetProperty("sunrise")[0]), Time(daily.GetProperty("sunset")[0]), hours, days);
+        }
+        catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException or FormatException or ArgumentNullException)
         {
             return null;
         }
