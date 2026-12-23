@@ -64,13 +64,13 @@ public sealed partial class MenuWindow : Window
     private CancellationTokenSource? _archiveSearch;
     private ContentDialog? _excludeDialog;
     private DateTime _pictureStamp;
-    private bool _isOpen;
     private bool _dragging; // a pinned app is being dragged to a new place
     private long _shownAt; // Environment.TickCount64 when the menu last opened
     private Rgb[]? _behind; // the colours behind the menu when it last opened, in memory only (Keep text readable)
     private bool _behindUnread; // ... and the screen couldn't be read then, so the readability floor applies
     private int _readabilityLogs; // the first few openings log how long reading the screen took
     private long _closedByFocusAt; // ... and when focus loss last closed it (0 = never)
+    private uint? _closedByClick; // the time of the click elsewhere that last closed it
     private readonly MouseHook _outsideClicks = new();
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _focusTimer;
     private const int FocusGraceMs = 150; // focus loss this soon after opening is the menu still being activated
@@ -110,7 +110,7 @@ public sealed partial class MenuWindow : Window
         // A plain tool window, so title-bar add-ons (e.g. DisplayFusion's buttons) don't draw over the menu.
         Native.MakeToolWindow(_hwnd);
 
-        AppWindow.Closing += (_, e) => { e.Cancel = true; HideMenu(); }; // Alt+F4 hides instead of quitting
+        AppWindow.Closing += (_, e) => { e.Cancel = true; HideMenu("Alt+F4"); }; // Alt+F4 hides instead of quitting
         Activated += (_, e) =>
         {
             if (e.WindowActivationState == WindowActivationState.Deactivated) OnFocusLost();
@@ -119,7 +119,7 @@ public sealed partial class MenuWindow : Window
         _focusTimer.Interval = TimeSpan.FromMilliseconds(FocusCheckMs);
         _focusTimer.IsRepeating = false;
         _focusTimer.Tick += (_, _) => CheckFocus();
-        _outsideClicks.ClickedElsewhere += () => DispatcherQueue.TryEnqueue(OnClickedElsewhere);
+        _outsideClicks.ClickedElsewhere += time => DispatcherQueue.TryEnqueue(() => OnClickedElsewhere(time));
 
         PinnedSections.ItemsSource = _sections;
         FolderTiles.ItemsSource = _folderTiles;
@@ -218,11 +218,37 @@ public sealed partial class MenuWindow : Window
 
     // ---------- Showing and hiding ----------
 
+    /// <summary>
+    /// Whether the menu is really on the screen, asked of Windows each time. A remembered "open" could be wrong after
+    /// something else hid the window, and the next click would then only hide an invisible menu. Any thread.
+    /// </summary>
+    public bool IsOpen => Native.IsOnScreen(_hwnd);
+
+    /// <summary>The user closed the menu, or started something from it; not raised when it only lost focus.</summary>
+    public event Action? ClosedOnPurpose;
+
     public void Toggle(bool fromMouse = false)
     {
-        if (_isOpen) HideMenu();
-        else if (fromMouse && Environment.TickCount64 - _closedByFocusAt < 400) return; // that click just closed it
+        if (IsOpen) HideMenu(fromMouse ? "tray icon clicked" : "Win key");
+        else if (fromMouse && Environment.TickCount64 - _closedByFocusAt < 400) Log.Write("tray icon clicked: that click just closed the menu");
         else ShowMenu();
+    }
+
+    /// <summary>A click on the taskbar's Start button. True when it opens the menu.</summary>
+    public bool ToggleFromStart(uint clickTime, bool touch)
+    {
+        if (IsOpen)
+        {
+            HideMenu("Start clicked");
+            return false;
+        }
+        if (StartClickGuard.ClosedTheMenu(clickTime, touch, _closedByClick, Environment.TickCount64 - _closedByFocusAt))
+        {
+            Log.Write("Start clicked: that click just closed the menu");
+            return false;
+        }
+        ShowMenu();
+        return true;
     }
 
     public void ShowMenu(string? initialQuery = null)
@@ -250,15 +276,17 @@ public sealed partial class MenuWindow : Window
         ApplyBorderColour(); // again on each opening, in case Windows' accent settings changed while it was hidden
         PlaceAboveTaskbar();
         ReadBehindMenu(); // while the menu is still hidden, on whichever screen it now opens
+        if (Native.IsWindowVisible(_hwnd) && !IsOpen) AppWindow.Hide(); // still shown on another virtual desktop: hiding it first brings it to this one
+        _shownAt = Environment.TickCount64;
+        _dragging = false;
         AppWindow.Show(true);
         Native.ForceForeground(_hwnd);
         _backdrop.OnShown();
         PlayOpenAnimation();
         SearchBox.Focus(FocusState.Programmatic);
-        _isOpen = true;
         _shownAt = Environment.TickCount64;
-        _dragging = false;
         UpdateOutsideClickWatch();
+        Log.Write(IsOpen ? "menu shown" : "menu opened, but Windows doesn't show it");
     }
 
     /// <summary>
@@ -334,15 +362,26 @@ public sealed partial class MenuWindow : Window
         visual.StartAnimation("Offset.Y", rise);
     }
 
-    public void HideMenu()
+    /// <param name="reason">For porta.log; without one, the name of the method that closes the menu ("Run_Click").</param>
+    public void HideMenu([System.Runtime.CompilerServices.CallerMemberName] string reason = "") => HideMenu(reason, onPurpose: true);
+
+    private void HideMenu(string reason, bool onPurpose)
     {
-        _confirmDialog?.Hide(); // don't leave a Restart/Shut down question waiting in the hidden menu
-        _excludeDialog?.Hide();
-        PaletteFlyout.Hide(); // its Closed handler saves the glass settings; hiding the window alone never closes it
-        _focusTimer.Stop();
-        _isOpen = false;
-        UpdateOutsideClickWatch();
-        AppWindow.Hide();
+        bool wasOpen = IsOpen;
+        try
+        {
+            _confirmDialog?.Hide(); // don't leave a Restart/Shut down question waiting in the hidden menu
+            _excludeDialog?.Hide();
+            PaletteFlyout.Hide(); // its Closed handler saves the glass settings; hiding the window alone never closes it
+        }
+        finally
+        {
+            _focusTimer.Stop();
+            AppWindow.Hide();
+            UpdateOutsideClickWatch();
+        }
+        if (wasOpen) Log.Write("menu hidden: " + reason);
+        if (onPurpose) ClosedOnPurpose?.Invoke();
     }
 
     // ---------- Closing when focus moves elsewhere ----------
@@ -352,7 +391,7 @@ public sealed partial class MenuWindow : Window
     {
         try
         {
-            if (_isOpen && App.Settings.Current.CloseWhenClickedElsewhere) _outsideClicks.Install();
+            if (IsOpen && App.Settings.Current.CloseWhenClickedElsewhere) _outsideClicks.Install();
             else _outsideClicks.Uninstall();
         }
         catch (System.ComponentModel.Win32Exception ex)
@@ -364,32 +403,34 @@ public sealed partial class MenuWindow : Window
     /// <summary>The menu stopped being the active window. Checked again shortly, because focus often comes straight back.</summary>
     private void OnFocusLost()
     {
-        if (_isOpen && App.Settings.Current.CloseWhenClickedElsewhere) _focusTimer.Start();
+        if (IsOpen && App.Settings.Current.CloseWhenClickedElsewhere) _focusTimer.Start();
     }
 
     private void CheckFocus()
     {
-        if (!_isOpen || !App.Settings.Current.CloseWhenClickedElsewhere) return;
+        if (!IsOpen || !App.Settings.Current.CloseWhenClickedElsewhere) return;
         if (_dragging) { _focusTimer.Start(); return; } // look again when the drag is over
         // Still opening: Windows is handing the menu focus. Look again once that is done.
         if (Environment.TickCount64 - _shownAt < FocusGraceMs) { _focusTimer.Start(); return; }
         // The active window is one of Porta's own (palette pop-up, right-click menu, Exclude folders, a file picker).
         if (ForegroundIsPorta()) return;
-        CloseForFocusLoss();
+        _closedByFocusAt = Environment.TickCount64; // so the tray icon click that caused this doesn't reopen it
+        HideMenu("another window became active", onPurpose: false);
     }
 
     /// <summary>A click landed on another program's window, possibly one that never takes focus.</summary>
-    private void OnClickedElsewhere()
+    private void OnClickedElsewhere(uint clickTime)
     {
-        if (!_isOpen || !App.Settings.Current.CloseWhenClickedElsewhere || _dragging) return;
+        if (!IsOpen)
+        {
+            UpdateOutsideClickWatch(); // something else hid the menu: stop watching
+            return;
+        }
+        if (!App.Settings.Current.CloseWhenClickedElsewhere || _dragging) return;
         if (Environment.TickCount64 - _shownAt < FocusGraceMs) return;
-        CloseForFocusLoss();
-    }
-
-    private void CloseForFocusLoss()
-    {
-        _closedByFocusAt = Environment.TickCount64; // so the tray icon click that caused this doesn't reopen it
-        HideMenu();
+        _closedByFocusAt = Environment.TickCount64;
+        _closedByClick = clickTime; // so the same click on Start doesn't reopen it
+        HideMenu("clicked elsewhere");
     }
 
     private static bool ForegroundIsPorta()

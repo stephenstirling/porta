@@ -79,7 +79,9 @@ public partial class App : Application
             StartTimes.Mark("menu opened: Win was pressed while Porta was loading");
         });
 
-        _startButton.StartClicked += () => _menu!.DispatcherQueue.TryEnqueue(() => _menu.Toggle(fromMouse: true)); // same guard as the tray icon: the click may already have closed it
+        _startButton.MenuVisible = () => _menu!.IsOpen;
+        _menu!.ClosedOnPurpose += _startButton.Guard.ClosedOnPurpose;
+        _startButton.StartClicked += OnStartClicked;
         Settings.Restored += () => _menu!.DispatcherQueue.TryEnqueue(ApplyStartButtonSetting);
         Settings.Restored += () =>
         {
@@ -123,6 +125,34 @@ public partial class App : Application
             InitialSearchQuery = null;
             _menu!.ShowMenu(query);
         }
+    }
+
+    /// <summary>On the hook's thread, which holds the mouse up: only hands the work on.</summary>
+    private void OnStartClicked(StartButtonHook.StartClick click)
+    {
+        var guard = _startButton.Guard;
+        _ = Task.Run(() => WatchStartClickAsync(click.Id));
+        _menu!.DispatcherQueue.TryEnqueue(() =>
+        {
+            if (guard.StillWanted(click.Id)) guard.Handled(click.Id, opens: _menu.ToggleFromStart(click.Time, click.Touch));
+        });
+    }
+
+    /// <summary>The safety net: a click on Start that Porta kept must open the menu, or the next one goes to Windows.</summary>
+    private async Task WatchStartClickAsync(int click)
+    {
+        var guard = _startButton.Guard;
+        Log.Write("Start clicked");
+        await Task.Delay(StartClickGuard.Limit).ConfigureAwait(false);
+        if (guard.Check(click, _menu!.IsOpen)) return;
+
+        Log.Write($"Start clicked, but the menu isn't open after {StartClickGuard.Limit.TotalMilliseconds:0} ms: opening it again");
+        _menu.DispatcherQueue.TryEnqueue(() =>
+        {
+            if (guard.IsLatest(click) && !_menu.IsOpen) _menu.ShowMenu();
+        });
+        await Task.Delay(StartClickGuard.Limit).ConfigureAwait(false);
+        if (!guard.Check(click, _menu.IsOpen)) Log.Write("the menu still isn't open: the next click on Start goes to Windows");
     }
 
     /// <summary>Only what the first menu needs.</summary>
@@ -319,6 +349,7 @@ public partial class App : Application
     private void ExitPorta()
     {
         WinKey.Release();
+        _startButton.Dispose(); // now, not when the process ends: a closing Porta must not keep clicks it can't answer
         _tray?.Dispose();
         Exit();
     }

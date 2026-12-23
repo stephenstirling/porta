@@ -134,6 +134,14 @@ internal static class Native
     // ---- Window frame (Windows 11; ignored on Windows 10) ----
     public const int DWMWA_NCRENDERING_POLICY = 2, DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWA_BORDER_COLOR = 34;
 
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
+    private const int DWMWA_CLOAKED = 14, DWM_CLOAKED_SHELL = 2;
+
+    /// <summary>Whether the user can really see the window: shown, and not left behind on another virtual desktop. Any thread.</summary>
+    public static bool IsOnScreen(IntPtr hwnd) =>
+        IsWindowVisible(hwnd) && !(DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && (cloaked & DWM_CLOAKED_SHELL) != 0);
+
     [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     /// <summary>
