@@ -53,6 +53,16 @@ public static class Program
         // --version, --status and --quit answer and exit before any UI or WinRT start-up.
         if (Cli.TryRun(args) is int exitCode) return exitCode;
 
+        if (args.Any(a => a.Equals(Services.SignInTask.CleanupSwitch, StringComparison.OrdinalIgnoreCase))) return Services.SignInTask.Cleanup();
+
+        // The sign-in task can't be seen in Windows' Startup settings, so Porta follows that switch for it.
+        bool early = args.Any(a => a.Equals(Services.SignInTask.EarlySwitch, StringComparison.OrdinalIgnoreCase));
+        if (early && Services.StartupRegistration.IsTurnedOffInWindows())
+        {
+            Services.Log.Write("started by the sign-in task, but Porta is turned off in Windows startup: closing");
+            return 0;
+        }
+
         App.InitialSearchQuery = PortaSearchProtocol.QueryFromArguments(args);
 
         // Hidden test switch: the update options show as if Windows had updates waiting, but only say what they would do.
@@ -65,7 +75,8 @@ public static class Program
         bool atSignIn = args.Any(a => a.Equals(Services.StartupRegistration.StartupSwitch, StringComparison.OrdinalIgnoreCase));
         if (atSignIn && Services.StartupRegistration.IntegraCurrentCopy() is { } current)
         {
-            Process.Start(new ProcessStartInfo(current, Services.StartupRegistration.StartupSwitch)
+            Process.Start(new ProcessStartInfo(current,
+                early ? $"{Services.StartupRegistration.StartupSwitch} {Services.SignInTask.EarlySwitch}" : Services.StartupRegistration.StartupSwitch)
             {
                 UseShellExecute = false,
                 WorkingDirectory = Path.GetDirectoryName(current)!,
@@ -90,7 +101,12 @@ public static class Program
         try
         {
             App.Settings.Load();
-            Services.StartTimes.Mark("settings read");
+            Services.StartTimes.Mark(early ? "settings read (started by the sign-in task)" : "settings read");
+            if (early && !App.EarlyStartWanted())
+            {
+                Services.Log.Write("started by the sign-in task, but that is switched off in Porta: closing");
+                return 0;
+            }
             Interop.WinKey.Take(() => App.Settings.Current.OpenWithWinKey);
             Services.StartTimes.Mark("Win key hook in");
         }

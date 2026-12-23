@@ -86,6 +86,9 @@ internal static class Native
     public static void PostQuitTo(uint threadId) => PostThreadMessage(threadId, WM_QUIT, UIntPtr.Zero, IntPtr.Zero);
 
     // ---- Windows and monitors ----
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string className, string? window);
+    public static bool TaskbarExists() => FindWindow("Shell_TrayWnd", null) != IntPtr.Zero;
+
     [StructLayout(LayoutKind.Sequential)]
     public struct POINT { public int X, Y; }
 

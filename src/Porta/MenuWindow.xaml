@@ -963,6 +963,13 @@
                                                FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                     <HyperlinkButton Content="Open Startup settings" Padding="0,4" Click="OpenStartupSettings_Click" />
                                 </StackPanel>
+                                <ToggleSwitch x:Name="StartEarlyToggle" Header="Start as early as possible"
+                                              Toggled="StartEarlyToggle_Toggled" />
+                                <TextBlock x:Name="StartEarlyNote" FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
+                                           Text="Starts Porta ahead of your other startup apps, with a Windows scheduled task. Doesn't need administrator rights."
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="StartEarlyProblem" FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4" Visibility="Collapsed"
+                                           Foreground="{ThemeResource SystemFillColorCautionBrush}" />
                                 <ToggleSwitch x:Name="ShowRecentToggle" Header="Show recent items"
                                               Toggled="ShowRecentToggle_Toggled" />
                                 <ToggleSwitch x:Name="ShowRecentPreviewsToggle" Header="Show previews in Recent"
