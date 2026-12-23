@@ -232,6 +232,10 @@ Porta has no telemetry. These search features go online, and only while they're 
   contains no part of what you typed. The rates are kept in memory for 12 hours, forgotten when the switch is turned
   off, and a failed request is not retried for a minute. With the switch off, a currency query just shows a hint row.
 
+- **Colored icons** (`ColoredIcons`, **on** by default; "Colored icons" switch in the palette pop-up, saved and included in
+  settings backups, turned back on by Reset appearance): Porta's own coloured drawings in the right panel. Their colours are
+  fitted to the glass so they stay visible on every tint. Off, or in Windows' high contrast mode, the plain icons are used.
+
 - **Weather** (`ShowWeather`, **on** by default, also for settings from earlier versions; "Show weather" switch in the
   palette pop-up, saved and included in settings backups, turned back on by Reset appearance): the weather row under
   Windows Update asks the free Open-Meteo service (`api.open-meteo.com`, no account or key) for the weather, at most

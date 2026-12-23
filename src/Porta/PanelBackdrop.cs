@@ -85,7 +85,7 @@ internal sealed class PanelBackdrop : SystemBackdrop
         catch (Exception) { return "unknown"; }
     }
 
-    private static bool? HighContrast()
+    internal static bool? HighContrast()
     {
         try { return new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast; }
         catch (Exception) { return null; }

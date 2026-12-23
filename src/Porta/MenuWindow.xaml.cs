@@ -313,6 +313,7 @@ public sealed partial class MenuWindow : Window
         }
         if (_backdrop.MinCoverage != minimum) _backdrop.MinCoverage = minimum;
         if (_clearBackdrop.MinCoverage != minimum) _clearBackdrop.MinCoverage = minimum;
+        ApplyPanelIcons(); // their colours are fitted to the glass
     }
 
     /// <summary>Content fades in and rises 10 px over 150 ms. The acrylic behind it belongs to the window and appears at once.</summary>
@@ -2049,6 +2050,7 @@ public sealed partial class MenuWindow : Window
         ShowRecentPreviewsToggle.IsOn = s.ShowRecentPreviews;
         ShowUserFolderToggle.IsOn = s.ShowUserFolderLink;
         ShowControlPanelToggle.IsOn = s.ShowControlPanel;
+        ColoredIconsToggle.IsOn = s.ColoredIcons;
         ShowWindowsUpdateStatusToggle.IsOn = s.ShowWindowsUpdateStatus;
         ShowWeatherToggle.IsOn = s.ShowWeather;
         WeatherPlaceBox.Text = s.WeatherPlace ?? "";
@@ -2070,6 +2072,7 @@ public sealed partial class MenuWindow : Window
         LockButton.Visibility = s.ShowLockButton ? Visibility.Visible : Visibility.Collapsed;
         ApplySleepPill(s.ShowSleepButton);
         ApplyUpdateOptions();
+        ApplyPanelIcons();
         ApplyWindowsUpdateRow();
         ApplyWeatherRow();
         RefreshRecent();
@@ -2142,7 +2145,7 @@ public sealed partial class MenuWindow : Window
         {
             if (!askForPlace) return;
             // Location off or refused and no ZIP code or city: the row asks for one.
-            WeatherIcon.Children.Add(WeatherIconPart(
+            WeatherIcon.Children.Add(_coloredIcons ? ColoredIcon(PanelIcons.Cloud) : WeatherIconPart(
                 new IconLayer(WeatherText.Cloud, 18, HorizontalAlignment.Center, VerticalAlignment.Center, WeatherTint.Cloud)));
             WeatherHeadline.Text = WeatherText.NoPlaceHeadline;
             WeatherDetails.Text = WeatherText.NoPlaceDetails;
@@ -2150,8 +2153,9 @@ public sealed partial class MenuWindow : Window
             return;
         }
 
-        foreach (var layer in WeatherText.Icon(WeatherText.KindFor(now.Report.Code), now.Report.IsDay))
-            WeatherIcon.Children.Add(WeatherIconPart(layer));
+        var kind = WeatherText.KindFor(now.Report.Code);
+        if (_coloredIcons) WeatherIcon.Children.Add(ColoredIcon(PanelIcons.Weather(kind, now.Report.IsDay)));
+        else foreach (var layer in WeatherText.Icon(kind, now.Report.IsDay)) WeatherIcon.Children.Add(WeatherIconPart(layer));
         WeatherHeadline.Text = WeatherText.Headline(now.Report);
         WeatherDetails.Text = WeatherText.Details(now.Place.Name, now.Report);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WeatherRow, WeatherText.Spoken(now.Place.Name, now.Report));
@@ -2164,7 +2168,8 @@ public sealed partial class MenuWindow : Window
     private FrameworkElement WeatherIconPart(IconLayer layer)
     {
         bool light = Root.ActualTheme == ElementTheme.Light;
-        var colour = new SolidColorBrush(StatusColours.Weather(layer.Tint, light));
+        // High contrast mode: the colour Windows' contrast theme gives the row.
+        var colour = _highContrast ? WeatherRow.Foreground : new SolidColorBrush(StatusColours.Weather(layer.Tint, light));
         FrameworkElement part = layer.Glyph == WeatherText.Cloud
             ? new Viewbox
             {
@@ -2275,6 +2280,10 @@ public sealed partial class MenuWindow : Window
         WindowsUpdateRow.Height = RowLayout.HeightFor(twoLines: status is not null);
         bool light = Root.ActualTheme == ElementTheme.Light;
         WindowsUpdateIcon.Foreground = new SolidColorBrush(StatusColours.UpdateIcon(light));
+        if (_highContrast) WindowsUpdateIcon.ClearValue(IconElement.ForegroundProperty); // the row's own colour
+        WindowsUpdateIcon.Visibility = _coloredIcons ? Visibility.Collapsed : Visibility.Visible;
+        WindowsUpdateColoredIcon.Children.Clear();
+        if (_coloredIcons) WindowsUpdateColoredIcon.Children.Add(ColoredIcon(PanelIcons.WindowsUpdate));
         var badge = showing ? WindowsUpdateRowText.Badge(state) : UpdateBadge.None;
         WindowsUpdateBadge.Visibility = badge == UpdateBadge.None ? Visibility.Collapsed : Visibility.Visible;
         if (badge != UpdateBadge.None)
@@ -3356,6 +3365,7 @@ public sealed partial class MenuWindow : Window
         GlassTintPicker.SelectedIndex = TintIndex(PortaSettings.DefaultGlassTint);
         GlassBlurToggle.IsOn = true;
         KeepReadableToggle.IsOn = true; // saved by its Toggled handler
+        ColoredIconsToggle.IsOn = true; // likewise
         ShowSleepToggle.IsOn = true; // saved by its Toggled handler
         ShowRecentPreviewsToggle.IsOn = true; // likewise
         ShowWindowsUpdateStatusToggle.IsOn = true; // likewise
