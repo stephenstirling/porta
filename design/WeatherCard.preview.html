@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Porta weather preview</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171c);--ink:light-dark(#1a1d24,#eceef2);--dim:light-dark(#596070,#a2a9b7);--line:light-dark(#d9dce3,#30343d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",sans-serif}
+main{max-width:1240px;margin:auto;padding:32px 20px 60px}
+h1{font-size:30px;line-height:1.15;font-weight:600;margin:0 0 6px}
+h2{font-size:20px;font-weight:600;margin:44px 0 4px}
+main>p{margin:0 0 16px;max-width:72ch;color:var(--dim)}
+.flow{display:flex;flex-wrap:wrap;gap:22px}
+.pair{border-radius:14px;padding:20px;display:grid;gap:10px;justify-items:center}
+.pair>b{font-weight:600;justify-self:start}
+.wall-dark{background:linear-gradient(150deg,#26364a,#3b4c66 60%,#1f2a3a)}
+.wall-light{background:linear-gradient(150deg,#a9c3dc,#cfdfee 60%,#93b3d1)}
+.dark{--t1:#fff;--t2:#ffffffc8;--t3:#ffffffa3;--line2:#ffffff17;--hov:#ffffff0f;--glass:#1b1f29;--card:#232833;--edge:#ffffff1f;--rain:#8fc0f5;--bar:#ffffff24;--focus:#fff;color:var(--t1);color-scheme:dark}
+.light{--t1:#000000e4;--t2:#000000b0;--t3:#0000009c;--line2:#00000014;--hov:#00000009;--glass:#eaf0f6;--card:#f3f6fa;--edge:#00000021;--rain:#1f5f9f;--bar:#0000001c;--focus:#000;color:var(--t1);color-scheme:light}
+/* the row, as it is in Porta today */
+.w{height:52px;width:256px;padding:0 12px;border:0;border-radius:10px;display:flex;align-items:center;gap:14px;font:14px/19px "Segoe UI Variable Text","Segoe UI",sans-serif;background:none;color:inherit;text-align:left;white-space:nowrap}
+button.w{cursor:pointer}.w:hover{background:var(--hov)}
+.w small{display:block;font-size:11px;line-height:14px;color:var(--t3)}
+.w span{overflow:hidden;text-overflow:ellipsis}.w span *{overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.ic{width:18px;height:18px;flex:none;position:relative}.ic svg{position:absolute;left:-1px;top:-1px;width:20px;height:20px}
+.rows{display:grid;grid-template-columns:minmax(150px,1fr) auto auto;gap:8px 18px;align-items:center;max-width:860px}
+.rows .p{background:var(--glass);border-radius:10px}
+.rows div:not(.p){font-size:14px}
+/* the card */
+.card{width:352px;background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:16px 16px 10px;box-shadow:0 12px 32px #00000047;font-size:13px;line-height:18px}
+.head{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center}
+.head svg{width:96px;height:96px;display:block}
+.deg{font-size:44px;line-height:46px;font-weight:300;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif}
+.cond{font-size:15px;line-height:20px;font-weight:600}
+.sub{color:var(--t2)}
+.where{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:12px;line-height:16px;color:var(--t2)}
+.where b{font-weight:600;color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.where span{white-space:nowrap}
+.hours{display:grid;grid-template-columns:repeat(8,1fr);margin:12px 0 0;padding:10px 0;border:solid var(--line2);border-width:1px 0;text-align:center;font-size:12px;line-height:16px}
+.hours svg,.day svg{width:20px;height:20px;display:block;margin:4px auto}
+.hours small{font-size:11px;color:var(--t2);display:block}
+.pct{color:var(--rain);font-size:11px;line-height:14px;min-height:14px;display:block}
+.day{display:grid;grid-template-columns:78px 24px 40px 34px 1fr 34px;align-items:center;gap:6px;height:30px;font-variant-numeric:tabular-nums}
+.day svg{margin:0}.day .pct{text-align:right}.day .lo{color:var(--t2);text-align:right}.day .hi{text-align:right}
+.track{height:4px;border-radius:2px;background:var(--bar);position:relative}
+.track i{position:absolute;inset:0;border-radius:2px;background:linear-gradient(90deg,#6fa3e0,#dcb452)}
+.light .track i{background:linear-gradient(90deg,#3f74b8,#a07414)}
+.days{padding:6px 0}
+.facts{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:8px;border-top:1px solid var(--line2);padding:10px 0}
+.facts small{display:block;font-size:11px;line-height:14px;color:var(--t2)}
+.facts span{white-space:nowrap}
+.full{width:100%;height:34px;border:0;border-radius:8px;background:var(--hov);color:inherit;font:inherit;cursor:pointer}
+.full:hover{background:var(--bar)}
+:focus-visible{outline:2px solid var(--focus,currentColor);outline-offset:1px}
+/* live demo */
+.bar{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 12px;align-items:center;font-size:14px}
+.bar select{font:inherit;padding:4px 8px}
+.stage{border-radius:14px;padding:26px;overflow-x:auto}
+.menu{width:700px;height:700px;margin:auto;border-radius:12px;background:var(--glass);border:1px solid var(--edge);display:grid;grid-template-columns:1fr 280px;position:relative}
+.left{padding:24px}.search{height:40px;border-radius:20px;background:var(--hov);border:1px solid var(--line2);padding:9px 18px;font-size:14px;line-height:20px;color:var(--t2)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 14px;margin-top:34px}.tiles i{height:52px;border-radius:12px;background:var(--hov)}
+.rail{background:#ffffff0d;border-left:1px solid var(--line2);padding:300px 12px 12px;border-radius:0 12px 12px 0}
+.light .rail{background:#ffffff38}
+.live{position:absolute;right:292px;bottom:16px}
+.pics{display:flex;flex-wrap:wrap;gap:16px 24px;padding:20px;border-radius:14px;margin-bottom:14px;background:var(--card)}
+.pics div{text-align:center;font-size:12px;color:var(--t2)}.pics svg{width:96px;height:96px;display:block}
+.scale{display:flex;flex-wrap:wrap;gap:22px;align-items:end;padding:20px;border-radius:14px}
+.hc{--t1:#fff;--t2:#fff;--t3:#fff;--line2:#fff;--hov:#000;--glass:#000;--card:#000;--edge:#fff;--rain:#fff;--bar:#555;--focus:#1aebff;color:#fff}
+.hc .track i{background:#fff}.hc .full{border:1px solid #fff}
+</style>
+</head>
+<body>
+<main>
+<h1>Weather row and card</h1>
+<p>Nothing here is built into Porta yet. The towns and weather are made up; the small icons are the ones Porta already uses.</p>
+
+<h2>Try it</h2>
+<p>Click the weather row to open the card. Esc or a click outside closes the card and the menu stays open. Tab moves to “Full forecast”.</p>
+<div class="bar"><label>Weather <select id="s"></select></label><label>Mode <select id="m"><option value="dark">Dark</option><option value="light">Light</option></select></label><label>Temperature <select id="u"><option value="F">Fahrenheit</option><option value="C">Celsius</option></select></label></div>
+<div class="stage" id="stage"></div>
+
+<h2>The row, in each state</h2>
+<p>Same two lines and size as today. Only the second line changes, and it never shows more than one of these.</p>
+<div class="rows" id="rows"></div>
+
+<h2>The card</h2>
+<p>Sun, rain, snow, storm and a clear night, each in dark and light mode.</p>
+<div class="flow" id="cards"></div>
+
+<h2>Every picture, day and night</h2>
+<p>Porta's own drawings.</p>
+<div id="pics"></div>
+
+<h2>Other states</h2>
+<p>An older forecast while Porta can't reach the service, Celsius with a 24-hour clock, and Windows' high contrast mode.</p>
+<div class="flow" id="other"></div>
+
+<h2>Size at 100%, 125% and 150%</h2>
+<p>Everything is drawn as shapes, so it stays sharp when Windows makes it larger.</p>
+<div class="scale wall-dark dark" id="scale"></div>
+</main>
+<script>
+{
+const ICON={"Sun":[["M16.3,9.04 L19,9.04 L19,10.96 L16.3,10.96 Z M15.13,13.78 L17.04,15.69 L15.69,17.04 L13.78,15.13 Z M10.96,16.3 L10.96,19 L9.04,19 L9.04,16.3 Z M6.22,15.13 L4.31,17.04 L2.96,15.69 L4.87,13.78 Z M3.7,10.96 L1,10.96 L1,9.04 L3.7,9.04 Z M4.87,6.22 L2.96,4.31 L4.31,2.96 L6.22,4.87 Z M9.04,3.7 L9.04,1 L10.96,1 L10.96,3.7 Z M13.78,4.87 L15.69,2.96 L17.04,4.31 L15.13,6.22 Z","#DCB452","#85600F"],["M5.27,10 A4.73,4.73 0 1 1 14.73,10 A4.73,4.73 0 1 1 5.27,10 Z","#ECCA6B","#A07414"]],"Moon":[["M7.75,1 A9,9 0 1 0 18.55,12.92 A7.76,7.76 0 0 1 7.75,1 Z","#DDD3A6","#7A6B2C"]],"SunBehindCloud":[["M17.88,5.75 L19.72,5.75 L19.72,7.05 L17.88,7.05 Z M17.09,8.97 L18.39,10.27 L17.47,11.19 L16.17,9.89 Z M14.25,10.68 L14.25,12.52 L12.95,12.52 L12.95,10.68 Z M11.03,9.89 L9.73,11.19 L8.81,10.27 L10.11,8.97 Z M9.32,7.05 L7.48,7.05 L7.48,5.75 L9.32,5.75 Z M10.11,3.83 L8.81,2.53 L9.73,1.61 L11.03,2.91 Z M12.95,2.12 L12.95,0.28 L14.25,0.28 L14.25,2.12 Z M16.17,2.91 L17.47,1.61 L18.39,2.53 L17.09,3.83 Z","#DCB452","#85600F"],["M10.39,6.4 A3.21,3.21 0 1 1 16.81,6.4 A3.21,3.21 0 1 1 10.39,6.4 Z","#ECCA6B","#A07414"],["M3.55,18.93 H13.69 A3.42,3.42 0 0 0 13.28,12.15 A5.18,5.18 0 0 0 3.24,12.31 A3.31,3.31 0 0 0 3.55,18.93 Z","#C3D0E0","#6B7F97"],["M3.55,18.93 H13.69 A3.42,3.42 0 0 0 17,15 C13.69,16.97 5.41,17.17 0.34,15 A3.31,3.31 0 0 0 3.55,18.93 Z","#9DB0C8","#506379"]],"MoonBehindCloud":[["M13.24,0.33 A5.22,5.22 0 1 0 19.5,7.24 A4.5,4.5 0 0 1 13.24,0.33 Z","#DDD3A6","#7A6B2C"],["M3.55,18.93 H13.69 A3.42,3.42 0 0 0 13.28,12.15 A5.18,5.18 0 0 0 3.24,12.31 A3.31,3.31 0 0 0 3.55,18.93 Z","#C3D0E0","#6B7F97"],["M3.55,18.93 H13.69 A3.42,3.42 0 0 0 17,15 C13.69,16.97 5.41,17.17 0.34,15 A3.31,3.31 0 0 0 3.55,18.93 Z","#9DB0C8","#506379"]],"Cloud":[["M4.6,15.18 H15.62 A3.71,3.71 0 0 0 15.17,7.81 A5.62,5.62 0 0 0 4.26,7.97 A3.6,3.6 0 0 0 4.6,15.18 Z","#C3D0E0","#6B7F97"],["M4.6,15.18 H15.62 A3.71,3.71 0 0 0 19.22,10.9 C15.62,13.04 6.62,13.26 1.11,10.9 A3.6,3.6 0 0 0 4.6,15.18 Z","#9DB0C8","#506379"]],"Fog":[["M3.2,4 H13.8 A1.2,1.2 0 0 1 15,5.2 V5.2 A1.2,1.2 0 0 1 13.8,6.4 H3.2 A1.2,1.2 0 0 1 2,5.2 V5.2 A1.2,1.2 0 0 1 3.2,4 Z M6.2,14 H16.8 A1.2,1.2 0 0 1 18,15.2 V15.2 A1.2,1.2 0 0 1 16.8,16.4 H6.2 A1.2,1.2 0 0 1 5,15.2 V15.2 A1.2,1.2 0 0 1 6.2,14 Z","#C3D0E0","#6B7F97"],["M2.2,9 H17.8 A1.2,1.2 0 0 1 19,10.2 V10.2 A1.2,1.2 0 0 1 17.8,11.4 H2.2 A1.2,1.2 0 0 1 1,10.2 V10.2 A1.2,1.2 0 0 1 2.2,9 Z","#9DB0C8","#506379"]],"Drizzle":[["M5.18,10.53 H14.66 A3.19,3.19 0 0 0 14.27,4.19 A4.84,4.84 0 0 0 4.89,4.34 A3.1,3.1 0 0 0 5.18,10.53 Z","#C3D0E0","#6B7F97"],["M5.18,10.53 H14.66 A3.19,3.19 0 0 0 17.75,6.85 C14.66,8.69 6.92,8.88 2.18,6.85 A3.1,3.1 0 0 0 5.18,10.53 Z","#9DB0C8","#506379"],["M9.89,13.83 C10.45,15.29 11.46,16.07 11.46,17.2 A1.58,1.58 0 0 1 8.31,17.2 C8.31,16.07 9.33,15.29 9.89,13.83 Z","#79AEE6","#336FB0"]],"Rain":[["M5.18,10.53 H14.66 A3.19,3.19 0 0 0 14.27,4.19 A4.84,4.84 0 0 0 4.89,4.34 A3.1,3.1 0 0 0 5.18,10.53 Z","#C3D0E0","#6B7F97"],["M5.18,10.53 H14.66 A3.19,3.19 0 0 0 17.75,6.85 C14.66,8.69 6.92,8.88 2.18,6.85 A3.1,3.1 0 0 0 5.18,10.53 Z","#9DB0C8","#506379"],["M6.17,13.83 C6.74,15.29 7.75,16.07 7.75,17.2 A1.58,1.58 0 0 1 4.6,17.2 C4.6,16.07 5.61,15.29 6.17,13.83 Z M13.15,13.83 C13.71,15.29 14.73,16.07 14.73,17.2 A1.58,1.58 0 0 1 11.58,17.2 C11.58,16.07 12.59,15.29 13.15,13.83 Z","#79AEE6","#336FB0"]],"Snow":[["M5.18,10.53 H14.66 A3.19,3.19 0 0 0 14.27,4.19 A4.84,4.84 0 0 0 4.89,4.34 A3.1,3.1 0 0 0 5.18,10.53 Z","#C3D0E0","#6B7F97"],["M5.18,10.53 H14.66 A3.19,3.19 0 0 0 17.75,6.85 C14.66,8.69 6.92,8.88 2.18,6.85 A3.1,3.1 0 0 0 5.18,10.53 Z","#9DB0C8","#506379"],["M3.25,15.7 L8.65,15.7 L8.65,16.9 L3.25,16.9 Z M5.12,13.66 L7.82,18.34 L6.78,18.94 L4.08,14.26 Z M7.82,14.26 L5.12,18.94 L4.08,18.34 L6.78,13.66 Z M10.9,15.7 L16.3,15.7 L16.3,16.9 L10.9,16.9 Z M12.77,13.66 L15.47,18.34 L14.43,18.94 L11.73,14.26 Z M15.47,14.26 L12.77,18.94 L11.73,18.34 L14.43,13.66 Z","#EEF4FB","#5B7F9F"]],"Storm":[["M5.18,10.53 H14.66 A3.19,3.19 0 0 0 14.27,4.19 A4.84,4.84 0 0 0 4.89,4.34 A3.1,3.1 0 0 0 5.18,10.53 Z","#C3D0E0","#6B7F97"],["M5.18,10.53 H14.66 A3.19,3.19 0 0 0 17.75,6.85 C14.66,8.69 6.92,8.88 2.18,6.85 A3.1,3.1 0 0 0 5.18,10.53 Z","#9DB0C8","#506379"],["M10.9,11.8 L6.4,16.3 L9.33,16.3 L8.2,19.9 L13.6,14.95 L10.56,14.95 L12.25,11.8 Z","#ECCA6B","#94701C"]],"Documents":[["M4.5,1 H12 V6 H17 V17.5 A1.5,1.5 0 0 1 15.5,19 H4.5 A1.5,1.5 0 0 1 3,17.5 V2.5 A1.5,1.5 0 0 1 4.5,1 Z","#6FA3E0","#3F74B8"],["M12,1 L17,6 H12 Z","#B7D2F3","#28528A"],["M6.7,8 H13.3 A0.7,0.7 0 0 1 14,8.7 V8.8 A0.7,0.7 0 0 1 13.3,9.5 H6.7 A0.7,0.7 0 0 1 6,8.8 V8.7 A0.7,0.7 0 0 1 6.7,8 Z M6.7,11 H13.3 A0.7,0.7 0 0 1 14,11.7 V11.8 A0.7,0.7 0 0 1 13.3,12.5 H6.7 A0.7,0.7 0 0 1 6,11.8 V11.7 A0.7,0.7 0 0 1 6.7,11 Z M6.7,14 H10.3 A0.7,0.7 0 0 1 11,14.7 V14.8 A0.7,0.7 0 0 1 10.3,15.5 H6.7 A0.7,0.7 0 0 1 6,14.8 V14.7 A0.7,0.7 0 0 1 6.7,14 Z","#F2F7FD","#EEF4FC"]],"WindowsUpdate":[["M1.98,7.85 A8.3,8.3 0 0 1 16.54,4.89 L18.04,3.72 L16.9,9.76 L12.76,7.85 L14.26,6.68 A5.4,5.4 0 0 0 4.78,8.6 Z","#6FB0DE","#2F73AD"],["M18.02,12.15 A8.3,8.3 0 0 1 3.46,15.11 L1.96,16.28 L3.1,10.24 L7.24,12.15 L5.74,13.32 A5.4,5.4 0 0 0 15.22,11.4 Z","#A6D0EE","#1F5585"]],"Settings":[["M16.66,8.21 L18.86,8.44 L18.86,11.56 L16.66,11.79 L15.98,13.45 L17.37,15.16 L15.16,17.37 L13.45,15.98 L11.79,16.66 L11.56,18.86 L8.44,18.86 L8.21,16.66 L6.55,15.98 L4.84,17.37 L2.63,15.16 L4.02,13.45 L3.34,11.79 L1.14,11.56 L1.14,8.44 L3.34,8.21 L4.02,6.55 L2.63,4.84 L4.84,2.63 L6.55,4.02 L8.21,3.34 L8.44,1.14 L11.56,1.14 L11.79,3.34 L13.45,4.02 L15.16,2.63 L17.37,4.84 L15.98,6.55 Z","#A3AFBD","#616D7C"],["M5.3,10 A4.7,4.7 0 1 1 14.7,10 A4.7,4.7 0 1 1 5.3,10 Z","#6F7C8C","#8B98A8"],["M7,10 A3,3 0 1 1 13,10 A3,3 0 1 1 7,10 Z","#C4E4F8","#CBE8FA"]]};
+const small=(n,mode)=>`<svg viewBox="0 0 20 20" aria-hidden="true">${ICON[n].map(p=>`<path d="${p[0]}" fill="${mode==='hc'?'#fff':mode==='light'?p[2]:p[1]}"/>`).join('')}</svg>`;
+// ---------- the large pictures: filled shapes with plain gradients, which Windows draws the same way ----------
+let uid=0;
+function big(kind,day,mode){
+  const id='g'+(++uid), L=mode==='light', defs=[], u=n=>`url(#${id}${n})`;
+  const lin=(n,a,b)=>defs.push(`<linearGradient id="${id}${n}" x1="0" y1="0" x2=".25" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`);
+  const rad=(n,a,b,c)=>defs.push(`<radialGradient id="${id}${n}" cx=".36" cy=".32" r=".8"><stop stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`);
+  L?rad('sun','#f6d36b','#dd9f25','#a86d0c'):rad('sun','#fff0b8','#f3c95a','#d99a2b');
+  L?rad('moon','#c9b56a','#a18a3c','#75621f'):rad('moon','#fdf6d8','#e6d9a2','#b8a868');
+  const heavy=kind==='Storm'||kind==='Rain';
+  if(day) L?lin('c',heavy?'#8c9db3':'#a5b5c9',heavy?'#4c5e76':'#647892'):lin('c',heavy?'#d3dce8':'#f4f8fd',heavy?'#8494ab':'#a9bad0');
+  else L?lin('c','#74869f','#3c4b62'):lin('c','#a9b7cc','#5f7089');
+  if(day) L?lin('b','#7c8da4','#4d5f77'):lin('b','#b3c1d4','#74859d'); else L?lin('b','#5b6b82','#334155'):lin('b','#7c8ba3','#495870');
+  L?lin('d','#4f93d8','#22609f'):lin('d','#b5dbff','#5b9fe6');
+  L?lin('z','#d9a01e','#96640a'):lin('z','#fff0a6','#f0b429');
+  const sun=(x,y,r)=>{let d='';for(let i=0;i<12;i++){const a=i*30*Math.PI/180,l=i%2?1.42:1.6,w=.075*r,p=(q,s)=>(x+q*Math.cos(a)-s*Math.sin(a)).toFixed(1)+','+(y+q*Math.sin(a)+s*Math.cos(a)).toFixed(1);d+=`M${p(r*1.2,-w)} L${p(r*l,-w*.6)} L${p(r*l,w*.6)} L${p(r*1.2,w)} Z `;}
+    return `<path d="${d}" fill="${L?'#b87a12':'#f0c04e'}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${u('sun')}"/><ellipse cx="${x-r*.32}" cy="${y-r*.4}" rx="${r*.34}" ry="${r*.2}" transform="rotate(-35 ${x-r*.32} ${y-r*.4})" fill="#fff" opacity="${L?.35:.45}"/>`;};
+  const moon=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})"><path d="M18,0 A24,24 0 1 0 46,32 A20.5,20.5 0 0 1 18,0 Z" fill="${u('moon')}"/><g fill="${L?'#6a581a':'#a89759'}" opacity=".5"><circle cx="10" cy="22" r="3.4"/><circle cx="19" cy="36" r="4.4"/><circle cx="8.5" cy="33" r="1.8"/><circle cx="31" cy="40" r="2.4"/></g></g>`;
+  const star=(x,y,r)=>`<path d="M${x},${y-r} Q${x},${y} ${x+r},${y} Q${x},${y} ${x},${y+r} Q${x},${y} ${x-r},${y} Q${x},${y} ${x},${y-r} Z" fill="${L?'#8a7424':'#fdf3c6'}"/>`;
+  const shape='M17,50 H64 A14,14 0 0 0 65,22.1 A20,20 0 0 0 27,17.5 A16.4,16.4 0 0 0 17,50 Z';
+  const cloud=(x,y,k,g)=>`<g transform="translate(${x} ${y}) scale(${k})"><path d="${shape}" fill="${u(g)}"/><path d="M29.5,20.5 A16.5,16.5 0 0 1 50,10.8 A19,19 0 0 0 33.5,23 A12,12 0 0 0 29.5,20.5 Z M7,31 A12.5,12.5 0 0 1 18,21.5 A14,14 0 0 0 10.5,32.5 Z" fill="#fff" opacity="${L?.35:day?.75:.32}"/><path d="M6.8,41 C22,47 54,46.5 77.2,38.5 A14,14 0 0 1 64,50 H17 A17,17 0 0 1 6.8,41 Z" fill="#1d2b40" opacity=".17"/></g>`;
+  const drop=(x,y,k=1)=>`<path transform="translate(${x} ${y}) rotate(14) scale(${k})" d="M0,0 C1.6,4.4 4.4,7 4.4,10.4 A4.4,4.4 0 0 1 -4.4,10.4 C-4.4,7 -1.6,4.4 0,0 Z" fill="${u('d')}"/>`;
+  const flake=(x,y,r)=>{let d='';for(let i=0;i<6;i++){const a=i*60*Math.PI/180,p=(q,s)=>(x+q*Math.cos(a)-s*Math.sin(a)).toFixed(1)+','+(y+q*Math.sin(a)+s*Math.cos(a)).toFixed(1),w=r*.1;d+=`M${p(0,-w)} L${p(r,-w)} L${p(r,w)} L${p(0,w)} Z M${p(r*.5,-w)} L${p(r*.85,-r*.36)} L${p(r*.95,-r*.24)} L${p(r*.68,w*.4)} Z M${p(r*.5,w)} L${p(r*.85,r*.36)} L${p(r*.95,r*.24)} L${p(r*.68,-w*.4)} Z `;}return `<path d="${d}" fill="${L?'#4f7a9f':'#f2f8ff'}"/>`;};
+  const peek=()=>day?sun(66,27,13):moon(52,6,.62);
+  const S={
+    Clear:()=>day?sun(48,48,25):moon(20,20,1.12)+star(72,20,7)+star(82,44,4)+star(58,34,3.4),
+    PartlyCloudy:()=>(day?sun(62,32,18):moon(46,8,.86)+star(20,18,5)+star(34,8,3))+cloud(4,36,.95,'c'),
+    Cloudy:()=>cloud(27,14,.8,'b')+cloud(4,32,1,'c'),
+    Fog:()=>cloud(9,8,.95,'c')+[[14,64,58],[24,74,60],[10,84,50]].map((b,i)=>`<rect x="${b[0]}" y="${b[1]}" width="${b[2]}" height="5" rx="2.5" fill="${L?['#647892','#7c8da4','#8c9db3'][i]:['#c9d5e4','#aebdd1','#94a5bc'][i]}"/>`).join(''),
+    Drizzle:()=>peek()+cloud(6,18,.98,'c')+drop(34,72,.8)+drop(56,74,.8),
+    Rain:()=>(day?cloud(28,6,.78,'b'):moon(51,2,.68))+cloud(5,16,1,'c')+drop(24,70)+drop(41,75)+drop(58,70)+drop(74,74,.8),
+    Snow:()=>(day?cloud(28,6,.78,'b'):moon(51,2,.68))+cloud(5,16,1,'c')+flake(25,77,7)+flake(47,83,8)+flake(69,76,7),
+    Storm:()=>(day?cloud(28,4,.78,'b'):moon(51,0,.68))+drop(22,68)+drop(72,68)+`<path d="M50,54 L33,75 H45 L38,94 L62,69 H49.5 L58,54 Z" fill="${u('z')}"/>`+cloud(5,14,1,'c'),
+  };
+  const body=S[kind]();
+  return `<svg viewBox="0 0 96 96" aria-hidden="true"><defs>${defs.join('')}</defs>${body}</svg>`;
+}
+// ---------- samples: temperatures in Fahrenheit ----------
+const SCENES={
+ 'Sunny':{kind:'Clear',day:1,cond:'Sunny',t:78,f:80,hi:82,lo:61,hour:13,wind:[8,'SW'],hum:41,rise:[6,4],set:[20,21],icon:'Sun',
+  h:[['Sun',79,0],['Sun',81,0],['Sun',82,0],['SunBehindCloud',81,0],['SunBehindCloud',79,0],['SunBehindCloud',76,0],['Sun',73,0],['Moon',69,0]],
+  d:[['Thursday','Sun',84,62,0],['Friday','SunBehindCloud',85,65,10],['Saturday','Rain',74,60,65],['Sunday','Cloud',71,57,20],['Monday','Sun',76,56,0]]},
+ 'Rain':{kind:'Rain',day:1,cond:'Rain',t:55,f:48,hi:59,lo:46,hour:15,wind:[16,'NE'],hum:88,rise:[7,12],set:[18,31],icon:'Rain',
+  h:[['Rain',55,90],['Rain',54,85],['Rain',53,80],['Drizzle',52,60],['Drizzle',51,45],['Cloud',50,25],['Cloud',49,15],['MoonBehindCloud',48,10]],
+  d:[['Thursday','SunBehindCloud',62,45,10],['Friday','Sun',66,47,0],['Saturday','SunBehindCloud',64,49,15],['Sunday','Drizzle',58,48,50],['Monday','Rain',56,45,75]]},
+ 'Snow':{kind:'Snow',day:1,cond:'Snow',t:29,f:18,hi:31,lo:17,hour:10,wind:[14,'N'],hum:82,rise:[7,24],set:[16,38],icon:'Snow',
+  h:[['Snow',29,95],['Snow',30,95],['Snow',30,90],['Snow',31,80],['Snow',30,65],['Cloud',28,35],['Cloud',26,20],['MoonBehindCloud',24,10]],
+  d:[['Thursday','SunBehindCloud',27,11,5],['Friday','Sun',30,12,0],['Saturday','Cloud',35,21,15],['Sunday','Snow',32,24,70],['Monday','SunBehindCloud',29,15,10]]},
+ 'Storm':{kind:'Storm',day:1,cond:'Thunderstorm',t:71,f:73,hi:83,lo:64,hour:17,wind:[22,'W'],hum:79,rise:[5,48],set:[20,40],icon:'Storm',
+  h:[['Storm',70,95],['Storm',69,90],['Rain',68,75],['Rain',67,55],['Cloud',67,30],['Cloud',66,20],['MoonBehindCloud',66,10],['MoonBehindCloud',65,10]],
+  d:[['Thursday','SunBehindCloud',80,62,15],['Friday','Sun',84,63,5],['Saturday','Sun',88,67,5],['Sunday','Storm',85,69,60],['Monday','Rain',77,64,55]]},
+ 'Clear night':{kind:'Clear',day:0,cond:'Clear',t:52,f:50,hi:66,lo:45,hour:22,wind:[4,'E'],hum:58,rise:[6,41],set:[19,8],icon:'Moon',
+  h:[['Moon',51,0],['Moon',50,0],['Moon',49,0],['Moon',48,0],['Moon',47,0],['MoonBehindCloud',46,5],['MoonBehindCloud',45,5],['MoonBehindCloud',45,5]],
+  d:[['Thursday','Sun',68,46,0],['Friday','SunBehindCloud',69,49,10],['Saturday','Cloud',64,50,25],['Sunday','Rain',58,47,70],['Monday','SunBehindCloud',61,43,10]]},
+};
+const deg=(v,u)=>Math.round(u==='C'?(v-32)/1.8:v)+'°';
+const hr=(h,u)=>{h%=24;return u==='C'?String(h).padStart(2,'0')+':00':(h%12||12)+' '+(h<12?'AM':'PM');};
+const clock=([h,m],u)=>u==='C'?String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'):(h%12||12)+':'+String(m).padStart(2,'0')+' '+(h<12?'AM':'PM');
+function card(name,mode,u='F',age='Updated 10 min ago'){
+  const w=SCENES[name], lo=Math.min(...w.d.map(d=>d[3])), span=Math.max(...w.d.map(d=>d[2]))-lo;
+  return `<section class="card" role="dialog" aria-label="Weather in Springfield">
+<div class="head">${mode==='hc'?small(w.icon,'hc'):big(w.kind,w.day,mode)}<div><div class="deg">${deg(w.t,u)}</div><div class="cond">${w.cond}</div><div class="sub">Feels like ${deg(w.f,u)}</div></div></div>
+<div class="where"><b>Springfield · H ${deg(w.hi,u)} L ${deg(w.lo,u)}</b><span>${age}</span></div>
+<div class="hours">${w.h.map((h,i)=>`<div><small>${hr(w.hour+1+i,u)}</small>${small(h[0],mode)}${deg(h[1],u)}<span class="pct">${h[2]>=10?h[2]+'%':''}</span></div>`).join('')}</div>
+<div class="days">${w.d.map((d,i)=>`<div class="day"><span>${i?d[0]:'Tomorrow'}</span>${small(d[1],mode)}<span class="pct">${d[4]>=10?d[4]+'%':''}</span><span class="lo">${deg(d[3],u)}</span><span class="track"><i style="left:${(d[3]-lo)/span*100}%;right:${100-(d[2]-lo)/span*100}%"></i></span><span class="hi">${deg(d[2],u)}</span></div>`).join('')}</div>
+<div class="facts"><span><small>Wind</small>${u==='C'?Math.round(w.wind[0]*1.609)+' km/h':w.wind[0]+' mph'} ${w.wind[1]}</span><span><small>Humidity</small>${w.hum}%</span><span><small>Sunrise</small>${clock(w.rise,u)}</span><span><small>Sunset</small>${clock(w.set,u)}</span></div>
+<button class="full" type="button">Full forecast</button></section>`;
+}
+const row=(icon,a,b,mode,tag='div')=>`<${tag} class="w"${tag==='button'?' type="button" aria-haspopup="dialog" id="open"':''}><i class="ic">${small(icon,mode)}</i><span><div>${a}</div><small>${b}</small></span></${tag}>`;
+const $=id=>document.getElementById(id);
+
+$('rows').innerHTML=[
+ ['Nothing special: town, high and low, as now','Sun','78° Sunny','Springfield · H 82° L 61°'],
+ ['Rain starting within 6 hours','SunBehindCloud','64° Partly cloudy','Rain around 6 PM'],
+ ['Snow starting within 6 hours','Cloud','33° Cloudy','Snow around 9 PM'],
+ ['Storm starting within 6 hours','SunBehindCloud','84° Partly cloudy','Storm around 5 PM'],
+ ['Feels 7 degrees or more different','Rain','55° Rain','Feels like 48°'],
+ ['Both at once: rain or snow wins','Cloud','55° Cloudy','Rain around 6 PM'],
+ ['Clear night','Moon','52° Clear','Springfield · H 66° L 45°'],
+ ['Celsius, 24-hour clock','SunBehindCloud','18° Partly cloudy','Rain around 18:00'],
+ ['Long town name','Fog','49° Fog','Upper Springfield Heights · H 58° L 44°'],
+ ['No location set, as now','Cloud','Weather','Set your location'],
+].map(r=>`<div>${r[0]}</div><div class="p dark">${row(r[1],r[2],r[3],'dark')}</div><div class="p light">${row(r[1],r[2],r[3],'light')}</div>`).join('');
+
+const pair=(label,mode,html)=>`<div class="pair wall-${mode} ${mode}"><b>${label}</b>${html}</div>`;
+$('cards').innerHTML=Object.keys(SCENES).map(n=>pair(n+', dark','dark',card(n,'dark'))+pair(n+', light','light',card(n,'light'))).join('');
+$('pics').innerHTML=['dark','light'].map(m=>[1,0].map(d=>`<div class="pics ${m}">${['Clear','PartlyCloudy','Cloudy','Fog','Drizzle','Rain','Snow','Storm'].map(k=>`<div>${big(k,d,m)}${({PartlyCloudy:'Partly cloudy'})[k]||k}${d?'':', night'}</div>`).join('')}</div>`).join('')).join('');
+$('other').innerHTML=pair('Older forecast','dark',card('Rain','dark','F','Updated 3 hours ago'))+pair('Celsius','light',card('Snow','light','C'))+`<div class="pair wall-dark hc"><b>High contrast</b>${card('Storm','hc')}</div>`;
+$('scale').innerHTML=[1,1.25,1.5].map(z=>`<div style="zoom:${z}">${card('Rain','dark')}</div>`).join('');
+
+const s=$('s'),m=$('m'),u=$('u'),stage=$('stage');let open=false;
+s.innerHTML=Object.keys(SCENES).map(n=>`<option>${n}</option>`).join('');
+function second(w,un){ return Math.abs(w.t-w.f)>=7 ? 'Feels like '+deg(w.f,un) : `Springfield · H ${deg(w.hi,un)} L ${deg(w.lo,un)}`; }
+function draw(){
+  const w=SCENES[s.value],mode=m.value;
+  stage.className=`stage wall-${mode} ${mode}`;
+  stage.innerHTML=`<div class="menu"><div class="left"><div class="search">Search apps, files and settings</div><div class="tiles">${'<i></i>'.repeat(18)}</div></div><div class="rail">${row('Documents','Documents','','%'.replace('%',mode))}${row('Settings','Settings','',mode)}${row('WindowsUpdate','Windows Update','Up to date',mode)}${row(w.icon,deg(w.t,u.value)+' '+w.cond,second(w,u.value),mode,'button')}</div>${open?`<div class="live">${card(s.value,mode,u.value)}</div>`:''}</div>`;
+}
+const close=()=>{open=false;draw();$('open').focus();};
+stage.addEventListener('click',e=>{ if(e.target.closest('#open')){open=!open;draw();(open?stage.querySelector('.full'):$('open')).focus();} else if(open&&!e.target.closest('.card')) close(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&open) close(); });
+for(const c of [s,m,u]) c.addEventListener('change',draw);
+draw();
+if(location.search==='?open'){open=true;draw();}
+}
+</script>
+</body>
+</html>
