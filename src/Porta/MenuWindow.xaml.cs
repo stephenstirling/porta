@@ -2436,6 +2436,8 @@ public sealed partial class MenuWindow : Window
     {
         UpdateStartupNote();
         UpdateUpdatesNote();
+        VersionText.Text = PortaVersion.Line;
+        WhatsNewButton.Visibility = PortaVersion.WhatsNewUrl is null ? Visibility.Collapsed : Visibility.Visible;
         GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
         GlassBlurToggle.IsOn = App.Settings.Current.GlassBlur;
         GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
@@ -2525,6 +2527,28 @@ public sealed partial class MenuWindow : Window
             OpenIntegraButton.IsEnabled = true;
             Interlocked.Exchange(ref _openingIntegra, 0);
         }
+    }
+
+    private void CopyVersion_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+            package.SetText(PortaVersion.Line);
+            Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+            Windows.ApplicationModel.DataTransfer.Clipboard.Flush(); // still there after Porta closes
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+        {
+            Log.Write("couldn't copy the version: " + ex.Message); // another program is holding the clipboard
+        }
+    }
+
+    private void WhatsNew_Click(object sender, RoutedEventArgs e)
+    {
+        if (PortaVersion.WhatsNewUrl is not { } page) return;
+        HideMenu();
+        Launcher.Open(page);
     }
 
     private void ShowOpenIntegraStatus(string text)

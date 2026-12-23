@@ -67,6 +67,10 @@ public static class StartupRegistration
         }
     }
 
+    /// <summary>This Porta is the installed copy (see <see cref="OwnsEntry"/>); otherwise a test build.</summary>
+    public static bool IsInstalledCopy =>
+        Environment.ProcessPath is { } exe && OwnsEntry(exe, IntegraInstalledCopy(), Path.GetTempPath());
+
     /// <summary>
     /// The installed copy owns the sign-in entry: the Porta Integra's list names, or, when Integra hasn't installed
     /// Porta, a copy unzipped by hand. A development build (bin\Debug or bin\Release) or a copy in the temp folder never

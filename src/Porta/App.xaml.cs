@@ -172,7 +172,7 @@ public partial class App : Application
 
         _tray = new TaskbarIcon
         {
-            ToolTipText = "Porta",
+            ToolTipText = PortaVersion.Line,
             IconSource = TrayIconForTheme(),
             LeftClickCommand = new RelayCommand(() => _menu?.Toggle(fromMouse: true)),
             NoLeftClickDelay = true,

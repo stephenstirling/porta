@@ -1074,6 +1074,20 @@
                                 <!-- "Opening Integra..." from the click on, then the reason if it fails: here in the panel, where it's always seen -->
                                 <TextBlock x:Name="OpenIntegraStatus" Visibility="Collapsed" FontSize="12" TextWrapping="Wrap"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <!-- Which Porta this is: "Porta 0.5.5"; a test build also says so, with its commit and build time -->
+                                <Grid Margin="0,12,0,0" ColumnSpacing="4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="VersionText" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <HyperlinkButton Grid.Column="1" Content="Copy" FontSize="12" Padding="4,2" VerticalAlignment="Center"
+                                                     Click="CopyVersion_Click" ToolTipService.ToolTip="Copy the version" />
+                                    <HyperlinkButton x:Name="WhatsNewButton" Grid.Column="2" Content="What's new" FontSize="12" Padding="4,2"
+                                                     VerticalAlignment="Center" Click="WhatsNew_Click" />
+                                </Grid>
                             </StackPanel>
                             </ScrollViewer>
                         </Flyout>
