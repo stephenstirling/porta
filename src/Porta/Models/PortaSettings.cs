@@ -18,6 +18,9 @@ public sealed class PortaSettings
     /// </summary>
     public bool? StartAtSignIn { get; set; }
 
+    /// <summary>"Start as early as possible": while StartAtSignIn is on, a sign-in task starts Porta ahead of the Run entries.</summary>
+    public bool StartEarly { get; set; }
+
     /// <summary>The menu's "Porta is turned off in Windows startup" line was dismissed for good.</summary>
     public bool StartupOffLineDismissed { get; set; }
 

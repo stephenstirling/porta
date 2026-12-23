@@ -2060,6 +2060,8 @@ public sealed partial class MenuWindow : Window
         ShowSleepToggle.IsOn = s.ShowSleepButton;
         ShowUpdateOptionsToggle.IsOn = s.ShowUpdateOptions;
         StartAtSignInToggle.IsOn = s.StartAtSignIn == true;
+        StartEarlyToggle.IsOn = s.StartEarly;
+        StartEarlyToggle.IsEnabled = s.StartAtSignIn == true;
         ApplyLayoutSettings();
     }
 
@@ -2418,8 +2420,27 @@ public sealed partial class MenuWindow : Window
         App.Settings.Save();
         App.ApplyStartAtSignIn();
         StartAtSignInToggle.IsOn = on;
+        StartEarlyToggle.IsEnabled = on;
+        _ = SyncStartEarlyAsync();
         StartupInfoBar.IsOpen = false;
         UpdateStartupNote();
+    }
+
+    private void StartEarlyToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (App.Settings.Current.StartEarly == StartEarlyToggle.IsOn) return;
+        App.Settings.Current.StartEarly = StartEarlyToggle.IsOn;
+        App.Settings.Save();
+        _ = SyncStartEarlyAsync();
+    }
+
+    /// <summary>Brings the sign-in task in line with the switches; says so under the switch when that didn't work.</summary>
+    private async Task SyncStartEarlyAsync()
+    {
+        var problem = await App.SyncSignInTaskAsync(askedByUser: true);
+        // Only worth saying when the early start is wanted; a removal that failed is harmless, Porta checks the switch itself.
+        StartEarlyProblem.Text = problem ?? "";
+        StartEarlyProblem.Visibility = problem is not null && App.Settings.Current.StartEarly ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void UpdateStartupNote()

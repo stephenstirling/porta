@@ -59,7 +59,8 @@ internal static class Cli
         // `signal` stays referenced by the thread; Windows removes the name when this process ends.
     }
 
-    private static bool IsRunning()
+    /// <summary>A Porta from any folder is running in this sign-in session.</summary>
+    public static bool IsRunning()
     {
         if (!EventWaitHandle.TryOpenExisting(QuitSignalName, out var signal)) return false;
         signal.Dispose();

@@ -79,9 +79,6 @@ public partial class App : Application
             StartTimes.Mark("menu opened: Win was pressed while Porta was loading");
         });
 
-        // The app list is read on its own thread, so it starts now and the rest is done meanwhile.
-        var apps = Catalog.LoadAsync();
-
         _startButton.StartClicked += () => _menu!.DispatcherQueue.TryEnqueue(() => _menu.Toggle(fromMouse: true)); // same guard as the tray icon: the click may already have closed it
         Settings.Restored += () => _menu!.DispatcherQueue.TryEnqueue(ApplyStartButtonSetting);
         Settings.Restored += () =>
@@ -89,16 +86,22 @@ public partial class App : Application
             Settings.Current.StartAtSignIn ??= true; // a backup from before the switch existed: an existing setup
             Settings.Save();
             ApplyStartAtSignIn();
+            _ = SyncSignInTaskAsync(askedByUser: true);
         };
         Settings.Restored += ApplyExplorerContextMenuSetting;
         AppDomain.CurrentDomain.ProcessExit += (_, _) => _startButton.Dispose();
         LaterStep("Start button hook", ApplyStartButtonSetting);
 
         await UiIdleAsync(); // a menu that is opening goes first
+        // The sign-in task starts Porta before Explorer: no taskbar to put an icon in yet, and no complete app list.
+        await TaskbarReadyAsync();
+        // The app list is read on its own thread, so it starts now and the rest is done meanwhile.
+        var apps = Catalog.LoadAsync();
         LaterStep("tray icon", CreateTrayIcon);
         LaterStep("search link", PortaSearchProtocol.Register);
         LaterStep("Explorer search entry", ApplyExplorerContextMenuSetting);
         LaterStep("sign-in entry", ApplyStartAtSignIn);
+        _ = SyncSignInTaskAsync(askedByUser: false);
 
         // An error here would skip OnUnhandledException (it comes back through the dispatcher) and close Porta.
         // Without the app list the menu still opens, with pins, search and power.
@@ -169,6 +172,23 @@ public partial class App : Application
     public static void ApplyStartAtSignIn()
     {
         if (Settings.Current.StartAtSignIn is bool on) StartupRegistration.Apply(on);
+    }
+
+    /// <summary>Whether the sign-in task may start Porta, by Porta's settings and Windows' Startup switch.</summary>
+    public static bool EarlyStartWanted() =>
+        SignInTask.Wanted(Settings.Current.StartAtSignIn, Settings.Current.StartEarly, StartupRegistration.IsTurnedOffInWindows());
+
+    /// <summary>Creates, renews or removes the sign-in task in the background. Null when done, otherwise what to tell the user.</summary>
+    public static Task<string?> SyncSignInTaskAsync(bool askedByUser) => 
+        Sta.Shell(() => SignInTask.Sync(EarlyStartWanted, askedByUser)); // "dynamic" COM, so on that one thread
+
+    /// <summary>Completes when Explorer's taskbar exists: at once, except right after sign-in. After a minute Porta goes on without it.</summary>
+    private static async Task TaskbarReadyAsync()
+    {
+        if (Interop.Native.TaskbarExists()) return;
+        for (int i = 0; i < 240 && !Interop.Native.TaskbarExists(); i++) await Task.Delay(250);
+        await Task.Delay(500); // it takes icons a moment after it appears
+        StartTimes.Mark("taskbar there");
     }
 
     /// <summary>Installs the Start button hook, or removes it completely, to match "Open Porta from the Start button".</summary>

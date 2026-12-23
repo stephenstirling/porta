@@ -34,7 +34,8 @@ don't need to, and nothing in Porta asks you to.
   each release, only so you can compare it.
 
 **Uninstall.** Porta has no installer. To remove it: end **Porta.exe** in Task Manager (or right-click the tray icon > **Exit Porta**); the normal Start menu comes straight
-back. Then delete the folder (and `%LocalAppData%\Porta` if you also want your settings gone).
+back. If you used **Start as early as possible**, switch it off first (or run `Porta.exe --uninstall-cleanup`); otherwise Windows removes its
+scheduled task by itself within 30 days. Then delete the folder (and `%LocalAppData%\Porta` if you also want your settings gone).
 
 ## For Integra
 
@@ -89,6 +90,15 @@ running, so an update that moves Porta to a new folder is picked up; a developme
 never takes over an entry that points at an installed Porta that still exists. Turning the switch off removes the entry.
 If you turn Porta off in **Settings > Apps > Startup**, Porta respects that: the pop-up says "Windows has Porta's startup
 turned off" with a button to that Settings page, and Porta never turns it back on itself.
+
+**Start as early as possible** (`StartEarly`, off by default). Windows starts the `Run` entries one after another, so with many
+startup apps Porta can wait a minute or more. This switch adds a Task Scheduler task (`Porta sign-in start <your user id>`)
+that starts Porta the moment you sign in: your account only, no administrator rights, no delay, normal priority. The `Run`
+entry stays as a backup, and the second start simply exits. The task follows "Start Porta when I sign in" and Windows' own
+Startup switch: with either off, Porta closes at once if the task starts it, and removes the task the next time it runs.
+Only the installed Porta creates, changes or removes the task. Each start points it at the current version and renews it for
+30 days; when Porta is gone, nothing renews it and Windows deletes it. `Porta.exe --uninstall-cleanup` removes the task and
+the `Run` entry at once.
 
 Both the Win key and the Start button work through a Windows "hook" that only exists while Porta runs. **If Porta exits or
 crashes (even if you end it in Task Manager), Windows removes the hook by itself and the normal Start menu is back.**
