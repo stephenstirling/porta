@@ -73,6 +73,18 @@ internal static class Native
         SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>());
     }
 
+    // ---- A thread that only waits for its hook ----
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MSG { public IntPtr hwnd; public uint message; public UIntPtr wParam; public IntPtr lParam; public uint time; public POINT pt; }
+
+    [DllImport("user32.dll")] private static extern int GetMessage(out MSG msg, IntPtr hwnd, uint min, uint max);
+    [DllImport("user32.dll")] private static extern bool PostThreadMessage(uint threadId, uint msg, UIntPtr wParam, IntPtr lParam);
+    private const uint WM_QUIT = 0x0012;
+
+    /// <summary>Handles this thread's messages until <see cref="PostQuitTo"/>.</summary>
+    public static void WaitForQuitMessage() { while (GetMessage(out _, IntPtr.Zero, 0, 0) > 0) { } }
+    public static void PostQuitTo(uint threadId) => PostThreadMessage(threadId, WM_QUIT, UIntPtr.Zero, IntPtr.Zero);
+
     // ---- Windows and monitors ----
     [StructLayout(LayoutKind.Sequential)]
     public struct POINT { public int X, Y; }

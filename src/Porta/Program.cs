@@ -44,6 +44,8 @@ public static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        Services.StartTimes.Mark("Porta's own code running");
+
         // Explorer invokes this switch with the selected file or folder. Re-enter through the existing URI
         // activation path so an already-running Porta receives the query instead of opening a second instance.
         if (TryOpenExplorerSearch(args) is int searchExitCode) return searchExitCode;
@@ -72,7 +74,6 @@ public static class Program
         }
 
         var instance = AppInstance.FindOrRegisterForKey("Porta.Main");
-        App.InitialSearchQuery ??= PortaSearchProtocol.QueryFromActivation(AppInstance.GetCurrent().GetActivatedEventArgs());
         if (!instance.IsCurrent)
         {
             if (atSignIn) return 0; // already running: a sign-in start must not open the menu
@@ -82,6 +83,24 @@ public static class Program
             return 0;
         }
 
+        Services.StartTimes.Mark("only copy running");
+
+        // The Win key first, before anything slow. It needs the settings (it may be switched off there). A tap from
+        // here on is remembered and opens the menu once it exists.
+        try
+        {
+            App.Settings.Load();
+            Services.StartTimes.Mark("settings read");
+            Interop.WinKey.Take(() => App.Settings.Current.OpenWithWinKey);
+            Services.StartTimes.Mark("Win key hook in");
+        }
+        finally
+        {
+            Services.Log.Write($"Porta {typeof(App).Assembly.GetName().Version?.ToString(3)} started from {AppContext.BaseDirectory}");
+            Services.StartTimes.WriteHeld(atSignIn);
+        }
+
+        App.InitialSearchQuery ??= PortaSearchProtocol.QueryFromActivation(AppInstance.GetCurrent().GetActivatedEventArgs());
         instance.Activated += (_, activation) => App.ShowMenuFromAnotherLaunch(activation);
 
         // From here on `Porta.exe --status` sees Porta as running and `--quit` can reach it. The UI queue is

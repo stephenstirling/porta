@@ -25,7 +25,6 @@ public partial class App : Application
 
     private static App? _current;
     private MenuWindow? _menu;
-    private KeyboardHook? _hook;
     private readonly StartButtonHook _startButton = new();
     private TaskbarIcon? _tray;
     private Windows.UI.ViewManagement.UISettings? _uiSettings; // kept alive so theme-change events keep firing
@@ -54,49 +53,37 @@ public partial class App : Application
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
-        Log.Write($"Porta {typeof(App).Assembly.GetName().Version?.ToString(3)} started from {AppContext.BaseDirectory}");
-        try { PortaSearchProtocol.Register(); }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
-        { Log.Write("couldn't register its search URI: " + ex.Message); }
-
-        Settings.Load();
-        ApplyExplorerContextMenuSetting();
-        if (Settings.Current.StartAtSignIn is null && Settings.LoadedExistingFile)
-        {
-            StartupNoticePending = true;
-            Settings.Current.StartAtSignIn = true;
-            Settings.Save();
-        }
-        ApplyStartAtSignIn();
-        UiDispatcher = DispatcherQueue.GetForCurrentThread();
-        Interop.Native.GetCursorPos(out var pointer);
-        Icons = new IconLoader(UiDispatcher, Interop.Native.ScaleAtPoint(pointer));
-        Icons.ScaleChanged += () => { if (Catalog.IsLoaded) Catalog.RequestIcons(); };
-
-        // Without its window Porta can't work: say why in porta.log and quit before taking the Win key,
-        // so the normal Start menu keeps working.
-        try { _menu = new MenuWindow(); }
+        // Program.Main has read the settings and taken the Win key. First what the menu needs, then the rest.
+        StartTimes.Mark("Windows UI loaded");
+        try { BuildMenu(); }
 #pragma warning disable CA1031 // any failure here, reported with its cause, beats an unexplained crash
         catch (Exception ex)
 #pragma warning restore CA1031
         {
+            // Without its window Porta can't work: say why in porta.log, give the Win key back and quit, so the normal
+            // Start menu works.
             Log.Write("couldn't build the menu window, Porta is closing: " + ex);
+            WinKey.Release();
             Exit();
             return;
         }
 
-        _hook = new KeyboardHook();
-        _hook.WinKeyTapped += () => _menu.DispatcherQueue.TryEnqueue(() =>
+        bool tapWaiting = WinKey.MenuReady(() => _menu!.DispatcherQueue.TryEnqueue(() =>
         {
             if (Settings.Current.OpenWithWinKey) _menu.Toggle();
+        }));
+        StartTimes.Mark("menu ready, the Win key opens it");
+        if (tapWaiting) UiDispatcher.TryEnqueue(() =>
+        {
+            _menu!.ShowMenu();
+            StartTimes.Mark("menu opened: Win was pressed while Porta was loading");
         });
-        _hook.ShouldIntercept = () => Settings.Current.OpenWithWinKey;
-        _hook.Install();
-        // Windows drops the hook when the process ends however it ends; this also releases it on a normal exit path.
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => _hook?.Dispose();
 
-        _startButton.StartClicked += () => _menu.DispatcherQueue.TryEnqueue(() => _menu.Toggle(fromMouse: true)); // same guard as the tray icon: the click may already have closed it
-        Settings.Restored += () => _menu.DispatcherQueue.TryEnqueue(ApplyStartButtonSetting);
+        // The app list is read on its own thread, so it starts now and the rest is done meanwhile.
+        var apps = Catalog.LoadAsync();
+
+        _startButton.StartClicked += () => _menu!.DispatcherQueue.TryEnqueue(() => _menu.Toggle(fromMouse: true)); // same guard as the tray icon: the click may already have closed it
+        Settings.Restored += () => _menu!.DispatcherQueue.TryEnqueue(ApplyStartButtonSetting);
         Settings.Restored += () =>
         {
             Settings.Current.StartAtSignIn ??= true; // a backup from before the switch existed: an existing setup
@@ -104,14 +91,22 @@ public partial class App : Application
             ApplyStartAtSignIn();
         };
         Settings.Restored += ApplyExplorerContextMenuSetting;
-        ApplyStartButtonSetting();
         AppDomain.CurrentDomain.ProcessExit += (_, _) => _startButton.Dispose();
+        LaterStep("Start button hook", ApplyStartButtonSetting);
 
-        CreateTrayIcon();
+        await UiIdleAsync(); // a menu that is opening goes first
+        LaterStep("tray icon", CreateTrayIcon);
+        LaterStep("search link", PortaSearchProtocol.Register);
+        LaterStep("Explorer search entry", ApplyExplorerContextMenuSetting);
+        LaterStep("sign-in entry", ApplyStartAtSignIn);
 
         // An error here would skip OnUnhandledException (it comes back through the dispatcher) and close Porta.
         // Without the app list the menu still opens, with pins, search and power.
-        try { await Catalog.LoadAsync(); }
+        try
+        {
+            await apps;
+            StartTimes.Mark($"app list read ({Catalog.Apps.Count} apps)");
+        }
 #pragma warning disable CA1031 // logged; one missing list must not end Porta
         catch (Exception ex)
 #pragma warning restore CA1031
@@ -119,11 +114,52 @@ public partial class App : Application
             Log.Write("couldn't read the installed apps: " + ex);
         }
         Games.RefreshIfStale(Catalog.Apps);
+        StartTimes.Mark("games search started; weather and update checks wait for the first opening");
         if (InitialSearchQuery is { Length: > 0 } query)
         {
             InitialSearchQuery = null;
-            _menu.ShowMenu(query);
+            _menu!.ShowMenu(query);
         }
+    }
+
+    /// <summary>Only what the first menu needs.</summary>
+    private void BuildMenu()
+    {
+        if (Settings.Current.StartAtSignIn is null && Settings.LoadedExistingFile)
+        {
+            StartupNoticePending = true;
+            Settings.Current.StartAtSignIn = true;
+            Settings.Save();
+        }
+        UiDispatcher = DispatcherQueue.GetForCurrentThread();
+        Interop.Native.GetCursorPos(out var pointer);
+        Icons = new IconLoader(UiDispatcher, Interop.Native.ScaleAtPoint(pointer));
+        Icons.ScaleChanged += () => { if (Catalog.IsLoaded) Catalog.RequestIcons(); };
+        _menu = new MenuWindow();
+    }
+
+    /// <summary>Something the menu works without: when it fails, porta.log says so and the other steps go on.</summary>
+    private static void LaterStep(string name, Action step)
+    {
+        try
+        {
+            step();
+            StartTimes.Mark(name);
+        }
+#pragma warning disable CA1031 // logged; one missing extra must not stop the others
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            Log.Write($"couldn't set up the {name}: {ex}");
+        }
+    }
+
+    /// <summary>Completes when the UI thread has nothing more urgent to do.</summary>
+    private static Task UiIdleAsync()
+    {
+        var idle = new TaskCompletionSource();
+        if (!UiDispatcher.TryEnqueue(DispatcherQueuePriority.Low, idle.SetResult)) idle.SetResult();
+        return idle.Task;
     }
 
     /// <summary>
@@ -179,7 +215,9 @@ public partial class App : Application
             ContextMenuMode = ContextMenuMode.PopupMenu,
             ContextFlyout = menu,
         };
-        _tray.ForceCreate();
+        // Not in efficiency mode, the library's default: that gives Porta, and every app started from the menu, Windows'
+        // lowest priority, so the menu would come last whenever the PC is busy.
+        _tray.ForceCreate(enablesEfficiencyMode: false);
 
         // The tray icon is single-colour: white on a dark taskbar, black on a light one.
         _uiSettings = new Windows.UI.ViewManagement.UISettings();
@@ -260,7 +298,7 @@ public partial class App : Application
 
     private void ExitPorta()
     {
-        _hook?.Dispose();
+        WinKey.Release();
         _tray?.Dispose();
         Exit();
     }
