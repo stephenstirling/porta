@@ -243,6 +243,7 @@ public sealed partial class MenuWindow : Window
         // Weather row: the same, at most every 30 minutes, showing the last weather meanwhile.
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => _ = RefreshWeatherRowAsync());
         ShowStartupQuestion();
+        UpdateStartupNote();
         ClockText.Text = DateTime.Now.ToString("t");
         DateText.Text = DateTime.Now.ToString("dddd, MMMM d");
 
@@ -2416,9 +2417,20 @@ public sealed partial class MenuWindow : Window
         UpdateStartupNote();
     }
 
-    private void UpdateStartupNote() =>
-        StartupOffInWindowsNote.Visibility = App.Settings.Current.StartAtSignIn == true && StartupRegistration.IsTurnedOffInWindows()
-            ? Visibility.Visible : Visibility.Collapsed;
+    private void UpdateStartupNote()
+    {
+        bool offInWindows = App.Settings.Current.StartAtSignIn == true && StartupRegistration.IsTurnedOffInWindows();
+        StartupOffInWindowsNote.Visibility = offInWindows ? Visibility.Visible : Visibility.Collapsed;
+        StartupOffLine.Visibility = offInWindows && !App.Settings.Current.StartupOffLineDismissed ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>The menu's line goes for good; the note in the palette pop-up stays while Windows has Porta switched off.</summary>
+    private void StartupOffLineDismiss_Click(object sender, RoutedEventArgs e)
+    {
+        App.Settings.Current.StartupOffLineDismissed = true;
+        App.Settings.Save();
+        StartupOffLine.Visibility = Visibility.Collapsed;
+    }
 
     private void PaletteFlyout_Opening(object? sender, object e)
     {
