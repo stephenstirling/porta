@@ -18,6 +18,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <!-- Published builds are compiled ahead of time, so less is compiled while Porta starts. -->
+    <PublishReadyToRun>true</PublishReadyToRun>
 
     <Product>Porta</Product>
     <Company>Stephen Stirling</Company>

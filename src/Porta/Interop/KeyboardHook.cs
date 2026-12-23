@@ -6,12 +6,15 @@ namespace Porta.Interop;
 /// <summary>
 /// Watches the keyboard system-wide. A Win key press on its own (not part of Win+E, Win+R, etc.)
 /// raises <see cref="WinKeyTapped"/> instead of opening the Windows Start menu.
-/// Must be installed on a thread with a message loop (the UI thread).
+/// It runs on its own thread: Windows holds every key back until the hook answers, so it must never wait for the UI
+/// thread, which is busy for a moment while Porta loads. <see cref="WinKeyTapped"/> is raised on that thread.
 /// </summary>
 internal sealed class KeyboardHook : IDisposable
 {
     private readonly Native.LowLevelKeyboardProc _callback; // kept in a field so the GC can't collect it
     private IntPtr _hook;
+    private Thread? _thread;
+    private uint _threadId;
     private readonly WinKeyState _state = new();
 
     public event Action? WinKeyTapped;
@@ -19,10 +22,26 @@ internal sealed class KeyboardHook : IDisposable
 
     public KeyboardHook() => _callback = OnKey;
 
+    /// <summary>Returns once the hook is in; throws when Windows refuses it.</summary>
     public void Install()
     {
-        _hook = Native.SetWindowsHookEx(Native.WH_KEYBOARD_LL, _callback, Native.GetModuleHandle(null), 0);
-        if (_hook == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
+        int error = 0;
+        using var installed = new ManualResetEventSlim();
+        _thread = new Thread(() =>
+        {
+            _threadId = Native.GetCurrentThreadId();
+            _hook = Native.SetWindowsHookEx(Native.WH_KEYBOARD_LL, _callback, Native.GetModuleHandle(null), 0);
+            if (_hook == IntPtr.Zero) error = Marshal.GetLastWin32Error();
+            bool failed = _hook == IntPtr.Zero;
+            installed.Set();
+            if (failed) return;
+            Native.WaitForQuitMessage(); // the hook is called from inside this wait
+            Native.UnhookWindowsHookEx(_hook);
+            _hook = IntPtr.Zero;
+        }) { IsBackground = true, Name = "Porta Win key hook", Priority = ThreadPriority.Highest };
+        _thread.Start();
+        installed.Wait();
+        if (_hook == IntPtr.Zero) throw new Win32Exception(error);
     }
 
     private IntPtr OnKey(int nCode, IntPtr wParam, IntPtr lParam)
@@ -52,10 +71,8 @@ internal sealed class KeyboardHook : IDisposable
 
     public void Dispose()
     {
-        if (_hook != IntPtr.Zero)
-        {
-            Native.UnhookWindowsHookEx(_hook);
-            _hook = IntPtr.Zero;
-        }
+        if (_hook == IntPtr.Zero) return;
+        Native.PostQuitTo(_threadId);
+        _thread?.Join(2000);
     }
 }
