@@ -123,8 +123,8 @@ public sealed class WeatherTests
     public void Only_rough_coordinates_or_the_typed_text_are_sent()
     {
         Assert.Equal("https://api.open-meteo.com/v1/forecast?latitude=40.71&longitude=-74.01&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m" +
-                     "&hourly=temperature_2m,weather_code,is_day,precipitation_probability" +
-                     "&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,sunrise,sunset" +
+                     "&hourly=temperature_2m,weather_code,is_day,precipitation_probability,cloud_cover" +
+                     "&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,cloud_cover_mean,sunrise,sunset" +
                      "&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_hours=24&forecast_days=7",
             OpenMeteo.ForecastUrl(40.71234, -74.00678, TemperatureUnit.Fahrenheit));
         Assert.Equal("https://geocoding-api.open-meteo.com/v1/search?name=12345&count=1&language=en&format=json&countryCode=US",

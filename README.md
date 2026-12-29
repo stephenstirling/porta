@@ -250,7 +250,7 @@ Porta has no telemetry. These search features go online, and only while they're 
   palette pop-up, saved and included in settings backups, turned back on by Reset appearance): the weather row under
   Windows Update asks the free Open-Meteo service (`api.open-meteo.com`, no account or key) for the weather, at most
   every 30 minutes, with the `Porta/<version>` User-Agent. One request brings everything the row and its card show: the
-  weather now, the coming hours and days, wind, humidity, sunrise and sunset.
+  weather now, the coming hours and days, wind, humidity, cloud cover, sunrise and sunset.
   **Only rough coordinates or the ZIP code are sent to Open-Meteo, and nothing else.**
   The place comes from Windows' location service; Windows may ask once for permission,
   the first time the menu opens (never at startup). The coordinates are rounded to about 1 km before they leave the PC,

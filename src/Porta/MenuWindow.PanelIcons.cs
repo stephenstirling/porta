@@ -64,19 +64,29 @@ public sealed partial class MenuWindow
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
         };
         var colours = PanelIcons.Colours(icon, _panelColours, Root.ActualTheme == ElementTheme.Light);
+        var shades = PanelIcons.Shades(icon, _panelColours, Root.ActualTheme == ElementTheme.Light);
         var edges = PanelIcons.Edges(icon, _panelColours, Root.ActualTheme == ElementTheme.Light);
         for (int i = 0; i < colours.Length; i++)
         {
             canvas.Children.Add(new Microsoft.UI.Xaml.Shapes.Path
             {
                 Data = (Geometry)Microsoft.UI.Xaml.Markup.XamlBindingHelper.ConvertValue(typeof(Geometry), icon.Parts[i].Data),
-                Fill = new SolidColorBrush(Windows.UI.Color.FromArgb(255, colours[i].R, colours[i].G, colours[i].B)),
+                Fill = Shaded(Opaque(colours[i]), shades[i] is { } to ? Opaque(to) : null),
                 Stroke = edges[i] is { } edge ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, edge.R, edge.G, edge.B)) : null,
                 StrokeThickness = edges[i] is null ? 0 : PanelIcons.EdgeWidth,
             });
         }
         return canvas;
     }
+
+    private static Windows.UI.Color Opaque(Rgb c) => Windows.UI.Color.FromArgb(255, c.R, c.G, c.B);
+
+    /// <summary>One colour, or a soft shade from the upper left to the lower side.</summary>
+    private static Brush Shaded(Windows.UI.Color from, Windows.UI.Color? to) => to is not { } end ? new SolidColorBrush(from) : new LinearGradientBrush
+    {
+        StartPoint = new(0, 0), EndPoint = new(0.25, 1),
+        GradientStops = { new GradientStop { Color = from, Offset = 0 }, new GradientStop { Color = end, Offset = 1 } },
+    };
 
     private void ColoredIconsToggle_Toggled(object sender, RoutedEventArgs e)
     {

@@ -77,8 +77,11 @@ public sealed class PanelIconTests(ITestOutputHelper output)
                 {
                     var colours = PanelIcons.Colours(icon, panel, light);
                     var edges = PanelIcons.Edges(icon, panel, light);
+                    var shades = PanelIcons.Shades(icon, panel, light);
                     for (int i = 0; i < colours.Length; i++)
                     {
+                        if (shades[i] is { } shade && edges[i] is null)
+                            lowest = Math.Min(lowest, Math.Min(PanelIcons.Contrast(shade, panel.Darkest), PanelIcons.Contrast(shade, panel.Lightest)));
                         if (edges[i] is { } edge) colours[i] = edge; // the thin outline stands out for a bright fill
                         double contrast = icon.Parts[i].On is int under
                             ? PanelIcons.Contrast(colours[i], colours[under]) * 2 // details: 1.5:1 on the shape under them is enough
@@ -123,7 +126,8 @@ public sealed class PanelIconTests(ITestOutputHelper output)
                 foreach (var (background, behind) in Backgrounds)
                     foreach (var (name, icon) in Icons)
                         foreach (var colour in PanelIcons.Colours(icon, PanelFor(behind, tint, light, true, 45), light)
-                                     .Concat(PanelIcons.Edges(icon, PanelFor(behind, tint, light, true, 45), light).OfType<Rgb>()))
+                                     .Concat(PanelIcons.Edges(icon, PanelFor(behind, tint, light, true, 45), light).OfType<Rgb>())
+                                     .Concat(PanelIcons.Shades(icon, PanelFor(behind, tint, light, true, 45), light).OfType<Rgb>()))
                             Assert.True(Strength(colour) < badge, $"{name} on {tint} over {background}, light {light}: {Strength(colour):0.000} >= {badge:0.000}");
         }
     }
@@ -146,11 +150,11 @@ public sealed class PanelIconTests(ITestOutputHelper output)
         Assert.Equal((20, 18), (PanelIcons.Box, PanelIcons.Slot));
         foreach (var (name, icon) in Icons)
         {
-            var points = icon.Parts.SelectMany(p => Points(p.Data)).ToList();
+            var points = icon.Parts.SelectMany(p => Points(p.Data).Concat(p.Cut is null ? [] : Points(p.Cut))).ToList();
             double left = points.Min(p => p.X), right = points.Max(p => p.X), top = points.Min(p => p.Y), bottom = points.Max(p => p.Y);
             output.WriteLine($"{name,-16} {right - left:0.0} x {bottom - top:0.0}  ({left:0.0},{top:0.0}) to ({right:0.0},{bottom:0.0})");
             Assert.True(left >= 0 && top >= -0.01 && right <= 20 && bottom <= 20.01, name);
-            if (icon.Parts[0].Dark is not (0xC3D0E0 or 0xDDD3A6)) // clouds and the moon: their arcs reach past their end points
+            if (!WeatherIcons.Contains(icon)) // clouds and the moon: their arcs reach past their end points
                 Assert.InRange(Math.Max(right - left, bottom - top), 16, 20);
             Assert.All(icon.Parts, p => Assert.StartsWith("F1 M", p.Data)); // overlapping shapes add up instead of cutting holes
         }
@@ -172,6 +176,28 @@ public sealed class PanelIconTests(ITestOutputHelper output)
             }
             yield return (x, y);
         }
+    }
+
+    private static readonly PanelIcon[] WeatherIcons = Enum.GetValues<WeatherKind>()
+        .SelectMany(k => new[] { PanelIcons.Weather(k, true), PanelIcons.Weather(k, false) }).Distinct().ToArray();
+
+    [Fact]
+    public void Weather_icons_are_shaded_and_Cloudy_is_two_clouds_with_the_back_one_darker()
+    {
+        Assert.Equal(10, WeatherIcons.Length);
+        Assert.All(WeatherIcons.SelectMany(i => i.Parts), p => Assert.True(p.DarkTo is not null && p.LightTo is not null));
+
+        Assert.Equal(2, PanelIcons.Cloud.Parts.Length);
+        foreach (var light in new[] { false, true })
+        {
+            var panel = PanelFor([PanelIcons.UnreadBackground(light, false)], "Midnight", light, true, PortaSettings.DefaultGlassOpacity);
+            var colours = PanelIcons.Colours(PanelIcons.Cloud, panel, light);
+            Assert.True(PanelIcons.Contrast(colours[0], colours[1]) >= 1.5 && colours[0].G < colours[1].G); // back, front
+        }
+        // In one colour the shapes behind keep a gap, or two clouds would be one blob.
+        foreach (var icon in new[] { PanelIcons.Cloud, PanelIcons.SunBehindCloud, PanelIcons.MoonBehindCloud }) Assert.NotNull(icon.Parts[0].Cut);
+        Assert.Contains("_highContrast ? part.Cut ?? part.Data : part.Data", Source("MenuWindow.WeatherCard.cs"));
+        Assert.Contains("CardIcon(PanelIcons.Weather(kind, now.Report.IsDay), PanelIcons.Box)", Source("MenuWindow.xaml.cs")); // the row too
     }
 
     [Fact]

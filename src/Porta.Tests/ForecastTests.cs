@@ -118,7 +118,7 @@ public sealed class ForecastTests
     public void The_card_shows_the_next_8_hours_and_5_days_also_from_an_older_answer()
     {
         var forecast = Report(3, 60, Enumerable.Range(15, 24).Select(h => At(h, 3)).ToArray()).Forecast!;
-        var hours = ForecastText.NextHours(forecast, Now.AddHours(3));
+        var hours = ForecastText.NextHours(forecast, Now.AddHours(3), 3);
         Assert.Equal(8, hours.Count);
         Assert.Equal(19, hours[0].Time.Hour);
         var days = ForecastText.NextDays(forecast, Now);
@@ -126,6 +126,32 @@ public sealed class ForecastTests
         Assert.Equal("Tomorrow", ForecastText.DayName(days[0].Date, Now, Us));
         Assert.Equal("Wednesday", ForecastText.DayName(days[1].Date, Now, Us));
         Assert.Equal(5, ForecastText.NextDays(forecast, Now.AddHours(10)).Count); // past midnight
+    }
+
+    [Theory]
+    [InlineData(63, 30, 100, 63)]    // likely enough: rain
+    [InlineData(63, 29, 100, 3)]     // cloud
+    [InlineData(53, 22, 60, 2)]      // sun and cloud
+    [InlineData(73, 10, 10, 0)]      // sun
+    [InlineData(95, 24, 85, 3)]
+    [InlineData(95, 24, null, 3)]    // cloud cover not known
+    [InlineData(63, null, 10, 63)]   // chance not known: nothing hidden
+    [InlineData(2, 5, 100, 2)]       // not rain: as forecast
+    public void The_lists_draw_rain_snow_and_storms_only_from_30_percent(int code, int? chance, int? clouds, int shown)
+    {
+        Assert.Equal(shown, ForecastText.Shown(code, chance, clouds));
+        var day = new DayForecast(Now.Date.AddDays(1), 70, 50, code, chance, clouds);
+        var forecast = Report(3, 60).Forecast! with { Days = [day], Hours = [new(Now.Date.AddHours(17), 60, code, true, chance, clouds)] };
+        Assert.Equal(day with { Code = shown }, ForecastText.NextDays(forecast, Now).Single()); // the percentage stays
+        Assert.Equal((shown, chance), (ForecastText.NextHours(forecast, Now, 3).Single().Code, ForecastText.NextHours(forecast, Now, 3).Single().Chance));
+    }
+
+    [Fact]
+    public void Rain_that_falls_now_is_never_hidden()
+    {
+        var forecast = Report(63, 60, At(16, 63, 20), At(17, 53, 10), At(18, 3, 5), At(19, 63, 20)).Forecast!;
+        Assert.Equal([63, 53, 3, 3], ForecastText.NextHours(forecast, Now, 63).Select(h => h.Code)); // until its first dry hour
+        Assert.Equal([3, 3, 3, 3], ForecastText.NextHours(forecast, Now, 3).Select(h => h.Code));   // dry now
     }
 
     [Fact]

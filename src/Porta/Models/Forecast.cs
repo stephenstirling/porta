@@ -2,11 +2,11 @@ using System.Globalization;
 
 namespace Porta.Models;
 
-/// <summary>One hour of the forecast, in the place's own time. Chance is the chance of rain or snow in percent, if known.</summary>
-public sealed record HourForecast(DateTime Time, double Temperature, int Code, bool IsDay, int? Chance);
+/// <summary>One hour of the forecast, in the place's own time. Chance is the chance of rain or snow and Clouds the cloud cover, both in percent, if known.</summary>
+public sealed record HourForecast(DateTime Time, double Temperature, int Code, bool IsDay, int? Chance, int? Clouds = null);
 
 /// <summary>One day of the forecast.</summary>
-public sealed record DayForecast(DateTime Date, double High, double Low, int Code, int? Chance);
+public sealed record DayForecast(DateTime Date, double High, double Low, int Code, int? Chance, int? Clouds = null);
 
 /// <summary>What the weather card shows beyond the row. Times are the place's own; UtcOffset turns the PC's clock into them.</summary>
 public sealed record WeatherForecast(TimeSpan UtcOffset, double FeelsLike, int Humidity, double Wind, int WindFrom,
@@ -20,6 +20,16 @@ public static class ForecastText
 {
     /// <summary>Rain or snow counts when the hour's weather is rain or snow and it's at least this likely.</summary>
     public const int LikelyPercent = 50;
+
+    /// <summary>The card's lists draw rain, snow or a storm from this chance; below it, the sun or cloud that fits.</summary>
+    public const int ShownPercent = 30;
+
+    /// <summary>
+    /// The weather to draw and say for an hour or day in the lists: unlikely rain, snow or storms give way to the cloud
+    /// cover. An unknown chance hides nothing.
+    /// </summary>
+    public static int Shown(int code, int? chance, int? clouds) =>
+        Falling(code) is null || chance is null or >= ShownPercent ? code : clouds switch { < 25 => 0, < 75 => 2, _ => 3 };
 
     /// <summary>How far ahead the row looks.</summary>
     public static readonly TimeSpan Ahead = TimeSpan.FromHours(6);
@@ -62,13 +72,26 @@ public static class ForecastText
 
     public static string FeelsLike(WeatherForecast forecast) => $"Feels like {WeatherText.Degrees(forecast.FeelsLike)}";
 
-    /// <summary>The hours still to come, also when the forecast is a few hours old.</summary>
-    public static IReadOnlyList<HourForecast> NextHours(WeatherForecast forecast, DateTime placeNow) =>
-        forecast.Hours.Where(h => h.Time > placeNow).OrderBy(h => h.Time).Take(Hours).ToArray();
+    /// <summary>
+    /// The hours still to come, also when the forecast is a few hours old, as the card shows them (<see cref="Shown"/>).
+    /// What falls now is never hidden: the wet hours straight after it stay as they are.
+    /// </summary>
+    public static IReadOnlyList<HourForecast> NextHours(WeatherForecast forecast, DateTime placeNow, int codeNow)
+    {
+        bool falling = Falling(codeNow) is not null;
+        var hours = new List<HourForecast>();
+        foreach (var hour in forecast.Hours.Where(h => h.Time > placeNow).OrderBy(h => h.Time).Take(Hours))
+        {
+            falling = falling && Falling(hour.Code) is not null;
+            hours.Add(falling ? hour : hour with { Code = Shown(hour.Code, hour.Chance, hour.Clouds) });
+        }
+        return hours;
+    }
 
-    /// <summary>The days after today.</summary>
+    /// <summary>The days after today, as the card shows them.</summary>
     public static IReadOnlyList<DayForecast> NextDays(WeatherForecast forecast, DateTime placeNow) =>
-        forecast.Days.Where(d => d.Date.Date > placeNow.Date).OrderBy(d => d.Date).Take(Days).ToArray();
+        forecast.Days.Where(d => d.Date.Date > placeNow.Date).OrderBy(d => d.Date).Take(Days)
+            .Select(d => d with { Code = Shown(d.Code, d.Chance, d.Clouds) }).ToArray();
 
     public static string DayName(DateTime day, DateTime placeNow, CultureInfo culture) =>
         day.Date == placeNow.Date.AddDays(1) ? "Tomorrow" : culture.TextInfo.ToTitleCase(culture.DateTimeFormat.GetDayName(day.DayOfWeek));

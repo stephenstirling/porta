@@ -56,7 +56,7 @@ public sealed partial class MenuWindow
         CardDays.Children.Clear();
         if (forecast is null) return;
 
-        foreach (var hour in ForecastText.NextHours(forecast, place))
+        foreach (var hour in ForecastText.NextHours(forecast, place, report.Code))
         {
             var time = CardText(ForecastText.Hour(hour.Time, culture), 11, "CardSecondary", ForecastText.SpokenHour(hour, culture));
             var column = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
@@ -151,8 +151,9 @@ public sealed partial class MenuWindow
         foreach (var part in icon.Parts)
             canvas.Children.Add(new Microsoft.UI.Xaml.Shapes.Path
             {
-                Data = Shape(part.Data),
-                Fill = _highContrast ? WeatherRow.Foreground : new SolidColorBrush(Colour(IsLight ? part.Light : part.Dark)),
+                Data = Shape(_highContrast ? part.Cut ?? part.Data : part.Data),
+                Fill = _highContrast ? WeatherRow.Foreground
+                    : Shaded(Colour(IsLight ? part.Light : part.Dark), (IsLight ? part.LightTo : part.DarkTo) is int to ? Colour(to) : null),
                 Stroke = part.Edge is int edge && IsLight && !_highContrast ? new SolidColorBrush(Colour(edge)) : null,
                 StrokeThickness = part.Edge is not null && IsLight && !_highContrast ? PanelIcons.EdgeWidth : 0,
             });

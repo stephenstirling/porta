@@ -4,9 +4,12 @@ namespace Porta.Models;
 /// One filled shape of a coloured icon, in a 20 x 20 box, with its colour in dark and in light mode (0xRRGGBB).
 /// <paramref name="On"/> is the part it is drawn on; a part without one belongs to the icon's outline and has to stand
 /// out from the panel itself. <paramref name="Edge"/> is a thin darker outline in light mode, for a colour too bright to
-/// stand out there; then the outline does.
+/// stand out there; then the outline does. <paramref name="DarkTo"/> and <paramref name="LightTo"/> are the colours a softly
+/// shaded part ends in at its lower side. <paramref name="Cut"/> is the shape for drawing in one colour (high contrast mode):
+/// with a gap around the part in front of it, which would otherwise melt into it.
 /// </summary>
-public sealed record PanelIconPart(string Data, int Dark, int Light, int? On = null, int? Edge = null);
+public sealed record PanelIconPart(string Data, int Dark, int Light, int? On = null, int? Edge = null,
+    int? DarkTo = null, int? LightTo = null, string? Cut = null);
 
 /// <summary>A coloured icon: its parts from back to front.</summary>
 public sealed record PanelIcon(params PanelIconPart[] Parts);
@@ -80,50 +83,49 @@ public static class PanelIcons
         new("F1 M18.02,12.15 A8.3,8.3 0 0 1 3.46,15.11 L1.96,16.28 L3.1,10.24 L7.24,12.15 L5.74,13.32 A5.4,5.4 0 0 0 15.22,11.4 Z", 0xA6D0EE, 0x1F5585));
 
     public static readonly PanelIcon Sun = new(
-        new("F1 M16.3,9.04 L19,9.04 L19,10.96 L16.3,10.96 Z M15.13,13.78 L17.04,15.69 L15.69,17.04 L13.78,15.13 Z M10.96,16.3 L10.96,19 L9.04,19 L9.04,16.3 Z M6.22,15.13 L4.31,17.04 L2.96,15.69 L4.87,13.78 Z M3.7,10.96 L1,10.96 L1,9.04 L3.7,9.04 Z M4.87,6.22 L2.96,4.31 L4.31,2.96 L6.22,4.87 Z M9.04,3.7 L9.04,1 L10.96,1 L10.96,3.7 Z M13.78,4.87 L15.69,2.96 L17.04,4.31 L15.13,6.22 Z", 0xDCB452, 0xA8660A),
-        new("F1 M5.27,10 A4.73,4.73 0 1 1 14.73,10 A4.73,4.73 0 1 1 5.27,10 Z", 0xECCA6B, 0xE5AE36, Edge: 0xA8660A));
+        new("F1 M16.4,9.05 L19,9.24 L19,10.76 L16.4,10.95 Z M15.2,13.85 L16.9,15.83 L15.83,16.9 L13.85,15.2 Z M10.95,16.4 L10.76,19 L9.24,19 L9.05,16.4 Z M6.15,15.2 L4.17,16.9 L3.1,15.83 L4.8,13.85 Z M3.6,10.95 L1,10.76 L1,9.24 L3.6,9.05 Z M4.8,6.15 L3.1,4.17 L4.17,3.1 L6.15,4.8 Z M9.05,3.6 L9.24,1 L10.76,1 L10.95,3.6 Z M13.85,4.8 L15.83,3.1 L16.9,4.17 L15.2,6.15 Z", 0xE3BC58, 0xA8660A, DarkTo: 0xE3BC58, LightTo: 0xA8660A),
+        new("F1 M5.4,10 A4.6,4.6 0 1 1 14.6,10 A4.6,4.6 0 1 1 5.4,10 Z", 0xF3D277, 0xECB944, DarkTo: 0xDDB04E, LightTo: 0xDB9F2C, Edge: 0xA8660A));
 
     public static readonly PanelIcon Moon = new(
-        new PanelIconPart("F1 M7.75,1 A9,9 0 1 0 18.55,12.92 A7.76,7.76 0 0 1 7.75,1 Z", 0xDDD3A6, 0xE2B94C, Edge: 0x98690F));
+        new PanelIconPart("F1 M8.35,0.9 A9,9 0 1 0 18.85,12.9 A7.69,7.69 0 0 1 8.35,0.9 Z", 0xECE3BC, 0xE9C25A, DarkTo: 0xC9BC88, LightTo: 0xD6A83C, Edge: 0x98690F));
 
     public static readonly PanelIcon SunBehindCloud = new(
-        new("F1 M17.88,5.75 L19.72,5.75 L19.72,7.05 L17.88,7.05 Z M17.09,8.97 L18.39,10.27 L17.47,11.19 L16.17,9.89 Z M14.25,10.68 L14.25,12.52 L12.95,12.52 L12.95,10.68 Z M11.03,9.89 L9.73,11.19 L8.81,10.27 L10.11,8.97 Z M9.32,7.05 L7.48,7.05 L7.48,5.75 L9.32,5.75 Z M10.11,3.83 L8.81,2.53 L9.73,1.61 L11.03,2.91 Z M12.95,2.12 L12.95,0.28 L14.25,0.28 L14.25,2.12 Z M16.17,2.91 L17.47,1.61 L18.39,2.53 L17.09,3.83 Z", 0xDCB452, 0xA8660A),
-        new("F1 M10.39,6.4 A3.21,3.21 0 1 1 16.81,6.4 A3.21,3.21 0 1 1 10.39,6.4 Z", 0xECCA6B, 0xE5AE36, Edge: 0xA8660A),
-        new("F1 M3.55,18.93 H13.69 A3.42,3.42 0 0 0 13.28,12.15 A5.18,5.18 0 0 0 3.24,12.31 A3.31,3.31 0 0 0 3.55,18.93 Z", 0xC3D0E0, 0x6B7F97),
-        new("F1 M3.55,18.93 H13.69 A3.42,3.42 0 0 0 17,15 C13.69,16.97 5.41,17.17 0.34,15 A3.31,3.31 0 0 0 3.55,18.93 Z", 0x9DB0C8, 0x506379));
+        new("F1 M18,5.85 L19.6,6 L19.6,7.2 L18,7.35 Z M17.15,9.39 L18.18,10.63 L17.33,11.48 L16.09,10.45 Z M14.05,11.3 L13.9,12.9 L12.7,12.9 L12.55,11.3 Z M10.51,10.45 L9.27,11.48 L8.42,10.63 L9.45,9.39 Z M8.6,7.35 L7,7.2 L7,6 L8.6,5.85 Z M9.45,3.81 L8.42,2.57 L9.27,1.72 L10.51,2.75 Z M12.55,1.9 L12.7,0.3 L13.9,0.3 L14.05,1.9 Z M16.09,2.75 L17.33,1.72 L18.18,2.57 L17.15,3.81 Z", 0xE3BC58, 0xA8660A, DarkTo: 0xE3BC58, LightTo: 0xA8660A,
+            Cut: "F1 M18,5.85 L19.6,6 L19.6,7.2 L18,7.35 Z M17.15,9.39 L18.18,10.63 L17.33,11.48 L16.09,10.45 Z M8.6,7.35 L7,7.2 L7,6 L8.6,5.85 Z M9.45,3.81 L8.42,2.57 L9.27,1.72 L10.51,2.75 Z M12.55,1.9 L12.7,0.3 L13.9,0.3 L14.05,1.9 Z M16.09,2.75 L17.33,1.72 L18.18,2.57 L17.15,3.81 Z"),
+        new("F1 M9.8,6.6 A3.5,3.5 0 1 1 16.8,6.6 A3.5,3.5 0 1 1 9.8,6.6 Z", 0xF3D277, 0xECB944, DarkTo: 0xDDB04E, LightTo: 0xDB9F2C, Edge: 0xA8660A,
+            Cut: "F1 M10.24,8.29 L9.98,7.7 L9.84,7.16 L9.8,6.52 L9.86,5.96 L10.01,5.42 L10.28,4.84 L10.6,4.38 L11.05,3.92 L11.5,3.6 L12.08,3.32 L12.62,3.17 L13.26,3.1 L13.82,3.14 L14.44,3.29 L15.03,3.56 L15.49,3.87 L15.95,4.32 L16.28,4.77 L16.54,5.27 L16.71,5.8 L16.8,6.44 L16.78,7 L16.67,7.55 L16.44,8.15 L16.1,8.7 L15.73,9.12 L15.3,9.47 L14.74,9.79 L14.13,10 L13.58,10.09 L13.02,10.09 L12.39,9.98 L12.3,9.94 L11.85,9.42 L11.34,8.97 L10.86,8.63 L10.25,8.31 Z"),
+        new("F1 M3.87,18 H12.64 A2.96,2.96 0 0 0 12.29,12.13 A4.48,4.48 0 0 0 3.6,12.26 A2.87,2.87 0 0 0 3.87,18 Z", 0xD6E0EC, 0x6B7F97, DarkTo: 0x9FB1C8, LightTo: 0x4F6379));
 
     public static readonly PanelIcon MoonBehindCloud = new(
-        new("F1 M13.24,0.33 A5.22,5.22 0 1 0 19.5,7.24 A4.5,4.5 0 0 1 13.24,0.33 Z", 0xDDD3A6, 0xE2B94C, Edge: 0x98690F),
-        new("F1 M3.55,18.93 H13.69 A3.42,3.42 0 0 0 13.28,12.15 A5.18,5.18 0 0 0 3.24,12.31 A3.31,3.31 0 0 0 3.55,18.93 Z", 0xC3D0E0, 0x6B7F97),
-        new("F1 M3.55,18.93 H13.69 A3.42,3.42 0 0 0 17,15 C13.69,16.97 5.41,17.17 0.34,15 A3.31,3.31 0 0 0 3.55,18.93 Z", 0x9DB0C8, 0x506379));
+        new("F1 M12.56,0.9 A5.28,5.28 0 1 0 18.72,7.94 A4.51,4.51 0 0 1 12.56,0.9 Z", 0xECE3BC, 0xE9C25A, DarkTo: 0xC9BC88, LightTo: 0xD6A83C, Edge: 0x98690F,
+            Cut: "F1 M13.26,11.29 L14.14,11.3 L15.01,11.17 L15.77,10.93 L16.55,10.54 L17.26,10.02 L17.88,9.38 L18.38,8.66 L18.72,7.94 L18,8.46 L17.13,8.85 L16.19,9.06 L15.31,9.09 L14.36,8.92 L13.54,8.6 L12.73,8.08 L12.09,7.47 L11.54,6.68 L11.19,5.87 L11,5.01 L10.97,4.13 L11.11,3.26 L11.44,2.36 L11.91,1.6 L12.56,0.9 L11.51,1.28 L10.56,1.86 L9.75,2.64 L9.13,3.57 L8.74,4.53 L8.53,5.63 L8.56,6.75 L8.83,7.83 L8.94,7.89 L9.52,8.03 L10.16,8.27 L10.77,8.58 L11.34,8.97 L11.85,9.42 L12.24,9.86 L12.69,10.51 L13.03,11.21 L13.18,11.27 Z"),
+        new("F1 M3.87,18 H12.64 A2.96,2.96 0 0 0 12.29,12.13 A4.48,4.48 0 0 0 3.6,12.26 A2.87,2.87 0 0 0 3.87,18 Z", 0xD6E0EC, 0x6B7F97, DarkTo: 0x9FB1C8, LightTo: 0x4F6379));
 
     public static readonly PanelIcon Cloud = new(
-        new("F1 M4.6,15.18 H15.62 A3.71,3.71 0 0 0 15.17,7.81 A5.62,5.62 0 0 0 4.26,7.97 A3.6,3.6 0 0 0 4.6,15.18 Z", 0xC3D0E0, 0x6B7F97),
-        new("F1 M4.6,15.18 H15.62 A3.71,3.71 0 0 0 19.22,10.9 C15.62,13.04 6.62,13.26 1.11,10.9 A3.6,3.6 0 0 0 4.6,15.18 Z", 0x9DB0C8, 0x506379));
+        new("F1 M9.52,11 H16.61 A2.39,2.39 0 0 0 16.32,6.26 A3.62,3.62 0 0 0 9.3,6.36 A2.32,2.32 0 0 0 9.52,11 Z", 0x8FA2BA, 0x46586E, DarkTo: 0x74879F, LightTo: 0x344255,
+            Cut: "F1 M14.92,11 L16.61,11 L17.07,10.87 L17.5,10.65 L17.98,10.23 L18.3,9.77 L18.5,9.25 L18.58,8.62 L18.55,8.22 L18.44,7.84 L18.23,7.4 L18,7.08 L17.65,6.75 L17.24,6.5 L16.79,6.33 L16.32,6.26 L16.1,5.66 L15.73,5.03 L15.3,4.55 L14.79,4.16 L14.07,3.8 L13.21,3.6 L12.41,3.6 L11.55,3.81 L10.77,4.21 L10.11,4.8 L9.61,5.53 L9.3,6.36 L8.83,6.43 L8.3,6.64 L8.25,6.68 L8.94,6.74 L9.7,6.92 L10.43,7.21 L11.11,7.59 L11.73,8.07 L12.34,8.71 L12.84,9.43 L13.19,10.14 L14.12,10.49 L14.83,10.97 Z"),
+        new("F1 M3.91,17 H12.8 A3,3 0 0 0 12.44,11.05 A4.54,4.54 0 0 0 3.63,11.18 A2.91,2.91 0 0 0 3.91,17 Z", 0xD6E0EC, 0x6B7F97, DarkTo: 0x9FB1C8, LightTo: 0x4F6379));
 
     public static readonly PanelIcon Fog = new(
-        new("F1 M3.2,4 H13.8 A1.2,1.2 0 0 1 15,5.2 V5.2 A1.2,1.2 0 0 1 13.8,6.4 H3.2 A1.2,1.2 0 0 1 2,5.2 V5.2 A1.2,1.2 0 0 1 3.2,4 Z M6.2,14 H16.8 A1.2,1.2 0 0 1 18,15.2 V15.2 A1.2,1.2 0 0 1 16.8,16.4 H6.2 A1.2,1.2 0 0 1 5,15.2 V15.2 A1.2,1.2 0 0 1 6.2,14 Z", 0xC3D0E0, 0x6B7F97),
-        new("F1 M2.2,9 H17.8 A1.2,1.2 0 0 1 19,10.2 V10.2 A1.2,1.2 0 0 1 17.8,11.4 H2.2 A1.2,1.2 0 0 1 1,10.2 V10.2 A1.2,1.2 0 0 1 2.2,9 Z", 0x9DB0C8, 0x506379));
+        new("F1 M5.51,11 H14.4 A3,3 0 0 0 14.04,5.05 A4.54,4.54 0 0 0 5.23,5.18 A2.91,2.91 0 0 0 5.51,11 Z", 0xD6E0EC, 0x6B7F97, DarkTo: 0x9FB1C8, LightTo: 0x4F6379),
+        new("F1 M3,13 H14 A1,1 0 0 1 14,15 H3 A1,1 0 0 1 3,13 Z M6,16 H17 A1,1 0 0 1 17,18 H6 A1,1 0 0 1 6,16 Z", 0xC3D0E0, 0x6B7F97, DarkTo: 0xA3B4CA, LightTo: 0x566A82));
 
     public static readonly PanelIcon Drizzle = new(
-        new("F1 M5.18,10.53 H14.66 A3.19,3.19 0 0 0 14.27,4.19 A4.84,4.84 0 0 0 4.89,4.34 A3.1,3.1 0 0 0 5.18,10.53 Z", 0xC3D0E0, 0x6B7F97),
-        new("F1 M5.18,10.53 H14.66 A3.19,3.19 0 0 0 17.75,6.85 C14.66,8.69 6.92,8.88 2.18,6.85 A3.1,3.1 0 0 0 5.18,10.53 Z", 0x9DB0C8, 0x506379),
-        new("F1 M9.89,13.83 C10.45,15.29 11.46,16.07 11.46,17.2 A1.58,1.58 0 0 1 8.31,17.2 C8.31,16.07 9.33,15.29 9.89,13.83 Z", 0x79AEE6, 0x336FB0));
+        new("F1 M5.14,12 H14.76 A3.24,3.24 0 0 0 14.37,5.57 A4.91,4.91 0 0 0 4.85,5.71 A3.14,3.14 0 0 0 5.14,12 Z", 0xD6E0EC, 0x6B7F97, DarkTo: 0x9FB1C8, LightTo: 0x4F6379),
+        new("F1 M10,13.4 C10.56,14.95 11.55,15.86 11.55,17.05 A1.55,1.55 0 0 1 8.45,17.05 C8.45,15.86 9.44,14.95 10,13.4 Z", 0x9CC8F2, 0x3670B2, DarkTo: 0x6BA3DF, LightTo: 0x2A5F9C));
 
     public static readonly PanelIcon Rain = new(
-        new("F1 M5.18,10.53 H14.66 A3.19,3.19 0 0 0 14.27,4.19 A4.84,4.84 0 0 0 4.89,4.34 A3.1,3.1 0 0 0 5.18,10.53 Z", 0xC3D0E0, 0x6B7F97),
-        new("F1 M5.18,10.53 H14.66 A3.19,3.19 0 0 0 17.75,6.85 C14.66,8.69 6.92,8.88 2.18,6.85 A3.1,3.1 0 0 0 5.18,10.53 Z", 0x9DB0C8, 0x506379),
-        new("F1 M6.17,13.83 C6.74,15.29 7.75,16.07 7.75,17.2 A1.58,1.58 0 0 1 4.6,17.2 C4.6,16.07 5.61,15.29 6.17,13.83 Z M13.15,13.83 C13.71,15.29 14.73,16.07 14.73,17.2 A1.58,1.58 0 0 1 11.58,17.2 C11.58,16.07 12.59,15.29 13.15,13.83 Z", 0x79AEE6, 0x336FB0));
+        new("F1 M5.14,12 H14.76 A3.24,3.24 0 0 0 14.37,5.57 A4.91,4.91 0 0 0 4.85,5.71 A3.14,3.14 0 0 0 5.14,12 Z", 0xD6E0EC, 0x6B7F97, DarkTo: 0x9FB1C8, LightTo: 0x4F6379),
+        new("F1 M5.6,13.2 C6.1,14.57 6.97,15.38 6.97,16.43 A1.37,1.37 0 0 1 4.23,16.43 C4.23,15.38 5.1,14.57 5.6,13.2 Z M10,14.6 C10.5,15.97 11.37,16.78 11.37,17.83 A1.37,1.37 0 0 1 8.63,17.83 C8.63,16.78 9.5,15.97 10,14.6 Z M14.4,13.2 C14.9,14.57 15.77,15.38 15.77,16.43 A1.37,1.37 0 0 1 13.03,16.43 C13.03,15.38 13.9,14.57 14.4,13.2 Z", 0x9CC8F2, 0x3670B2, DarkTo: 0x6BA3DF, LightTo: 0x2A5F9C));
 
     public static readonly PanelIcon Snow = new(
-        new("F1 M5.18,10.53 H14.66 A3.19,3.19 0 0 0 14.27,4.19 A4.84,4.84 0 0 0 4.89,4.34 A3.1,3.1 0 0 0 5.18,10.53 Z", 0xC3D0E0, 0x6B7F97),
-        new("F1 M5.18,10.53 H14.66 A3.19,3.19 0 0 0 17.75,6.85 C14.66,8.69 6.92,8.88 2.18,6.85 A3.1,3.1 0 0 0 5.18,10.53 Z", 0x9DB0C8, 0x506379),
-        new("F1 M3.25,15.7 L8.65,15.7 L8.65,16.9 L3.25,16.9 Z M5.12,13.66 L7.82,18.34 L6.78,18.94 L4.08,14.26 Z M7.82,14.26 L5.12,18.94 L4.08,18.34 L6.78,13.66 Z M10.9,15.7 L16.3,15.7 L16.3,16.9 L10.9,16.9 Z M12.77,13.66 L15.47,18.34 L14.43,18.94 L11.73,14.26 Z M15.47,14.26 L12.77,18.94 L11.73,18.34 L14.43,13.66 Z", 0xEEF4FB, 0x5B7F9F));
+        new("F1 M5.14,12 H14.76 A3.24,3.24 0 0 0 14.37,5.57 A4.91,4.91 0 0 0 4.85,5.71 A3.14,3.14 0 0 0 5.14,12 Z", 0xD6E0EC, 0x6B7F97, DarkTo: 0x9FB1C8, LightTo: 0x4F6379),
+        new("F1 M6.78,16.02 L9.14,17.52 L8.7,18.28 L6.22,16.98 Z M7.05,16.5 L6.94,19.3 L6.06,19.3 L5.95,16.5 Z M6.78,16.98 L4.3,18.28 L3.86,17.52 L6.22,16.02 Z M6.23,16.98 L3.86,15.48 L4.3,14.72 L6.77,16.02 Z M5.95,16.5 L6.06,13.7 L6.94,13.7 L7.05,16.5 Z M6.23,16.02 L8.7,14.72 L9.14,15.48 L6.77,16.98 Z M13.78,16.02 L16.14,17.52 L15.7,18.28 L13.22,16.98 Z M14.05,16.5 L13.94,19.3 L13.06,19.3 L12.95,16.5 Z M13.78,16.98 L11.3,18.28 L10.86,17.52 L13.22,16.02 Z M13.22,16.98 L10.86,15.48 L11.3,14.72 L13.78,16.02 Z M12.95,16.5 L13.06,13.7 L13.94,13.7 L14.05,16.5 Z M13.22,16.02 L15.7,14.72 L16.14,15.48 L13.78,16.98 Z", 0xF2F7FD, 0x4B7598, DarkTo: 0xD5E3F2, LightTo: 0x44698B));
 
     public static readonly PanelIcon Storm = new(
-        new("F1 M5.18,10.53 H14.66 A3.19,3.19 0 0 0 14.27,4.19 A4.84,4.84 0 0 0 4.89,4.34 A3.1,3.1 0 0 0 5.18,10.53 Z", 0xC3D0E0, 0x6B7F97),
-        new("F1 M5.18,10.53 H14.66 A3.19,3.19 0 0 0 17.75,6.85 C14.66,8.69 6.92,8.88 2.18,6.85 A3.1,3.1 0 0 0 5.18,10.53 Z", 0x9DB0C8, 0x506379),
-        new("F1 M10.9,11.8 L6.4,16.3 L9.33,16.3 L8.2,19.9 L13.6,14.95 L10.56,14.95 L12.25,11.8 Z", 0xECCA6B, 0x94701C));
+        new("F1 M5.14,12 H14.76 A3.24,3.24 0 0 0 14.37,5.57 A4.91,4.91 0 0 0 4.85,5.71 A3.14,3.14 0 0 0 5.14,12 Z", 0xD6E0EC, 0x6B7F97, DarkTo: 0x9FB1C8, LightTo: 0x4F6379),
+        new("F1 M10.8,10.5 L6.2,15.6 H9.3 L7.9,19.8 L13.8,14.2 H10.6 L12.6,10.5 Z", 0xF3D277, 0xA5690A, DarkTo: 0xDDB04E, LightTo: 0x8C5A08,
+            Cut: "F1 M8.55,13 L6.2,15.6 H9.3 L7.9,19.8 L13.8,14.2 H10.6 L11.25,13 Z"));
 
     /// <summary>The weather drawing for a condition; at night, clear and partly cloudy use the moon.</summary>
     public static PanelIcon Weather(WeatherKind kind, bool isDay) => kind switch
@@ -204,6 +206,14 @@ public static class PanelIcons
     /// <summary>The outlines to draw around the parts, one per part, null for none: only in the light colours.</summary>
     public static Rgb?[] Edges(PanelIcon icon, (Rgb Darkest, Rgb Lightest) panel, bool light) =>
         icon.Parts.Select(p => p.Edge is int edge && UsesLight(panel, light) ? Fit(From(edge), panel, true, TargetContrast) : (Rgb?)null).ToArray();
+
+    /// <summary>The colours the shaded parts end in, one per part, null for a flat one; they keep the same contrast.</summary>
+    public static Rgb?[] Shades(PanelIcon icon, (Rgb Darkest, Rgb Lightest) panel, bool light)
+    {
+        light = UsesLight(panel, light);
+        return icon.Parts.Select(p => (light ? p.LightTo : p.DarkTo) is not int to ? (Rgb?)null
+            : light && p.Edge is not null ? From(to) : Fit(From(to), panel, light, TargetContrast)).ToArray();
+    }
 
     /// <summary>A small text's colour on this panel: its own where it is readable (4.5:1), otherwise paler or darker.</summary>
     public static Rgb TextColour(int darkMode, int lightMode, (Rgb Darkest, Rgb Lightest) panel, bool light)

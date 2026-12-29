@@ -2207,6 +2207,13 @@ public sealed partial class MenuWindow : Window
 
         var kind = WeatherText.KindFor(now.Report.Code);
         if (_coloredIcons) WeatherIcon.Children.Add(ColoredIcon(PanelIcons.Weather(kind, now.Report.IsDay)));
+        else if (_highContrast)
+        {
+            // The same drawings as on the card, in the contrast theme's own colour.
+            var plain = CardIcon(PanelIcons.Weather(kind, now.Report.IsDay), PanelIcons.Box);
+            plain.Margin = new Thickness((PanelIcons.Slot - PanelIcons.Box) / 2);
+            WeatherIcon.Children.Add(plain);
+        }
         else foreach (var layer in WeatherText.Icon(kind, now.Report.IsDay)) WeatherIcon.Children.Add(WeatherIconPart(layer));
         WeatherHeadline.Text = WeatherText.Headline(now.Report);
         var extra = ForecastText.Extra(now.Report, now.PlaceTime(DateTime.UtcNow), System.Globalization.CultureInfo.CurrentCulture);
