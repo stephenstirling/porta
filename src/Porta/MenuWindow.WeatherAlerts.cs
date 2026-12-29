@@ -13,8 +13,23 @@ namespace Porta;
 public sealed partial class MenuWindow
 {
     /// <summary>What is known about warnings there; null with the setting off or outside the US.</summary>
-    private static AlertCheck? AlertsFor(WeatherNow now) =>
-        App.Settings.Current.WeatherWarnings && NationalWeatherService.Covers(now.Place) ? NationalWeatherService.For(now.Place) : null;
+    private static AlertCheck? AlertsFor(WeatherNow now)
+    {
+        if (!App.Settings.Current.WeatherWarnings) return null;
+#if DEBUG
+        if (_sampleWarning is not null) return _sampleWarning;
+#endif
+        return NationalWeatherService.Covers(now.Place) ? NationalWeatherService.For(now.Place) : null;
+    }
+
+    /// <summary>"Sample: " in front of "Couldn't check for warnings" while a test build shows a made-up one; the others carry it themselves.</summary>
+    private static string SampleMark(AlertLevel? level)
+    {
+#if DEBUG
+        if (_sampleWarning is not null && level is null) return "Sample: ";
+#endif
+        return "";
+    }
 
     private async Task RefreshWeatherWarningsAsync()
     {
@@ -33,12 +48,12 @@ public sealed partial class MenuWindow
 
         var brush = _highContrast ? WeatherRow.Foreground : line.Level is { } level ? AlertBrush(level, onPanel: true) : WeatherDetails.Foreground;
         WeatherAlertIcon.Child = AlertIcon(line.Level, 11, brush);
-        WeatherAlertName.Text = line.Text;
+        WeatherAlertName.Text = SampleMark(line.Level) + line.Text;
         WeatherAlertMore.Text = line.More == 0 ? "" : $"+{line.More}";
         WeatherAlertName.Foreground = WeatherAlertMore.Foreground = brush;
         WeatherAlertName.FontWeight = WeatherAlertMore.FontWeight =
             line.Level == AlertLevel.Warning ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
-        return line.Spoken;
+        return SampleMark(line.Level) + line.Spoken;
     }
 
     /// <summary>The alert's colour; on the right panel it is fitted to the glass, like the icons, so it stays readable on every tint.</summary>
@@ -70,7 +85,7 @@ public sealed partial class MenuWindow
             foreach (var alert in AlertText.Active(check, utcNow))
                 CardAlerts.Children.Add(AlertBox(now.Place, alert.Level, alert.Event, AlertText.Detail(alert, check, utcNow, CultureInfo.CurrentCulture)));
             if (AlertText.Line(check, utcNow) is { Level: null } unknown)
-                CardAlerts.Children.Add(AlertBox(now.Place, null, unknown.Text, AlertText.FailedDetail(check, utcNow)));
+                CardAlerts.Children.Add(AlertBox(now.Place, null, SampleMark(null) + unknown.Text, AlertText.FailedDetail(check, utcNow)));
         }
         CardAlerts.Visibility = CardAlerts.Children.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
     }

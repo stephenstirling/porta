@@ -159,6 +159,19 @@ public sealed class WeatherAlertTests
         }
     }
 
+    [Fact]
+    public void The_sample_warning_is_only_in_test_builds()
+    {
+        var sample = Source("MenuWindow.SampleWarning.cs").Trim();
+        Assert.StartsWith("#if DEBUG", sample);
+        Assert.EndsWith("#endif", sample);
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(sample, "#endif").Count); // the whole file
+        Assert.Contains("new(\"Sample: \" + name", sample); // marked on the row and the card
+        Assert.DoesNotContain("Settings.Save", sample);
+        var script = File.ReadAllText(Path.Combine(Path.GetDirectoryName(Here())!, "..", "..", "tools", "Build-Release.ps1"));
+        Assert.Contains("-c Release", script); // releases leave it out
+    }
+
     private static string Here([CallerFilePath] string here = "") => here;
 
     private static string Source(string file) => File.ReadAllText(Path.Combine(Path.GetDirectoryName(Here())!, "..", "Porta", file));

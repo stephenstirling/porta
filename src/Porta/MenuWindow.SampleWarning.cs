@@ -1,0 +1,43 @@
+#if DEBUG
+// Only in test builds: releases are built with the Release configuration, which leaves this whole file out.
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Porta.Models;
+
+namespace Porta;
+
+/// <summary>
+/// "Sample warning (test build only)" under the weather settings: shows made-up warnings, each marked "Sample:", to look
+/// at the row and card without waiting for bad weather. Asks nobody, is never saved, and is off again after a restart.
+/// </summary>
+public sealed partial class MenuWindow
+{
+    private static AlertCheck? _sampleWarning;
+
+    private void AddSampleWarningPicker()
+    {
+        var picker = new ComboBox { Header = "Sample warning (test build only)", HorizontalAlignment = HorizontalAlignment.Stretch, SelectedIndex = -1 };
+        AutomationProperties.SetName(picker, "Sample warning, test build only");
+        foreach (var choice in new[] { "Off", "Warning", "Warning and a watch", "Advisory", "Check failed" }) picker.Items.Add(choice);
+        picker.SelectedIndex = 0;
+        picker.SelectionChanged += (_, _) =>
+        {
+            var now = DateTime.UtcNow;
+            _sampleWarning = picker.SelectedIndex switch
+            {
+                1 => new([Sample("Tornado Warning", 1)], now, now),
+                2 => new([Sample("Severe Storm Warning", 1), Sample("Flood Watch", 14)], now, now),
+                3 => new([Sample("Winter Weather Advisory", 5)], now, now),
+                4 => new([], null, now),
+                _ => null,
+            };
+            ApplyWeatherRow();
+        };
+        WeatherOptions.Children.Add(picker);
+    }
+
+    private static WeatherAlert Sample(string name, int hours) =>
+        new("Sample: " + name, AlertText.LevelFor(name, 1), 1, DateTimeOffset.Now.AddHours(hours), null);
+}
+#endif

@@ -79,6 +79,9 @@ public sealed partial class MenuWindow : Window
     public MenuWindow()
     {
         InitializeComponent();
+#if DEBUG
+        AddSampleWarningPicker(); // test builds only
+#endif
         _hwnd = WindowNative.GetWindowHandle(this);
 
         _backdrop = new PanelBackdrop { Tint = App.Settings.Current.GlassTint, TintOpacity = App.Settings.Current.GlassOpacity };
