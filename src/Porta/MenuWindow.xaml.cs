@@ -2321,7 +2321,7 @@ public sealed partial class MenuWindow : Window
 
     // ---------- Windows Update row ----------
 
-    /// <summary>Shows the last status now, then reads a new one in the background if it's 30 minutes old.</summary>
+    /// <summary>Shows the last status now, then reads a new one in the background if it's 30 minutes old or Windows Update has been busy since.</summary>
     private async Task RefreshWindowsUpdateRowAsync()
     {
         if (!App.Settings.Current.ShowWindowsUpdateStatus) return;
@@ -2359,6 +2359,7 @@ public sealed partial class MenuWindow : Window
 
     private void WindowsUpdate_Click(object sender, RoutedEventArgs e)
     {
+        WindowsUpdateCheck.ReadAgainNextTime();
         HideMenu();
         Launcher.Open("ms-settings:windowsupdate");
     }
