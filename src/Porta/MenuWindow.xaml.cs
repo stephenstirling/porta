@@ -2095,6 +2095,7 @@ public sealed partial class MenuWindow : Window
         ColoredIconsToggle.IsOn = s.ColoredIcons;
         ShowWindowsUpdateStatusToggle.IsOn = s.ShowWindowsUpdateStatus;
         ShowWeatherToggle.IsOn = s.ShowWeather;
+        WeatherWarningsToggle.IsOn = s.WeatherWarnings;
         WeatherPlaceBox.Text = s.WeatherPlace ?? "";
         WeatherUnitPicker.SelectedIndex = WeatherUnit == TemperatureUnit.Celsius ? 1 : 0;
         ShowClockToggle.IsOn = s.ShowClockCard;
@@ -2176,6 +2177,7 @@ public sealed partial class MenuWindow : Window
         ApplyWeatherRow();
         await WeatherService.RefreshIfStaleAsync(App.Settings.Current.WeatherPlace, WeatherUnit);
         ApplyWeatherRow();
+        await RefreshWeatherWarningsAsync();
     }
 
     private void ApplyWeatherRow()
@@ -2194,6 +2196,8 @@ public sealed partial class MenuWindow : Window
                 new IconLayer(WeatherText.Cloud, 18, HorizontalAlignment.Center, VerticalAlignment.Center, WeatherTint.Cloud)));
             WeatherHeadline.Text = WeatherText.NoPlaceHeadline;
             WeatherDetails.Text = WeatherText.NoPlaceDetails;
+            WeatherHighLow.Text = "";
+            ApplyWeatherAlertLine(null);
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WeatherRow, $"{WeatherText.NoPlaceHeadline}: {WeatherText.NoPlaceDetails}");
             return;
         }
@@ -2203,9 +2207,11 @@ public sealed partial class MenuWindow : Window
         else foreach (var layer in WeatherText.Icon(kind, now.Report.IsDay)) WeatherIcon.Children.Add(WeatherIconPart(layer));
         WeatherHeadline.Text = WeatherText.Headline(now.Report);
         var extra = ForecastText.Extra(now.Report, now.PlaceTime(DateTime.UtcNow), System.Globalization.CultureInfo.CurrentCulture);
-        WeatherDetails.Text = extra ?? WeatherText.Details(now.Place.Name, now.Report);
+        WeatherDetails.Text = extra ?? now.Place.Name;
+        WeatherHighLow.Text = extra is null ? WeatherText.HighLow(now.Report) : "";
+        var alert = ApplyWeatherAlertLine(now);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WeatherRow,
-            WeatherText.Spoken(now.Place.Name, now.Report) + (extra is null ? "" : ". " + extra));
+            (alert is null ? "" : alert + ". ") + WeatherText.Spoken(now.Place.Name, now.Report) + (extra is null ? "" : ". " + extra));
         RefreshOpenWeatherCard();
     }
 
@@ -3433,6 +3439,7 @@ public sealed partial class MenuWindow : Window
         ShowRecentPreviewsToggle.IsOn = true; // likewise
         ShowWindowsUpdateStatusToggle.IsOn = true; // likewise
         ShowWeatherToggle.IsOn = true; // likewise; the ZIP code or city is kept
+        WeatherWarningsToggle.IsOn = true; // likewise
         App.Settings.Current.WeatherCelsius = null; // back to the region's unit
         App.Settings.Save();
         WeatherUnitPicker.SelectedIndex = WeatherUnit == TemperatureUnit.Celsius ? 1 : 0;

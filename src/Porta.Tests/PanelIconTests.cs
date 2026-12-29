@@ -76,8 +76,10 @@ public sealed class PanelIconTests(ITestOutputHelper output)
                 foreach (var (name, icon) in Icons)
                 {
                     var colours = PanelIcons.Colours(icon, panel, light);
+                    var edges = PanelIcons.Edges(icon, panel, light);
                     for (int i = 0; i < colours.Length; i++)
                     {
+                        if (edges[i] is { } edge) colours[i] = edge; // the thin outline stands out for a bright fill
                         double contrast = icon.Parts[i].On is int under
                             ? PanelIcons.Contrast(colours[i], colours[under]) * 2 // details: 1.5:1 on the shape under them is enough
                             : Math.Min(PanelIcons.Contrast(colours[i], panel.Darkest), PanelIcons.Contrast(colours[i], panel.Lightest));
@@ -120,7 +122,8 @@ public sealed class PanelIconTests(ITestOutputHelper output)
             foreach (var tint in Tints)
                 foreach (var (background, behind) in Backgrounds)
                     foreach (var (name, icon) in Icons)
-                        foreach (var colour in PanelIcons.Colours(icon, PanelFor(behind, tint, light, true, 45), light))
+                        foreach (var colour in PanelIcons.Colours(icon, PanelFor(behind, tint, light, true, 45), light)
+                                     .Concat(PanelIcons.Edges(icon, PanelFor(behind, tint, light, true, 45), light).OfType<Rgb>()))
                             Assert.True(Strength(colour) < badge, $"{name} on {tint} over {background}, light {light}: {Strength(colour):0.000} >= {badge:0.000}");
         }
     }
@@ -179,6 +182,36 @@ public sealed class PanelIconTests(ITestOutputHelper output)
         Assert.Same(PanelIcons.Moon, PanelIcons.Weather(WeatherKind.Clear, false));
         Assert.Same(PanelIcons.MoonBehindCloud, PanelIcons.Weather(WeatherKind.PartlyCloudy, false));
         Assert.Same(PanelIcons.Rain, PanelIcons.Weather(WeatherKind.Rain, false));
+    }
+
+    [Fact]
+    public void In_light_mode_the_sun_and_moon_are_gold_with_a_thin_darker_outline()
+    {
+        var white = (new Rgb(255, 255, 255), new Rgb(255, 255, 255));
+        foreach (var icon in new[] { PanelIcons.Sun, PanelIcons.SunBehindCloud, PanelIcons.Moon, PanelIcons.MoonBehindCloud })
+        {
+            int part = Array.FindIndex(icon.Parts, p => p.Edge is not null);
+            var gold = PanelIcons.Colours(icon, white, true)[part];
+            Assert.True(gold.R >= 0xE0 && gold.G >= 0xA0 && gold.B < 0x60, $"{gold}"); // bright and warm, not brown
+            Assert.True(PanelIcons.Contrast(PanelIcons.Edges(icon, white, true)[part]!.Value, white.Item1) >= 3);
+            Assert.All(PanelIcons.Edges(icon, (new(20, 24, 32), new(30, 34, 42)), false), Assert.Null); // dark mode is as before
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Looks))]
+    public void Warning_text_is_readable_on_every_tint(string tint, bool light, bool blur)
+    {
+        foreach (var (background, behind) in Backgrounds)
+        {
+            var panel = PanelFor(behind, tint, light, blur, PortaSettings.DefaultGlassOpacity);
+            foreach (var (dark, lightColour) in new[] { (AlertText.WarningDark, AlertText.WarningLight), (AlertText.CalmDark, AlertText.CalmLight) })
+            {
+                var c = PanelIcons.TextColour(dark, lightColour, panel, light);
+                double contrast = Math.Min(PanelIcons.Contrast(c, panel.Darkest), PanelIcons.Contrast(c, panel.Lightest));
+                Assert.True(contrast >= 4.4, $"{contrast:0.00} over {background}");
+            }
+        }
     }
 
     [Fact]

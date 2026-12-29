@@ -53,6 +53,12 @@ public sealed class PortaSettings
     /// </summary>
     public bool ShowWeather { get; set; } = true;
 
+    /// <summary>
+    /// Weather warnings on the weather row, for places in the US. On by default; while it (or the weather) is off,
+    /// Porta sends nothing to the National Weather Service.
+    /// </summary>
+    public bool WeatherWarnings { get; set; } = true;
+
     /// <summary>The ZIP code or city for the weather when Windows' location is off or refused.</summary>
     public string? WeatherPlace { get; set; }
 

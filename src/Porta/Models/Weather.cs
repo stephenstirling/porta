@@ -119,7 +119,10 @@ public static class WeatherText
     public static string Headline(WeatherReport report) => $"{Degrees(report.Temperature)} {Words(report.Code, report.IsDay)}";
 
     /// <summary>Second line: "Townname · H 45° L 32°".</summary>
-    public static string Details(string place, WeatherReport report) => $"{place} · H {Degrees(report.High)} L {Degrees(report.Low)}";
+    public static string Details(string place, WeatherReport report) => $"{place} {HighLow(report)}";
+
+    /// <summary>"· H 45° L 32°": shown in full after the town, which is shortened when it's too long.</summary>
+    public static string HighLow(WeatherReport report) => $"· H {Degrees(report.High)} L {Degrees(report.Low)}";
 
     /// <summary>The row when there's no place to use: location off or refused, and no ZIP code or city set.</summary>
     public const string NoPlaceHeadline = "Weather", NoPlaceDetails = "Set your location";

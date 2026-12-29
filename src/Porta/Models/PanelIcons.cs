@@ -3,9 +3,10 @@ namespace Porta.Models;
 /// <summary>
 /// One filled shape of a coloured icon, in a 20 x 20 box, with its colour in dark and in light mode (0xRRGGBB).
 /// <paramref name="On"/> is the part it is drawn on; a part without one belongs to the icon's outline and has to stand
-/// out from the panel itself.
+/// out from the panel itself. <paramref name="Edge"/> is a thin darker outline in light mode, for a colour too bright to
+/// stand out there; then the outline does.
 /// </summary>
-public sealed record PanelIconPart(string Data, int Dark, int Light, int? On = null);
+public sealed record PanelIconPart(string Data, int Dark, int Light, int? On = null, int? Edge = null);
 
 /// <summary>A coloured icon: its parts from back to front.</summary>
 public sealed record PanelIcon(params PanelIconPart[] Parts);
@@ -23,6 +24,9 @@ public static class PanelIcons
 
     /// <summary>Every outline part keeps this contrast with the panel (3:1, with a little to spare for rounding).</summary>
     public const double TargetContrast = 3.05;
+
+    /// <summary>How thick a part's <see cref="PanelIconPart.Edge"/> is, in the 20 px box.</summary>
+    public const double EdgeWidth = 1;
 
     /// <summary>A part drawn on another one needs at least this to show; otherwise it swaps between pale and dark.</summary>
     private const double DetailContrast = 1.6;
@@ -76,20 +80,20 @@ public static class PanelIcons
         new("F1 M18.02,12.15 A8.3,8.3 0 0 1 3.46,15.11 L1.96,16.28 L3.1,10.24 L7.24,12.15 L5.74,13.32 A5.4,5.4 0 0 0 15.22,11.4 Z", 0xA6D0EE, 0x1F5585));
 
     public static readonly PanelIcon Sun = new(
-        new("F1 M16.3,9.04 L19,9.04 L19,10.96 L16.3,10.96 Z M15.13,13.78 L17.04,15.69 L15.69,17.04 L13.78,15.13 Z M10.96,16.3 L10.96,19 L9.04,19 L9.04,16.3 Z M6.22,15.13 L4.31,17.04 L2.96,15.69 L4.87,13.78 Z M3.7,10.96 L1,10.96 L1,9.04 L3.7,9.04 Z M4.87,6.22 L2.96,4.31 L4.31,2.96 L6.22,4.87 Z M9.04,3.7 L9.04,1 L10.96,1 L10.96,3.7 Z M13.78,4.87 L15.69,2.96 L17.04,4.31 L15.13,6.22 Z", 0xDCB452, 0x85600F),
-        new("F1 M5.27,10 A4.73,4.73 0 1 1 14.73,10 A4.73,4.73 0 1 1 5.27,10 Z", 0xECCA6B, 0xA07414));
+        new("F1 M16.3,9.04 L19,9.04 L19,10.96 L16.3,10.96 Z M15.13,13.78 L17.04,15.69 L15.69,17.04 L13.78,15.13 Z M10.96,16.3 L10.96,19 L9.04,19 L9.04,16.3 Z M6.22,15.13 L4.31,17.04 L2.96,15.69 L4.87,13.78 Z M3.7,10.96 L1,10.96 L1,9.04 L3.7,9.04 Z M4.87,6.22 L2.96,4.31 L4.31,2.96 L6.22,4.87 Z M9.04,3.7 L9.04,1 L10.96,1 L10.96,3.7 Z M13.78,4.87 L15.69,2.96 L17.04,4.31 L15.13,6.22 Z", 0xDCB452, 0xA8660A),
+        new("F1 M5.27,10 A4.73,4.73 0 1 1 14.73,10 A4.73,4.73 0 1 1 5.27,10 Z", 0xECCA6B, 0xE5AE36, Edge: 0xA8660A));
 
     public static readonly PanelIcon Moon = new(
-        new PanelIconPart("F1 M7.75,1 A9,9 0 1 0 18.55,12.92 A7.76,7.76 0 0 1 7.75,1 Z", 0xDDD3A6, 0x7A6B2C));
+        new PanelIconPart("F1 M7.75,1 A9,9 0 1 0 18.55,12.92 A7.76,7.76 0 0 1 7.75,1 Z", 0xDDD3A6, 0xE2B94C, Edge: 0x98690F));
 
     public static readonly PanelIcon SunBehindCloud = new(
-        new("F1 M17.88,5.75 L19.72,5.75 L19.72,7.05 L17.88,7.05 Z M17.09,8.97 L18.39,10.27 L17.47,11.19 L16.17,9.89 Z M14.25,10.68 L14.25,12.52 L12.95,12.52 L12.95,10.68 Z M11.03,9.89 L9.73,11.19 L8.81,10.27 L10.11,8.97 Z M9.32,7.05 L7.48,7.05 L7.48,5.75 L9.32,5.75 Z M10.11,3.83 L8.81,2.53 L9.73,1.61 L11.03,2.91 Z M12.95,2.12 L12.95,0.28 L14.25,0.28 L14.25,2.12 Z M16.17,2.91 L17.47,1.61 L18.39,2.53 L17.09,3.83 Z", 0xDCB452, 0x85600F),
-        new("F1 M10.39,6.4 A3.21,3.21 0 1 1 16.81,6.4 A3.21,3.21 0 1 1 10.39,6.4 Z", 0xECCA6B, 0xA07414),
+        new("F1 M17.88,5.75 L19.72,5.75 L19.72,7.05 L17.88,7.05 Z M17.09,8.97 L18.39,10.27 L17.47,11.19 L16.17,9.89 Z M14.25,10.68 L14.25,12.52 L12.95,12.52 L12.95,10.68 Z M11.03,9.89 L9.73,11.19 L8.81,10.27 L10.11,8.97 Z M9.32,7.05 L7.48,7.05 L7.48,5.75 L9.32,5.75 Z M10.11,3.83 L8.81,2.53 L9.73,1.61 L11.03,2.91 Z M12.95,2.12 L12.95,0.28 L14.25,0.28 L14.25,2.12 Z M16.17,2.91 L17.47,1.61 L18.39,2.53 L17.09,3.83 Z", 0xDCB452, 0xA8660A),
+        new("F1 M10.39,6.4 A3.21,3.21 0 1 1 16.81,6.4 A3.21,3.21 0 1 1 10.39,6.4 Z", 0xECCA6B, 0xE5AE36, Edge: 0xA8660A),
         new("F1 M3.55,18.93 H13.69 A3.42,3.42 0 0 0 13.28,12.15 A5.18,5.18 0 0 0 3.24,12.31 A3.31,3.31 0 0 0 3.55,18.93 Z", 0xC3D0E0, 0x6B7F97),
         new("F1 M3.55,18.93 H13.69 A3.42,3.42 0 0 0 17,15 C13.69,16.97 5.41,17.17 0.34,15 A3.31,3.31 0 0 0 3.55,18.93 Z", 0x9DB0C8, 0x506379));
 
     public static readonly PanelIcon MoonBehindCloud = new(
-        new("F1 M13.24,0.33 A5.22,5.22 0 1 0 19.5,7.24 A4.5,4.5 0 0 1 13.24,0.33 Z", 0xDDD3A6, 0x7A6B2C),
+        new("F1 M13.24,0.33 A5.22,5.22 0 1 0 19.5,7.24 A4.5,4.5 0 0 1 13.24,0.33 Z", 0xDDD3A6, 0xE2B94C, Edge: 0x98690F),
         new("F1 M3.55,18.93 H13.69 A3.42,3.42 0 0 0 13.28,12.15 A5.18,5.18 0 0 0 3.24,12.31 A3.31,3.31 0 0 0 3.55,18.93 Z", 0xC3D0E0, 0x6B7F97),
         new("F1 M3.55,18.93 H13.69 A3.42,3.42 0 0 0 17,15 C13.69,16.97 5.41,17.17 0.34,15 A3.31,3.31 0 0 0 3.55,18.93 Z", 0x9DB0C8, 0x506379));
 
@@ -178,11 +182,7 @@ public static class PanelIcons
     /// </summary>
     public static Rgb[] Colours(PanelIcon icon, (Rgb Darkest, Rgb Lightest) panel, bool light)
     {
-        double least(Rgb c) => Math.Min(Contrast(c, panel.Darkest), Contrast(c, panel.Lightest));
-        double own = least(light ? Black : White), other = least(light ? White : Black);
-        if (own < TargetContrast && other > own) light = !light;
-        var end = light ? Black : White;
-
+        light = UsesLight(panel, light);
         var colours = new Rgb[icon.Parts.Length];
         var main = From(light ? icon.Parts[0].Light : icon.Parts[0].Dark);
         for (int i = 0; i < colours.Length; i++)
@@ -195,13 +195,37 @@ public static class PanelIcons
                 if (Contrast(colour, colours[under]) < DetailContrast)
                     colour = Luminance(colours[under]) > 0.35 ? Mix(main, Black, 0.62) : Mix(main, White, 0.8);
             }
-            else
-            {
-                for (int step = 1; step <= 50 && least(colour) < TargetContrast; step++) colour = Mix(start, end, step / 50.0);
-            }
+            else if (!light || part.Edge is null) colour = Fit(start, panel, light, TargetContrast);
             colours[i] = colour;
         }
         return colours;
+    }
+
+    /// <summary>The outlines to draw around the parts, one per part, null for none: only in the light colours.</summary>
+    public static Rgb?[] Edges(PanelIcon icon, (Rgb Darkest, Rgb Lightest) panel, bool light) =>
+        icon.Parts.Select(p => p.Edge is int edge && UsesLight(panel, light) ? Fit(From(edge), panel, true, TargetContrast) : (Rgb?)null).ToArray();
+
+    /// <summary>A small text's colour on this panel: its own where it is readable (4.5:1), otherwise paler or darker.</summary>
+    public static Rgb TextColour(int darkMode, int lightMode, (Rgb Darkest, Rgb Lightest) panel, bool light)
+    {
+        light = UsesLight(panel, light, 4.5);
+        return Fit(From(light ? lightMode : darkMode), panel, light, 4.5);
+    }
+
+    private static double Least(Rgb c, (Rgb Darkest, Rgb Lightest) panel) => Math.Min(Contrast(c, panel.Darkest), Contrast(c, panel.Lightest));
+
+    /// <summary>Whether the light mode colours fit this panel: the other mode's are used when it is too close to the end these move towards.</summary>
+    private static bool UsesLight((Rgb Darkest, Rgb Lightest) panel, bool light, double target = TargetContrast)
+    {
+        double own = Least(light ? Black : White, panel), other = Least(light ? White : Black, panel);
+        return own < target && other > own ? !light : light;
+    }
+
+    private static Rgb Fit(Rgb start, (Rgb Darkest, Rgb Lightest) panel, bool light, double target)
+    {
+        var colour = start;
+        for (int step = 1; step <= 50 && Least(colour, panel) < target; step++) colour = Mix(start, light ? Black : White, step / 50.0);
+        return colour;
     }
 
     /// <summary>WCAG contrast ratio (1 to 21).</summary>

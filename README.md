@@ -251,7 +251,7 @@ Porta has no telemetry. These search features go online, and only while they're 
   Windows Update asks the free Open-Meteo service (`api.open-meteo.com`, no account or key) for the weather, at most
   every 30 minutes, with the `Porta/<version>` User-Agent. One request brings everything the row and its card show: the
   weather now, the coming hours and days, wind, humidity, sunrise and sunset.
-  **Only rough coordinates or the ZIP code are sent, to Open-Meteo, and nothing else.**
+  **Only rough coordinates or the ZIP code are sent to Open-Meteo, and nothing else.**
   The place comes from Windows' location service; Windows may ask once for permission,
   the first time the menu opens (never at startup). The coordinates are rounded to about 1 km before they leave the PC,
   and the town name is looked up on the PC in a built-in list of towns from [GeoNames](https://www.geonames.org/)
@@ -262,6 +262,15 @@ Porta has no telemetry. These search features go online, and only while they're 
   **Full forecast** on the card opens a weather search for the town in your chosen search engine. The forecast is kept only in memory.
   To turn it off, open Porta's settings (the sliders button at the bottom of the right panel) and switch off
   **Show weather**: Porta then never asks for the location and sends nothing.
+
+- **Weather warnings** (`WeatherWarnings`, **on** by default, also for settings from earlier versions; "Weather warnings (US)"
+  switch under "Show weather", saved and included in settings backups, turned back on by Reset appearance): for places in the
+  US and its territories, Porta asks the US National Weather Service (`api.weather.gov`, official, free, no account) for active
+  warnings, watches and advisories, only when the menu opens and at most every 30 minutes. **It is sent the same rounded
+  coordinates (about 1 km) and the `Porta/<version>` User-Agent, and nothing else**; like any website, it sees your internet address.
+  For a place anywhere else it is never contacted. **Details** on the card opens the National Weather Service's page for the
+  place in your browser. If a check fails, Porta says that it couldn't check. Because Porta only looks when the menu opens,
+  **don't rely on it for urgent warnings**. With this switch, or **Show weather**, off, nothing is sent there.
 
 Everything else, including your apps, games and files, stays on your PC. `>` commands are never sent anywhere.
 

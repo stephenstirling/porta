@@ -15,7 +15,7 @@ public static class OpenMeteo
 {
     private static readonly HttpClient Http = CreateClient();
 
-    private static HttpClient CreateClient()
+    internal static HttpClient CreateClient()
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
         client.DefaultRequestHeaders.UserAgent.ParseAdd($"Porta/{typeof(OpenMeteo).Assembly.GetName().Version?.ToString(3) ?? "0"}");

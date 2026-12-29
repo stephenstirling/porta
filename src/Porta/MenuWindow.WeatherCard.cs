@@ -42,7 +42,9 @@ public sealed partial class MenuWindow
         CardTemperature.Text = WeatherText.Degrees(report.Temperature);
         CardCondition.Text = WeatherText.Words(report.Code, report.IsDay);
         CardFeelsLike.Text = forecast is null ? "" : ForecastText.FeelsLike(forecast);
-        CardPlace.Text = WeatherText.Details(now.Place.Name, report);
+        CardPlace.Text = now.Place.Name;
+        CardHighLow.Text = WeatherText.HighLow(report);
+        BuildCardAlerts(now);
         CardUpdated.Text = updated;
         // Read as one sentence; the pieces are for the eye.
         AutomationProperties.SetName(CardTemperature,
@@ -151,6 +153,8 @@ public sealed partial class MenuWindow
             {
                 Data = Shape(part.Data),
                 Fill = _highContrast ? WeatherRow.Foreground : new SolidColorBrush(Colour(IsLight ? part.Light : part.Dark)),
+                Stroke = part.Edge is int edge && IsLight && !_highContrast ? new SolidColorBrush(Colour(edge)) : null,
+                StrokeThickness = part.Edge is not null && IsLight && !_highContrast ? PanelIcons.EdgeWidth : 0,
             });
         return new Viewbox { Width = size, Height = size, Child = canvas };
     }

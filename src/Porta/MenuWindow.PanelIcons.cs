@@ -64,12 +64,15 @@ public sealed partial class MenuWindow
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
         };
         var colours = PanelIcons.Colours(icon, _panelColours, Root.ActualTheme == ElementTheme.Light);
+        var edges = PanelIcons.Edges(icon, _panelColours, Root.ActualTheme == ElementTheme.Light);
         for (int i = 0; i < colours.Length; i++)
         {
             canvas.Children.Add(new Microsoft.UI.Xaml.Shapes.Path
             {
                 Data = (Geometry)Microsoft.UI.Xaml.Markup.XamlBindingHelper.ConvertValue(typeof(Geometry), icon.Parts[i].Data),
                 Fill = new SolidColorBrush(Windows.UI.Color.FromArgb(255, colours[i].R, colours[i].G, colours[i].B)),
+                Stroke = edges[i] is { } edge ? new SolidColorBrush(Windows.UI.Color.FromArgb(255, edge.R, edge.G, edge.B)) : null,
+                StrokeThickness = edges[i] is null ? 0 : PanelIcons.EdgeWidth,
             });
         }
         return canvas;
