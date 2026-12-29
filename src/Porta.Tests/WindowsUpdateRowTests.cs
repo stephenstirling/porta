@@ -58,12 +58,46 @@ public sealed class WindowsUpdateRowTests
     }
 
     [Fact]
+    public void Read_again_when_Windows_has_searched_or_installed_since()
+    {
+        const string before = "2026-06-15T12:00:00|2026-06-14T09:00:00";
+        Assert.False(WindowsUpdateCheck.HasMoved(before, before));
+        Assert.True(WindowsUpdateCheck.HasMoved(before, "2026-06-15T12:20:00|2026-06-14T09:00:00")); // searched
+        Assert.True(WindowsUpdateCheck.HasMoved(before, "2026-06-15T12:00:00|2026-06-15T12:21:00")); // installed
+        Assert.True(WindowsUpdateCheck.HasMoved(null, before));   // it couldn't say last time
+        Assert.False(WindowsUpdateCheck.HasMoved(before, null));  // it can't say now: keep the 30 minutes
+
+        // The times are read before the count, so an install that finishes during the count is noticed next time.
+        var check = Source("Services/WindowsUpdateCheck.cs");
+        int times = check.IndexOf("await Sta.Shell(LastActivity)", StringComparison.Ordinal);
+        Assert.True(times > 0 && times < check.IndexOf("Sta.Shell(CountAvailable)", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Read_again_after_a_click_on_the_row()
+    {
+        var code = Source("MenuWindow.xaml.cs");
+        var click = code[code.IndexOf("private void WindowsUpdate_Click", StringComparison.Ordinal)..];
+        Assert.Contains("WindowsUpdateCheck.ReadAgainNextTime();", click[..click.IndexOf("\n    }", StringComparison.Ordinal)]);
+        Assert.Contains("if (!_readAgain && !IsStale(", Source("Services/WindowsUpdateCheck.cs"));
+    }
+
+    [Fact]
+    public void Optional_updates_are_not_counted()
+    {
+        Assert.Contains("BrowseOnly=0", WindowsUpdateCheck.WaitingUpdates);
+        Assert.Contains("IsInstalled=0 and IsHidden=0 and Type='Software'", WindowsUpdateCheck.WaitingUpdates);
+        Assert.Contains("searcher.Search(WaitingUpdates)", Source("Services/WindowsUpdateCheck.cs"));
+        Assert.Equal(UpdateBadge.Green, WindowsUpdateRowText.Badge(WindowsUpdateRowText.From(false, 0))); // only optional ones: "Up to date"
+    }
+
+    [Fact]
     public void Only_reads_and_only_on_the_shared_thread()
     {
         var check = Source("Services/WindowsUpdateCheck.cs");
         Assert.Contains("searcher.Online = false;", check);
         Assert.Contains("Sta.Shell(CountAvailable)", check);
-        foreach (var verb in new[] { "CreateUpdateDownloader", "CreateUpdateInstaller", ".Download(", ".Install(", "Commit(", "Restart" })
+        foreach (var verb in new[] { "CreateUpdateDownloader", "CreateUpdateInstaller", ".Download(", ".Install(", "Commit(", "Restart", "DetectNow", "BeginSearch", "Online = true" })
             Assert.DoesNotContain(verb, check);
         var power = Source("Services/UpdateStatus.cs");
         Assert.Contains("return _check = Sta.Shell(() => IsPending = Check());", power); // the power dot's check, reused
