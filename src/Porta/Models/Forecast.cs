@@ -12,6 +12,9 @@ public sealed record DayForecast(DateTime Date, double High, double Low, int Cod
 public sealed record WeatherForecast(TimeSpan UtcOffset, double FeelsLike, int Humidity, double Wind, int WindFrom,
     DateTime Sunrise, DateTime Sunset, IReadOnlyList<HourForecast> Hours, IReadOnlyList<DayForecast> Days);
 
+/// <summary>What takes the town's place on the row, before the high and low: short for the eye, in full for a screen reader.</summary>
+public sealed record RowExtra(string Short, string Spoken);
+
 /// <summary>The row's second line and the card's words, worked out from the forecast. No Windows calls, so it can be tested.</summary>
 public static class ForecastText
 {
@@ -36,10 +39,10 @@ public static class ForecastText
     };
 
     /// <summary>
-    /// The one most useful thing, or null for the town with high and low: rain, snow or a storm starting or ending within
+    /// The one most useful thing, or null for the town; the high and low follow either. Rain, snow or a storm starting or ending within
     /// 6 hours, then "Feels like" when it differs enough.
     /// </summary>
-    public static string? Extra(WeatherReport report, DateTime placeNow, CultureInfo culture)
+    public static RowExtra? Extra(WeatherReport report, DateTime placeNow, CultureInfo culture)
     {
         if (report.Forecast is not { } forecast) return null;
         var now = Falling(report.Code);
@@ -49,10 +52,12 @@ public static class ForecastText
             if (then == now) continue;
             var at = Hour(hour.Time, culture);
             // A storm easing into rain is the end of the storm, not the start of rain.
-            return now is not null && (then is null || (now == "Storm" && then == "Rain")) ? $"{now} until {at}" : $"{then} around {at}";
+            return now is not null && (then is null || (now == "Storm" && then == "Rain"))
+                ? new($"{now} until {at}", $"{now} until {at}") : new($"{then} {at}", $"{then} around {at}");
         }
         int feels = Whole(forecast.FeelsLike);
-        return Math.Abs(feels - Whole(report.Temperature)) >= FeelsDifferent(report.Unit) ? FeelsLike(forecast) : null;
+        return Math.Abs(feels - Whole(report.Temperature)) >= FeelsDifferent(report.Unit)
+            ? new($"Feels {WeatherText.Degrees(forecast.FeelsLike)}", $"Feels like {feels} degrees") : null;
     }
 
     public static string FeelsLike(WeatherForecast forecast) => $"Feels like {WeatherText.Degrees(forecast.FeelsLike)}";

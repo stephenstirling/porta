@@ -23,13 +23,13 @@ public sealed class ForecastTests
         };
 
     private static string Second(WeatherReport report, CultureInfo? culture = null) =>
-        ForecastText.Extra(report, Now, culture ?? Us) ?? WeatherText.Details("Townname", report);
+        (ForecastText.Extra(report, Now, culture ?? Us)?.Short ?? "Townname") + " " + WeatherText.HighLow(report);
 
     [Theory]
-    [InlineData(63, "Rain around 6 PM")]
-    [InlineData(53, "Rain around 6 PM")]
-    [InlineData(73, "Snow around 6 PM")]
-    [InlineData(95, "Storm around 6 PM")]
+    [InlineData(63, "Rain 6 PM · H 65° L 50°")]
+    [InlineData(53, "Rain 6 PM · H 65° L 50°")]
+    [InlineData(73, "Snow 6 PM · H 65° L 50°")]
+    [InlineData(95, "Storm 6 PM · H 65° L 50°")]
     public void Rain_snow_or_a_storm_starting_within_6_hours_comes_first(int code, string line)
     {
         Assert.Equal(line, Second(Report(3, 40, At(16, 3), At(17, 3), At(18, code)))); // even when it feels much colder
@@ -38,48 +38,67 @@ public sealed class ForecastTests
     [Fact]
     public void Only_when_likely_and_within_6_hours()
     {
-        Assert.Equal("Rain around 6 PM", Second(Report(3, 60, At(18, 63, 50))));
+        Assert.Equal("Rain 6 PM · H 65° L 50°", Second(Report(3, 60, At(18, 63, 50))));
         Assert.Equal("Townname · H 65° L 50°", Second(Report(3, 60, At(18, 63, 49))));
-        Assert.Equal("Rain around 9 PM", Second(Report(3, 60, At(21, 63))));
+        Assert.Equal("Rain 9 PM · H 65° L 50°", Second(Report(3, 60, At(21, 63))));
         Assert.Equal("Townname · H 65° L 50°", Second(Report(3, 60, At(22, 63))));
         Assert.Equal("Townname · H 65° L 50°", Second(Report(3, 60, At(15, 63)))); // an hour that has begun isn't coming
     }
 
     [Theory]
-    [InlineData(63, "Rain until 8 PM")]
-    [InlineData(73, "Snow until 8 PM")]
-    [InlineData(95, "Storm until 8 PM")]
+    [InlineData(63, "Rain until 8 PM · H 65° L 50°")]
+    [InlineData(73, "Snow until 8 PM · H 65° L 50°")]
+    [InlineData(95, "Storm until 8 PM · H 65° L 50°")]
     public void When_it_already_falls_the_row_says_when_it_stops(int code, string line)
     {
         Assert.Equal(line, Second(Report(code, 40, At(16, code), At(17, code), At(18, code), At(19, code), At(20, 3))));
         // Not within 6 hours: no promise, so the next most useful thing.
-        Assert.Equal("Feels like 40°", Second(Report(code, 40, [.. Enumerable.Range(16, 7).Select(h => At(h, code)), At(23, 3)])));
+        Assert.Equal("Feels 40° · H 65° L 50°", Second(Report(code, 40, [.. Enumerable.Range(16, 7).Select(h => At(h, code)), At(23, 3)])));
     }
 
     [Fact]
     public void Rain_turning_into_something_else()
     {
-        Assert.Equal("Snow around 5 PM", Second(Report(63, 60, At(16, 63), At(17, 73))));
-        Assert.Equal("Storm around 5 PM", Second(Report(63, 60, At(16, 63), At(17, 95))));
-        Assert.Equal("Storm until 5 PM", Second(Report(95, 60, At(16, 95), At(17, 63))));
-        Assert.Equal("Rain until 5 PM", Second(Report(63, 60, At(16, 53), At(17, 3)))); // drizzle is still rain
+        Assert.Equal("Snow 5 PM · H 65° L 50°", Second(Report(63, 60, At(16, 63), At(17, 73))));
+        Assert.Equal("Storm 5 PM · H 65° L 50°", Second(Report(63, 60, At(16, 63), At(17, 95))));
+        Assert.Equal("Storm until 5 PM · H 65° L 50°", Second(Report(95, 60, At(16, 95), At(17, 63))));
+        Assert.Equal("Rain until 5 PM · H 65° L 50°", Second(Report(63, 60, At(16, 53), At(17, 3)))); // drizzle is still rain
     }
 
     [Fact]
     public void Feels_like_from_7_degrees_Fahrenheit_or_4_Celsius()
     {
-        Assert.Equal("Feels like 53°", Second(Report(3, 53)));
-        Assert.Equal("Feels like 67°", Second(Report(3, 67)));
+        Assert.Equal("Feels 53° · H 65° L 50°", Second(Report(3, 53)));
+        Assert.Equal("Feels 67° · H 65° L 50°", Second(Report(3, 67)));
         Assert.Equal("Townname · H 65° L 50°", Second(Report(3, 54)));
-        Assert.Equal("Feels like 56°", Second(Report(3, 56) with { Unit = TemperatureUnit.Celsius }));
+        Assert.Equal("Feels 56° · H 65° L 50°", Second(Report(3, 56) with { Unit = TemperatureUnit.Celsius }));
         Assert.Equal("Townname · H 65° L 50°", Second(Report(3, 57) with { Unit = TemperatureUnit.Celsius }));
         Assert.Equal("Townname · H 65° L 50°", Second(new WeatherReport(60, 3, true, 65, 50, TemperatureUnit.Fahrenheit))); // no forecast
     }
 
     [Fact]
+    public void A_screen_reader_says_it_in_full()
+    {
+        Assert.Equal("Feels like 31 degrees", ForecastText.Extra(Report(3, 31), Now, Us)!.Spoken);
+        Assert.Equal("Feels like -5 degrees", ForecastText.Extra(Report(3, -5), Now, Us)!.Spoken);
+        Assert.Equal("Rain around 6 PM", ForecastText.Extra(Report(3, 60, At(18, 63)), Now, Us)!.Spoken);
+        Assert.Equal("Rain until 6 PM", ForecastText.Extra(Report(63, 60, At(18, 3)), Now, Us)!.Spoken);
+        Assert.Contains("extra.Spoken", Source("MenuWindow.xaml.cs"));
+    }
+
+    [Fact]
+    public void The_high_and_low_always_stay_also_below_zero_in_Celsius_on_a_24_hour_clock()
+    {
+        var cold = Report(73, -18, At(20, 3)) with { Temperature = -10, High = -8, Low = -14, Unit = TemperatureUnit.Celsius };
+        Assert.Equal("Snow until 20:00 · H -8° L -14°", Second(cold, German));
+        Assert.Equal("Feels -18° · H -8° L -14°", Second(cold with { Code = 3, Forecast = cold.Forecast! with { Hours = [] } }, German));
+        Assert.Contains("WeatherHighLow.Text = WeatherText.HighLow(now.Report);", Source("MenuWindow.xaml.cs")); // whatever stands before it
+    }
+
+    [Fact]
     public void Times_follow_Windows_clock_and_words_are_right()
     {
-        Assert.Equal("Rain around 18:00", Second(Report(3, 60, At(18, 63)), German));
+        Assert.Equal("Rain 18:00 · H 65° L 50°", Second(Report(3, 60, At(18, 63)), German));
         Assert.Equal("12 PM", ForecastText.Hour(Now.Date.AddHours(12), Us));
         Assert.Equal("Updated just now", ForecastText.Updated(TimeSpan.FromSeconds(20)));
         Assert.Equal("Updated 10 min ago", ForecastText.Updated(TimeSpan.FromMinutes(10.9)));
@@ -121,7 +140,7 @@ public sealed class ForecastTests
             """;
         var report = OpenMeteo.ParseForecast(answer, TemperatureUnit.Fahrenheit)!;
         Assert.Equal("Feels like 48°", ForecastText.FeelsLike(report.Forecast!));
-        Assert.Equal("Rain until 4 PM", ForecastText.Extra(report, Now, Us));
+        Assert.Equal(new RowExtra("Rain until 4 PM", "Rain until 4 PM"), ForecastText.Extra(report, Now, Us));
         Assert.Null(report.Forecast!.Hours[1].Chance);
         Assert.Equal(new DateTime(2026, 6, 15, 20, 31, 0), report.Forecast.Sunset);
         var now = new WeatherNow(new(1, 2, "Townname", "US"), report, new DateTime(2026, 6, 15, 19, 0, 0, DateTimeKind.Utc));

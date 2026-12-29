@@ -96,7 +96,7 @@ small.warn svg,small.calm svg,small.note svg{width:11px;height:11px;vertical-ali
 <div class="stage" id="stage"></div>
 
 <h2>The row, in each state</h2>
-<p>Same two lines and size as today. Only the second line changes, and it never shows more than one of these.</p>
+<p>Same two lines and size as today. The high and low always stay. Only the town gives way, to one thing at a time, and it is the part that gets shortened when space is short. A warning takes the whole line.</p>
 <div class="rows" id="rows"></div>
 
 <h2>The card</h2>
@@ -200,15 +200,16 @@ const $=id=>document.getElementById(id);
 
 $('rows').innerHTML=[
  ['Nothing special: town, high and low, as now','Sun','78° Sunny','Springfield · H 82° L 61°'],
- ['Rain starting within 6 hours','SunBehindCloud','64° Partly cloudy','Rain around 6 PM'],
- ['Snow starting within 6 hours','Cloud','33° Cloudy','Snow around 9 PM'],
- ['Storm starting within 6 hours','SunBehindCloud','84° Partly cloudy','Storm around 5 PM'],
- ['Already raining, stopping within 6 hours','Rain','55° Rain','Rain until 8 PM'],
- ['Already snowing, stopping within 6 hours','Snow','29° Snow','Snow until 4 PM'],
- ['Feels 7 degrees or more different','Rain','55° Rain','Feels like 48°'],
- ['Both at once: rain or snow wins','Cloud','55° Cloudy','Rain around 6 PM'],
+ ['Rain starting within 6 hours','SunBehindCloud','64° Partly cloudy','Rain 6 PM · H 68° L 55°'],
+ ['Snow starting within 6 hours','Cloud','33° Cloudy','Snow 9 PM · H 35° L 28°'],
+ ['Storm starting within 6 hours','SunBehindCloud','84° Partly cloudy','Storm 5 PM · H 86° L 69°'],
+ ['Already raining, stopping within 6 hours','Rain','55° Rain','Rain until 8 PM · H 59° L 46°'],
+ ['Already snowing, stopping within 6 hours','Snow','29° Snow','Snow until 4 PM · H 31° L 17°'],
+ ['Feels 7 degrees or more different','Rain','55° Rain','Feels 48° · H 59° L 46°'],
+ ['Both at once: rain or snow wins','Cloud','55° Cloudy','Rain 6 PM · H 59° L 46°'],
  ['Clear night','Moon','52° Clear','Springfield · H 66° L 45°'],
- ['Celsius, 24-hour clock','SunBehindCloud','18° Partly cloudy','Rain around 18:00'],
+ ['Celsius, 24-hour clock','SunBehindCloud','18° Partly cloudy','Rain 18:00 · H 21° L 12°'],
+ ['Celsius below zero, stopping, 24-hour clock','Snow','-10° Snow','Snow until 20:00 · H -8° L -14°'],
  ['Long town name','Fog','49° Fog','Upper Springfield Heights · H 58° L 44°'],
  ['No location set, as now','Cloud','Weather','Set your location'],
 ].map(r=>`<div>${r[0]}</div><div class="p dark">${row(r[1],r[2],r[3],'dark')}</div><div class="p light">${row(r[1],r[2],r[3],'light')}</div>`).join('');
@@ -236,7 +237,7 @@ $('scale').innerHTML=[1,1.25,1.5].map(z=>`<div style="zoom:${z}">${card('Rain','
 
 const s=$('s'),m=$('m'),u=$('u'),stage=$('stage');let open=false;
 s.innerHTML=Object.keys(SCENES).map(n=>`<option>${n}</option>`).join('');
-function second(w,un){ return Math.abs(w.t-w.f)>=7 ? 'Feels like '+deg(w.f,un) : `Springfield · H ${deg(w.hi,un)} L ${deg(w.lo,un)}`; }
+function second(w,un){ return `${Math.abs(w.t-w.f)>=7 ? 'Feels '+deg(w.f,un) : 'Springfield'} · H ${deg(w.hi,un)} L ${deg(w.lo,un)}`; }
 function draw(){
   const w=SCENES[s.value],mode=m.value;
   stage.className=`stage wall-${mode} ${mode}`;

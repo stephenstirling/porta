@@ -967,8 +967,8 @@
                         <Grid x:Name="WeatherIcon" Width="18" Height="18" VerticalAlignment="Center" />
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock x:Name="WeatherHeadline" TextTrimming="CharacterEllipsis" MaxWidth="180" HorizontalAlignment="Left" />
-                            <!-- A long town name is shortened; the high and low after it always show in full. -->
-                            <Grid x:Name="WeatherPlainLine" MaxWidth="180" HorizontalAlignment="Left" ColumnSpacing="3">
+                            <!-- The town, or rain coming or "Feels 31°" in its place, is shortened when it is too long; the high and low always show in full. -->
+                            <Grid x:Name="WeatherPlainLine" MaxWidth="197" HorizontalAlignment="Left" ColumnSpacing="3">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <TextBlock x:Name="WeatherDetails" FontSize="11" LineHeight="14" LineStackingStrategy="BlockLineHeight"
                                            Foreground="{ThemeResource TextFillColorTertiaryBrush}" TextTrimming="CharacterEllipsis" />

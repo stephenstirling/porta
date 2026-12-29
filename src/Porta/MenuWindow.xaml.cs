@@ -2210,11 +2210,11 @@ public sealed partial class MenuWindow : Window
         else foreach (var layer in WeatherText.Icon(kind, now.Report.IsDay)) WeatherIcon.Children.Add(WeatherIconPart(layer));
         WeatherHeadline.Text = WeatherText.Headline(now.Report);
         var extra = ForecastText.Extra(now.Report, now.PlaceTime(DateTime.UtcNow), System.Globalization.CultureInfo.CurrentCulture);
-        WeatherDetails.Text = extra ?? now.Place.Name;
-        WeatherHighLow.Text = extra is null ? WeatherText.HighLow(now.Report) : "";
+        WeatherDetails.Text = extra?.Short ?? now.Place.Name;
+        WeatherHighLow.Text = WeatherText.HighLow(now.Report); // always there, and never shortened
         var alert = ApplyWeatherAlertLine(now);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WeatherRow,
-            (alert is null ? "" : alert + ". ") + WeatherText.Spoken(now.Place.Name, now.Report) + (extra is null ? "" : ". " + extra));
+            (alert is null ? "" : alert + ". ") + WeatherText.Spoken(now.Place.Name, now.Report) + (extra is null ? "" : ". " + extra.Spoken));
         RefreshOpenWeatherCard();
     }
 
