@@ -99,7 +99,7 @@ public sealed class WeatherRowTests
     public void The_README_says_what_is_sent()
     {
         var readme = Readme();
-        Assert.Contains("**Only rough coordinates or the ZIP code are sent, to Open-Meteo, and nothing else.**", readme);
+        Assert.Contains("**Only rough coordinates or the ZIP code are sent to Open-Meteo, and nothing else.**", readme);
         Assert.Contains("(`ShowWeather`, **on** by default", readme);
         Assert.Contains("To turn it off", readme);
         Assert.Contains("never guessed from your internet connection", readme);

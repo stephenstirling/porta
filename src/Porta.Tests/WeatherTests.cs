@@ -122,8 +122,10 @@ public sealed class WeatherTests
     [Fact]
     public void Only_rough_coordinates_or_the_typed_text_are_sent()
     {
-        Assert.Equal("https://api.open-meteo.com/v1/forecast?latitude=40.71&longitude=-74.01&current=temperature_2m,weather_code,is_day" +
-                     "&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=auto&forecast_days=1",
+        Assert.Equal("https://api.open-meteo.com/v1/forecast?latitude=40.71&longitude=-74.01&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m" +
+                     "&hourly=temperature_2m,weather_code,is_day,precipitation_probability,cloud_cover" +
+                     "&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,cloud_cover_mean,sunrise,sunset" +
+                     "&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_hours=24&forecast_days=7",
             OpenMeteo.ForecastUrl(40.71234, -74.00678, TemperatureUnit.Fahrenheit));
         Assert.Equal("https://geocoding-api.open-meteo.com/v1/search?name=12345&count=1&language=en&format=json&countryCode=US",
             OpenMeteo.GeocodeUrl("12345", "US"));
@@ -187,7 +189,7 @@ public sealed class WeatherTests
     }
 
     [Fact]
-    public void Clicking_searches_the_weather_for_the_place()
+    public void Full_forecast_searches_the_weather_for_the_place()
     {
         Assert.Equal("https://www.google.com/search?q=weather%20Townname%2C%20United%20States", WeatherService.ClickUrl(Typed, null));
         Assert.Equal("https://www.bing.com/search?q=weather%20Townname", WeatherService.ClickUrl(Typed with { Country = null }, "Bing"));

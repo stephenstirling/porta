@@ -79,6 +79,9 @@ public sealed partial class MenuWindow : Window
     public MenuWindow()
     {
         InitializeComponent();
+#if DEBUG
+        AddSampleWarningPicker(); // test builds only
+#endif
         _hwnd = WindowNative.GetWindowHandle(this);
 
         _backdrop = new PanelBackdrop { Tint = App.Settings.Current.GlassTint, TintOpacity = App.Settings.Current.GlassOpacity };
@@ -373,6 +376,7 @@ public sealed partial class MenuWindow : Window
             _confirmDialog?.Hide(); // don't leave a Restart/Shut down question waiting in the hidden menu
             _excludeDialog?.Hide();
             PaletteFlyout.Hide(); // its Closed handler saves the glass settings; hiding the window alone never closes it
+            WeatherFlyout.Hide();
         }
         finally
         {
@@ -2094,6 +2098,7 @@ public sealed partial class MenuWindow : Window
         ColoredIconsToggle.IsOn = s.ColoredIcons;
         ShowWindowsUpdateStatusToggle.IsOn = s.ShowWindowsUpdateStatus;
         ShowWeatherToggle.IsOn = s.ShowWeather;
+        WeatherWarningsToggle.IsOn = s.WeatherWarnings;
         WeatherPlaceBox.Text = s.WeatherPlace ?? "";
         WeatherUnitPicker.SelectedIndex = WeatherUnit == TemperatureUnit.Celsius ? 1 : 0;
         ShowClockToggle.IsOn = s.ShowClockCard;
@@ -2175,6 +2180,7 @@ public sealed partial class MenuWindow : Window
         ApplyWeatherRow();
         await WeatherService.RefreshIfStaleAsync(App.Settings.Current.WeatherPlace, WeatherUnit);
         ApplyWeatherRow();
+        await RefreshWeatherWarningsAsync();
     }
 
     private void ApplyWeatherRow()
@@ -2186,22 +2192,37 @@ public sealed partial class MenuWindow : Window
         WeatherIcon.Children.Clear();
         if (now is null)
         {
+            RefreshOpenWeatherCard(); // nothing left to show in it
             if (!askForPlace) return;
             // Location off or refused and no ZIP code or city: the row asks for one.
             WeatherIcon.Children.Add(_coloredIcons ? ColoredIcon(PanelIcons.Cloud) : WeatherIconPart(
                 new IconLayer(WeatherText.Cloud, 18, HorizontalAlignment.Center, VerticalAlignment.Center, WeatherTint.Cloud)));
             WeatherHeadline.Text = WeatherText.NoPlaceHeadline;
             WeatherDetails.Text = WeatherText.NoPlaceDetails;
+            WeatherHighLow.Text = "";
+            ApplyWeatherAlertLine(null);
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WeatherRow, $"{WeatherText.NoPlaceHeadline}: {WeatherText.NoPlaceDetails}");
             return;
         }
 
         var kind = WeatherText.KindFor(now.Report.Code);
         if (_coloredIcons) WeatherIcon.Children.Add(ColoredIcon(PanelIcons.Weather(kind, now.Report.IsDay)));
+        else if (_highContrast)
+        {
+            // The same drawings as on the card, in the contrast theme's own colour.
+            var plain = CardIcon(PanelIcons.Weather(kind, now.Report.IsDay), PanelIcons.Box);
+            plain.Margin = new Thickness((PanelIcons.Slot - PanelIcons.Box) / 2);
+            WeatherIcon.Children.Add(plain);
+        }
         else foreach (var layer in WeatherText.Icon(kind, now.Report.IsDay)) WeatherIcon.Children.Add(WeatherIconPart(layer));
         WeatherHeadline.Text = WeatherText.Headline(now.Report);
-        WeatherDetails.Text = WeatherText.Details(now.Place.Name, now.Report);
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WeatherRow, WeatherText.Spoken(now.Place.Name, now.Report));
+        var extra = ForecastText.Extra(now.Report, now.PlaceTime(DateTime.UtcNow), System.Globalization.CultureInfo.CurrentCulture);
+        WeatherDetails.Text = extra?.Short ?? now.Place.Name;
+        WeatherHighLow.Text = WeatherText.HighLow(now.Report); // always there, and never shortened
+        var alert = ApplyWeatherAlertLine(now);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WeatherRow,
+            (alert is null ? "" : alert + ". ") + WeatherText.Spoken(now.Place.Name, now.Report) + (extra is null ? "" : ". " + extra.Spoken));
+        RefreshOpenWeatherCard();
     }
 
     /// <summary>
@@ -2244,11 +2265,7 @@ public sealed partial class MenuWindow : Window
 
     private void Weather_Click(object sender, RoutedEventArgs e)
     {
-        if (WeatherService.Current is { } now)
-        {
-            HideMenu();
-            Launcher.Open(WeatherService.ClickUrl(now.Place, App.Settings.Current.WebSearchEngine));
-        }
+        if (WeatherService.Current is not null) OpenWeatherCard();
         else if (WeatherService.NeedsPlace)
         {
             // "Set your location": open Porta's settings at the ZIP code box.
@@ -3433,6 +3450,7 @@ public sealed partial class MenuWindow : Window
         ShowRecentPreviewsToggle.IsOn = true; // likewise
         ShowWindowsUpdateStatusToggle.IsOn = true; // likewise
         ShowWeatherToggle.IsOn = true; // likewise; the ZIP code or city is kept
+        WeatherWarningsToggle.IsOn = true; // likewise
         App.Settings.Current.WeatherCelsius = null; // back to the region's unit
         App.Settings.Save();
         WeatherUnitPicker.SelectedIndex = WeatherUnit == TemperatureUnit.Celsius ? 1 : 0;

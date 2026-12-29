@@ -43,8 +43,8 @@ public sealed class StatusRowsTests
         Assert.Contains("<Setter Property=\"Height\" Value=\"38\" />", xaml); // RailButton: every one-line row
         Assert.Contains("<Button x:Name=\"WeatherRow\" Style=\"{StaticResource RailButton}\" Height=\"52\"", xaml);
         Assert.Contains("<Grid x:Name=\"WeatherIcon\" Width=\"18\" Height=\"18\" VerticalAlignment=\"Center\" />", xaml);
-        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(xaml,
-            "FontSize=\"11\" LineHeight=\"14\"").Count); // both small lines are 14 px
+        Assert.Equal(5, System.Text.RegularExpressions.Regex.Matches(xaml,
+            "FontSize=\"11\" LineHeight=\"14\"").Count); // every small line is 14 px (Weather: town, high and low, warning, "+2")
         Assert.Contains("WindowsUpdateRow.Height = RowLayout.HeightFor(twoLines: status is not null);", Source("MenuWindow.xaml.cs"));
         Assert.DoesNotContain("Spacing=\"0\" VerticalAlignment=\"Top\">\r\n                <Button Margin", xaml); // no extra margins between rows
     }

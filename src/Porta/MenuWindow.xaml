@@ -26,6 +26,8 @@
                     <SolidColorBrush x:Key="PortaSearchLensBrush" Color="#8AA8FF" />
                     <SolidColorBrush x:Key="PortaSearchLensFillBrush" Color="#C4D3FF" Opacity="0.35" />
                     <SolidColorBrush x:Key="PortaSearchHandleBrush" Color="#3CCFB4" />
+                    <!-- Weather card: rain chances -->
+                    <SolidColorBrush x:Key="PortaRainTextBrush" Color="#8FC0F5" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="PortaRailBrush" Color="#FFFFFF" Opacity="0.22" />
@@ -38,6 +40,7 @@
                     <SolidColorBrush x:Key="PortaSearchLensBrush" Color="#4F6BD8" />
                     <SolidColorBrush x:Key="PortaSearchLensFillBrush" Color="#8AA8FF" Opacity="0.30" />
                     <SolidColorBrush x:Key="PortaSearchHandleBrush" Color="#0B7F70" />
+                    <SolidColorBrush x:Key="PortaRainTextBrush" Color="#1F5F9F" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
@@ -876,14 +879,109 @@
                 <!-- Weather ("Show weather", on by default): built like the Windows Update row above. Hidden until there
                      is weather to show, and whenever reading it fails; with no place to use it says "Set your location". -->
                 <Button x:Name="WeatherRow" Style="{StaticResource RailButton}" Height="52" Click="Weather_Click" Visibility="Collapsed"
-                        AutomationProperties.Name="Weather">
+                        AutomationProperties.Name="Weather" AutomationProperties.HelpText="Opens the forecast">
+                    <FlyoutBase.AttachedFlyout>
+                        <!-- The weather card, filled in MenuWindow.WeatherCard.cs. Esc or a click elsewhere in the menu closes only the card. -->
+                        <Flyout x:Name="WeatherFlyout">
+                            <Flyout.FlyoutPresenterStyle>
+                                <Style TargetType="FlyoutPresenter" BasedOn="{StaticResource DefaultFlyoutPresenterStyle}">
+                                    <Setter Property="Padding" Value="16,14,16,10" />
+                                    <Setter Property="CornerRadius" Value="12" />
+                                    <Setter Property="AutomationProperties.Name" Value="Weather forecast" />
+                                </Style>
+                            </Flyout.FlyoutPresenterStyle>
+                            <StackPanel x:Name="WeatherCard" Width="320">
+                                <StackPanel.Resources>
+                                    <Style x:Key="CardPrimary" TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                                    </Style>
+                                    <Style x:Key="CardSecondary" TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </Style>
+                                    <Style x:Key="CardRain" TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{ThemeResource PortaRainTextBrush}" />
+                                    </Style>
+                                    <Style x:Key="CardLabel" TargetType="TextBlock" BasedOn="{StaticResource CardSecondary}">
+                                        <Setter Property="FontSize" Value="11" />
+                                        <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+                                    </Style>
+                                    <Style x:Key="CardTrack" TargetType="Border">
+                                        <Setter Property="Height" Value="4" />
+                                        <Setter Property="CornerRadius" Value="2" />
+                                        <Setter Property="Background" Value="{ThemeResource ControlStrokeColorSecondaryBrush}" />
+                                    </Style>
+                                    <Style x:Key="CardLine" TargetType="Border">
+                                        <Setter Property="Height" Value="1" />
+                                        <Setter Property="Background" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                                    </Style>
+                                    <Style x:Key="CardAlert" TargetType="Border">
+                                        <Setter Property="CornerRadius" Value="8" />
+                                        <Setter Property="Padding" Value="10,7,4,7" />
+                                    </Style>
+                                    <Style x:Key="CardAlertPlain" TargetType="Border" BasedOn="{StaticResource CardAlert}">
+                                        <Setter Property="BorderThickness" Value="1" />
+                                        <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                                    </Style>
+                                </StackPanel.Resources>
+                                <StackPanel x:Name="CardAlerts" Spacing="8" Margin="0,0,0,10" Visibility="Collapsed" />
+                                <Grid ColumnSpacing="14">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="96" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Border x:Name="CardPicture" Width="96" Height="96" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock x:Name="CardTemperature" FontSize="44" LineHeight="48" LineStackingStrategy="BlockLineHeight" FontWeight="Light"
+                                                   AutomationProperties.HeadingLevel="Level1" />
+                                        <TextBlock x:Name="CardCondition" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.AccessibilityView="Raw" />
+                                        <TextBlock x:Name="CardFeelsLike" FontSize="13" Style="{StaticResource CardSecondary}" AutomationProperties.AccessibilityView="Raw" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="0,8,0,0" ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <Grid HorizontalAlignment="Left" ColumnSpacing="3">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="CardPlace" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" AutomationProperties.AccessibilityView="Raw" />
+                                        <TextBlock x:Name="CardHighLow" Grid.Column="1" FontSize="12" FontWeight="SemiBold" AutomationProperties.AccessibilityView="Raw" />
+                                    </Grid>
+                                    <TextBlock x:Name="CardUpdated" Grid.Column="1" FontSize="12" Style="{StaticResource CardSecondary}" AutomationProperties.AccessibilityView="Raw" />
+                                </Grid>
+                                <StackPanel x:Name="CardForecast">
+                                    <Border Style="{StaticResource CardLine}" Margin="0,12,0,10" />
+                                    <Grid x:Name="CardHours" />
+                                    <Border Style="{StaticResource CardLine}" Margin="0,10,0,6" />
+                                    <StackPanel x:Name="CardDays" />
+                                    <Border Style="{StaticResource CardLine}" Margin="0,6,0,10" />
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.25*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel><TextBlock Text="Wind" Style="{StaticResource CardLabel}" /><TextBlock x:Name="CardWind" FontSize="13" /></StackPanel>
+                                        <StackPanel Grid.Column="1"><TextBlock Text="Humidity" Style="{StaticResource CardLabel}" /><TextBlock x:Name="CardHumidity" FontSize="13" /></StackPanel>
+                                        <StackPanel Grid.Column="2"><TextBlock Text="Sunrise" Style="{StaticResource CardLabel}" /><TextBlock x:Name="CardSunrise" FontSize="13" /></StackPanel>
+                                        <StackPanel Grid.Column="3"><TextBlock Text="Sunset" Style="{StaticResource CardLabel}" /><TextBlock x:Name="CardSunset" FontSize="13" /></StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                                <Button x:Name="FullForecastButton" Content="Full forecast" HorizontalAlignment="Stretch" Margin="0,10,0,0" Click="FullForecast_Click" />
+                            </StackPanel>
+                        </Flyout>
+                    </FlyoutBase.AttachedFlyout>
                     <StackPanel Orientation="Horizontal" Spacing="14">
                         <Grid x:Name="WeatherIcon" Width="18" Height="18" VerticalAlignment="Center" />
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock x:Name="WeatherHeadline" TextTrimming="CharacterEllipsis" MaxWidth="150" />
-                            <TextBlock x:Name="WeatherDetails" FontSize="11" LineHeight="14" LineStackingStrategy="BlockLineHeight"
-                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                       TextTrimming="CharacterEllipsis" MaxWidth="150" />
+                            <TextBlock x:Name="WeatherHeadline" TextTrimming="CharacterEllipsis" MaxWidth="180" HorizontalAlignment="Left" />
+                            <!-- The town, or rain coming or "Feels 31°" in its place, is shortened when it is too long; the high and low always show in full. -->
+                            <Grid x:Name="WeatherPlainLine" MaxWidth="197" HorizontalAlignment="Left" ColumnSpacing="3">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock x:Name="WeatherDetails" FontSize="11" LineHeight="14" LineStackingStrategy="BlockLineHeight"
+                                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="WeatherHighLow" Grid.Column="1" FontSize="11" LineHeight="14" LineStackingStrategy="BlockLineHeight"
+                                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                            </Grid>
+                            <!-- A weather warning takes this line over (MenuWindow.WeatherAlerts.cs). -->
+                            <Grid x:Name="WeatherAlertLine" MaxWidth="197" HorizontalAlignment="Left" ColumnSpacing="4" Visibility="Collapsed">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <Border x:Name="WeatherAlertIcon" />
+                                <TextBlock x:Name="WeatherAlertName" Grid.Column="1" FontSize="11" LineHeight="14" LineStackingStrategy="BlockLineHeight" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="WeatherAlertMore" Grid.Column="2" FontSize="11" LineHeight="14" LineStackingStrategy="BlockLineHeight" />
+                            </Grid>
                         </StackPanel>
                     </StackPanel>
                 </Button>
@@ -991,6 +1089,10 @@
                                         <ComboBoxItem Content="Fahrenheit (°F)" />
                                         <ComboBoxItem Content="Celsius (°C)" />
                                     </ComboBox>
+                                    <ToggleSwitch x:Name="WeatherWarningsToggle" Header="Weather warnings (US)" Toggled="WeatherWarningsToggle_Toggled" />
+                                    <TextBlock Text="From the National Weather Service, checked when the menu opens. Don’t rely on Porta for urgent warnings."
+                                               FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,0"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
                                 <ToggleSwitch x:Name="ShowClockToggle" Header="Show clock card"
                                               Toggled="ShowClockToggle_Toggled" />

@@ -17,7 +17,11 @@ public sealed record IconLayer(string Glyph, double Size, HorizontalAlignment Ho
                                WeatherTint Tint, double OffsetX = 0);
 
 /// <summary>The weather now and today's high and low, in the unit they were asked for.</summary>
-public sealed record WeatherReport(double Temperature, int Code, bool IsDay, double High, double Low, TemperatureUnit Unit);
+public sealed record WeatherReport(double Temperature, int Code, bool IsDay, double High, double Low, TemperatureUnit Unit)
+{
+    /// <summary>The hours, days and details for the card; null when Open-Meteo left any of it out (the row still works).</summary>
+    public WeatherForecast? Forecast { get; init; }
+}
 
 /// <summary>What the weather row shows, worked out from Open-Meteo's answer (WMO weather codes).</summary>
 public static class WeatherText
@@ -115,7 +119,10 @@ public static class WeatherText
     public static string Headline(WeatherReport report) => $"{Degrees(report.Temperature)} {Words(report.Code, report.IsDay)}";
 
     /// <summary>Second line: "Townname · H 45° L 32°".</summary>
-    public static string Details(string place, WeatherReport report) => $"{place} · H {Degrees(report.High)} L {Degrees(report.Low)}";
+    public static string Details(string place, WeatherReport report) => $"{place} {HighLow(report)}";
+
+    /// <summary>"· H 45° L 32°": shown in full after the town, which is shortened when it's too long.</summary>
+    public static string HighLow(WeatherReport report) => $"· H {Degrees(report.High)} L {Degrees(report.Low)}";
 
     /// <summary>The row when there's no place to use: location off or refused, and no ZIP code or city set.</summary>
     public const string NoPlaceHeadline = "Weather", NoPlaceDetails = "Set your location";
