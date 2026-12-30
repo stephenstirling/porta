@@ -188,6 +188,10 @@ public sealed class PortaSettings
     /// </summary>
     public bool KeepTextReadable { get; set; } = true;
 
+    /// <summary>Where the settings window was last; null until it has been opened.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WindowPlace? SettingsWindow { get; set; }
+
     // Start button (used from milestone 2)
     public bool ReplaceStartButton { get; set; } = true;
     public string StartIcon { get; set; } = "Keyhole";

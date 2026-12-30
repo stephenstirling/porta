@@ -1,12 +1,13 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Porta.Models;
 using Porta.Services;
 using Xunit;
 
 namespace Porta.Tests;
 
 /// <summary>
-/// The version at the bottom of the settings panel and in the tray tooltip: "Porta 0.5.5" with a link to that
+/// The version under About in the settings window and in the tray tooltip: "Porta 0.5.5" with a link to that
 /// release's page, and for a build that isn't the installed copy also "test build", its commit and build time.
 /// </summary>
 public class VersionLineTests
@@ -40,14 +41,13 @@ public class VersionLineTests
     }
 
     [Fact]
-    public void The_line_ends_the_settings_panel_and_the_tray_tooltip_says_the_same()
+    public void The_line_is_under_About_and_the_tray_tooltip_says_the_same()
     {
-        var xaml = File.ReadAllText(Path.Combine(SourceDir(), "..", "Porta", "MenuWindow.xaml"));
-        int version = xaml.IndexOf("x:Name=\"VersionText\"", StringComparison.Ordinal);
-        int panelEnd = xaml.IndexOf("</Flyout>", xaml.IndexOf("x:Name=\"PaletteFlyout\"", StringComparison.Ordinal), StringComparison.Ordinal);
-        Assert.True(version > xaml.IndexOf("x:Name=\"OpenIntegraStatus\"", StringComparison.Ordinal) && version < panelEnd);
-        Assert.Contains("Click=\"CopyVersion_Click\"", xaml);
-        Assert.Contains("Content=\"What's new\"", xaml);
+        Assert.Contains(SettingsList.Sections[^1].Groups[0].Settings, s => s.Key == SettingsList.Version); // About
+        var window = File.ReadAllText(Path.Combine(SourceDir(), "..", "Porta", "SettingsWindow.Lines.cs"));
+        Assert.Contains("Words(PortaVersion.Line)", window);
+        Assert.Contains("MakeButton(\"Copy\", CopyVersion", window);
+        Assert.Contains("MakeButton(\"What's new\"", window);
         Assert.Contains("ToolTipText = PortaVersion.Line,", File.ReadAllText(Path.Combine(SourceDir(), "..", "Porta", "App.xaml.cs")));
     }
 

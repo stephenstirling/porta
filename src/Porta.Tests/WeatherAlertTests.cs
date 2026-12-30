@@ -135,10 +135,8 @@ public sealed class WeatherAlertTests
         var code = Source("MenuWindow.WeatherAlerts.cs");
         Assert.Contains("if (!App.Settings.Current.WeatherWarnings || WeatherService.Current is not { } now) return;", code);
         Assert.Contains("if (!Covers(place)) return;", Source(Path.Combine("Services", "NationalWeatherService.cs")));
-        Assert.Contains("Header=\"Weather warnings (US)\"", Source("MenuWindow.xaml"));
-        var menu = Source("MenuWindow.xaml.cs");
-        Assert.Contains("WeatherWarningsToggle.IsOn = s.WeatherWarnings;", menu);
-        Assert.Contains("WeatherWarningsToggle.IsOn = true;", menu[menu.IndexOf("void ResetGlassAppearance_Click", StringComparison.Ordinal)..]);
+        Assert.Equal("Weather warnings (US)", SettingsList.All.Single(s => s.Key == nameof(PortaSettings.WeatherWarnings)).Title);
+        Assert.Contains(nameof(PortaSettings.WeatherWarnings), SettingsList.ResetKeys);
         var readme = File.ReadAllText(Path.Combine(Path.GetDirectoryName(Here())!, "..", "..", "README.md"));
         Assert.Contains("(`WeatherWarnings`, **on** by default", readme);
         Assert.Contains("`api.weather.gov`", readme);

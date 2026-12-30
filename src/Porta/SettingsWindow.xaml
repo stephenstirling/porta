@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Porta.SettingsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Porta settings">
+    <Grid x:Name="Root" KeyDown="Root_KeyDown">
+        <Grid.Resources>
+            <ResourceDictionary>
+                <ResourceDictionary.ThemeDictionaries>
+                    <!-- Solid, unlike the menu's glass, so long text is easy to read over any wallpaper -->
+                    <ResourceDictionary x:Key="Default">
+                        <SolidColorBrush x:Key="SettingsBackgroundBrush" Color="#1E2129" />
+                        <SolidColorBrush x:Key="SettingsCardBrush" Color="#282C36" />
+                        <SolidColorBrush x:Key="SettingsLineBrush" Color="#15FFFFFF" />
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="Light">
+                        <SolidColorBrush x:Key="SettingsBackgroundBrush" Color="#F3F5F8" />
+                        <SolidColorBrush x:Key="SettingsCardBrush" Color="#FFFFFF" />
+                        <SolidColorBrush x:Key="SettingsLineBrush" Color="#1A000000" />
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="HighContrast">
+                        <SolidColorBrush x:Key="SettingsBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                        <SolidColorBrush x:Key="SettingsCardBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                        <SolidColorBrush x:Key="SettingsLineBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    </ResourceDictionary>
+                </ResourceDictionary.ThemeDictionaries>
+                <!-- The section list sits on the window itself, without a panel or line of its own -->
+                <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+                <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
+                <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="Transparent" />
+                <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="Transparent" />
+
+                <Style x:Key="SettingsCard" TargetType="Border">
+                    <Setter Property="Background" Value="{ThemeResource SettingsCardBrush}" />
+                    <Setter Property="BorderBrush" Value="{ThemeResource SettingsLineBrush}" />
+                    <Setter Property="BorderThickness" Value="1" />
+                    <Setter Property="CornerRadius" Value="8" />
+                </Style>
+                <Style x:Key="SettingsLine" TargetType="Border">
+                    <Setter Property="BorderBrush" Value="{ThemeResource SettingsLineBrush}" />
+                    <Setter Property="MinHeight" Value="48" />
+                    <Setter Property="Padding" Value="16,8" />
+                </Style>
+                <Style x:Key="SettingsStrip" TargetType="Border">
+                    <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+                    <Setter Property="Background" Value="{ThemeResource ControlFillColorDefaultBrush}" />
+                    <Setter Property="BorderThickness" Value="1" />
+                    <Setter Property="CornerRadius" Value="6" />
+                </Style>
+                <Style x:Key="SettingsNote" TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <Setter Property="FontSize" Value="12" />
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                </Style>
+                <Style x:Key="SettingsProblem" TargetType="TextBlock" BasedOn="{StaticResource SettingsNote}">
+                    <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCautionBrush}" />
+                </Style>
+
+                <!-- Dark | Light | Follow Windows: radio buttons drawn as one strip, so the arrow keys and screen readers know them -->
+                <Style x:Key="SettingsSegment" TargetType="RadioButton">
+                    <Setter Property="MinWidth" Value="0" />
+                    <Setter Property="Padding" Value="12,0" />
+                    <Setter Property="Height" Value="28" />
+                    <Setter Property="CornerRadius" Value="4" />
+                    <Setter Property="UseSystemFocusVisuals" Value="True" />
+                    <Setter Property="FocusVisualMargin" Value="-2" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="RadioButton">
+                                <Grid x:Name="Fill" Background="Transparent" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+                                    <VisualStateManager.VisualStateGroups>
+                                        <VisualStateGroup x:Name="CheckStates">
+                                            <VisualState x:Name="Unchecked" />
+                                            <VisualState x:Name="Checked">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Fill.Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                                                    <Setter Target="Text.Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Indeterminate" />
+                                        </VisualStateGroup>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Hover.Opacity" Value="1" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Pressed" />
+                                            <VisualState x:Name="Disabled" />
+                                        </VisualStateGroup>
+                                    </VisualStateManager.VisualStateGroups>
+                                    <Border x:Name="Hover" Margin="-12,0" CornerRadius="4" Opacity="0" Background="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                                    <ContentPresenter x:Name="Text" Content="{TemplateBinding Content}" FontSize="13" VerticalAlignment="Center"
+                                                      Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                                </Grid>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ResourceDictionary>
+        </Grid.Resources>
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="Find_Invoked" />
+        </Grid.KeyboardAccelerators>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Border Grid.RowSpan="2" Background="{ThemeResource SettingsBackgroundBrush}" />
+        <TitleBar x:Name="Bar" Title="Porta settings">
+            <AutoSuggestBox x:Name="SearchBox" PlaceholderText="Search settings" QueryIcon="Find"
+                            AutomationProperties.Name="Search settings" TextChanged="SearchBox_TextChanged" />
+        </TitleBar>
+        <NavigationView x:Name="Nav" Grid.Row="1" PaneDisplayMode="Auto" ExpandedModeThresholdWidth="680" CompactModeThresholdWidth="0"
+                        OpenPaneLength="204" IsPaneToggleButtonVisible="False" IsBackButtonVisible="Collapsed" IsSettingsVisible="False"
+                        SelectionFollowsFocus="Enabled" AutomationProperties.Name="Sections" SelectionChanged="Nav_SelectionChanged">
+            <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="Page" Padding="14,2,22,22" MaxWidth="900" />
+            </ScrollViewer>
+        </NavigationView>
+    </Grid>
+</Window>

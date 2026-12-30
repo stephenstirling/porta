@@ -192,8 +192,8 @@ public sealed class ReadableGlassTests(ITestOutputHelper output)
         Assert.Contains("float minimum = 0f;\n        if (App.Settings.Current.KeepTextReadable && (_behind is not null || _behindUnread))", code.Replace("\r\n", "\n"));
         Assert.True(GlassLook.Coverage(5) > GlassLook.Coverage(0) && GlassLook.ClearAlpha(5) > GlassLook.ClearAlpha(0));
         // A slider move sets the opacity, then fits the glass again from the reading taken at opening.
-        var moved = System.Text.RegularExpressions.Regex.Match(code, @"void GlassOpacitySlider_ValueChanged\(.*?\n    }", System.Text.RegularExpressions.RegexOptions.Singleline).Value;
-        Assert.Contains("_backdrop.TintOpacity = (int)e.NewValue;", moved);
+        var moved = System.Text.RegularExpressions.Regex.Match(Source("MenuWindow.Settings.cs"), @"void ApplyGlassSettings\(.*?\n    }", System.Text.RegularExpressions.RegexOptions.Singleline).Value;
+        Assert.Contains("_backdrop.TintOpacity = _clearBackdrop.TintOpacity = s.GlassOpacity;", moved);
         Assert.Contains("ApplyReadableGlass();", moved);
         Assert.DoesNotContain("ReadBehindMenu", moved); // the screen isn't read again while the menu covers it
     }
@@ -215,7 +215,7 @@ public sealed class ReadableGlassTests(ITestOutputHelper output)
         Assert.Contains("StretchBlt(", sample);
         Assert.DoesNotContain("Graphics.Capture", sample);
         Assert.DoesNotContain("File.", sample);
-        Assert.Contains("Header=\"Keep text readable on bright backgrounds\"", Source("MenuWindow.xaml"));
+        Assert.Equal("Keep text readable on bright backgrounds", SettingsList.All.Single(s => s.Key == nameof(PortaSettings.KeepTextReadable)).Title);
     }
 
     private static string Source(string relative, [CallerFilePath] string here = "") =>

@@ -1,6 +1,5 @@
 #if DEBUG
 // Only in test builds: releases are built with the Release configuration, which leaves this whole file out.
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Porta.Models;
@@ -8,21 +7,23 @@ using Porta.Models;
 namespace Porta;
 
 /// <summary>
-/// "Sample warning (test build only)" under the weather settings: shows made-up warnings, each marked "Sample:", to look
+/// "Sample warning (test build only)" beside the weather settings: shows made-up warnings, each marked "Sample:", to look
 /// at the row and card without waiting for bad weather. Asks nobody, is never saved, and is off again after a restart.
 /// </summary>
 public sealed partial class MenuWindow
 {
     private static AlertCheck? _sampleWarning;
+    private static int _sampleChoice;
 
-    private void AddSampleWarningPicker()
+    internal ComboBox SampleWarningPicker()
     {
-        var picker = new ComboBox { Header = "Sample warning (test build only)", HorizontalAlignment = HorizontalAlignment.Stretch, SelectedIndex = -1 };
+        var picker = new ComboBox { MinWidth = 150 };
         AutomationProperties.SetName(picker, "Sample warning, test build only");
         foreach (var choice in new[] { "Off", "Warning", "Warning and a watch", "Advisory", "Check failed" }) picker.Items.Add(choice);
-        picker.SelectedIndex = 0;
+        picker.SelectedIndex = _sampleChoice; // still what it was when the settings window is opened again
         picker.SelectionChanged += (_, _) =>
         {
+            _sampleChoice = picker.SelectedIndex;
             var now = DateTime.UtcNow;
             _sampleWarning = picker.SelectedIndex switch
             {
@@ -34,7 +35,7 @@ public sealed partial class MenuWindow
             };
             ApplyWeatherRow();
         };
-        WeatherOptions.Children.Add(picker);
+        return picker;
     }
 
     private static WeatherAlert Sample(string name, int hours) =>

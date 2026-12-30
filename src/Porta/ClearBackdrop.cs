@@ -76,6 +76,12 @@ internal sealed class ClearBackdrop : SystemBackdrop
         }
     }
 
+    /// <summary>
+    /// Windows' default settings for the glass changed (light or dark). Porta uses its own, and the built-in handling fails
+    /// for a menu that is hidden at that moment, as it is while the settings window switches the mode.
+    /// </summary>
+    protected override void OnDefaultSystemBackdropConfigurationChanged(ICompositionSupportsSystemBackdrop target, XamlRoot xamlRoot) { }
+
     protected override void OnTargetDisconnected(ICompositionSupportsSystemBackdrop disconnectedTarget)
     {
         base.OnTargetDisconnected(disconnectedTarget);

@@ -123,13 +123,4 @@ public sealed partial class MenuWindow
             ? Windows.UI.Color.FromArgb(0x2B, 0xFF, 0x5A, 0x5A) : Windows.UI.Color.FromArgb(0x1C, 0xD0, 0xA0, 0x40));
         return box;
     }
-
-    private void WeatherWarningsToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.WeatherWarnings == WeatherWarningsToggle.IsOn) return;
-        App.Settings.Current.WeatherWarnings = WeatherWarningsToggle.IsOn;
-        App.Settings.Save();
-        ApplyWeatherRow();
-        _ = RefreshWeatherWarningsAsync();
-    }
 }

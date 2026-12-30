@@ -6,7 +6,7 @@ namespace Porta.Services;
 /// </summary>
 public static class WebSearch
 {
-    /// <summary>The engine used until the user picks another; same order as the pop-up's dropdown.</summary>
+    /// <summary>The engine used until the user picks another; same order as the settings window's list.</summary>
     public const string Default = "Google";
 
     public static readonly string[] Engines = [Default, "DuckDuckGo", "Bing"];

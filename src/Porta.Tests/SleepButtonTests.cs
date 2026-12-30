@@ -129,9 +129,7 @@ public sealed class SleepButtonTests
     [Fact]
     public void Reset_appearance_turns_it_back_on()
     {
-        var code = Source("MenuWindow.xaml.cs");
-        var reset = Regex.Match(code, @"void ResetGlassAppearance_Click\(.*?\n    }", RegexOptions.Singleline).Value;
-        Assert.Contains("ShowSleepToggle.IsOn = true;", reset);
+        Assert.Contains(nameof(PortaSettings.ShowSleepButton), SettingsList.ResetKeys);
     }
 
     [Fact]

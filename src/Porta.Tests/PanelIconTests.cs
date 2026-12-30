@@ -259,16 +259,13 @@ public sealed class PanelIconTests(ITestOutputHelper output)
         Assert.True(JsonSerializer.Deserialize<PortaSettings>("{}")!.ColoredIcons); // settings from earlier versions
         var off = JsonSerializer.Serialize(new PortaSettings { ColoredIcons = false });
         Assert.False(JsonSerializer.Deserialize<PortaSettings>(off)!.ColoredIcons);
-        Assert.Contains("x:Name=\"ColoredIconsToggle\" Header=\"Colored icons\"", Source("MenuWindow.xaml"));
-        var toggled = Method(Source("MenuWindow.PanelIcons.cs"), "void ColoredIconsToggle_Toggled");
-        Assert.Contains("App.Settings.Save();", toggled);
-        Assert.Contains("ApplyPanelIcons();", toggled); // at once, no restart
-        Assert.Contains("ColoredIconsToggle.IsOn = s.ColoredIcons;", Source("MenuWindow.xaml.cs"));
+        Assert.Equal("Colored icons", SettingsList.All.Single(s => s.Key == nameof(PortaSettings.ColoredIcons)).Title);
+        Assert.Contains("case nameof(PortaSettings.ColoredIcons): ApplyPanelIcons(); break;", Source("MenuWindow.Settings.cs")); // at once, no restart
     }
 
     [Fact]
     public void Reset_appearance_turns_it_back_on() =>
-        Assert.Contains("ColoredIconsToggle.IsOn = true;", Method(Source("MenuWindow.xaml.cs"), "void ResetGlassAppearance_Click"));
+        Assert.Contains(nameof(PortaSettings.ColoredIcons), SettingsList.ResetKeys);
 
     [Theory]
     [InlineData(true, false, true)]

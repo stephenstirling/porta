@@ -220,7 +220,8 @@ public sealed class StatusRowsTests
         var code = Source("MenuWindow.xaml.cs");
         Assert.Contains("WindowsUpdateBadgeDot.Stroke = new SolidColorBrush(StatusColours.BadgeRing(tint, light));", code);
         Assert.Contains("WindowsUpdateBadgeMark.Visibility = badge == UpdateBadge.Orange ? Visibility.Visible : Visibility.Collapsed;", code);
-        var picker = code[code.IndexOf("private void GlassTintPicker_SelectionChanged", StringComparison.Ordinal)..];
+        var picker = Source("MenuWindow.Settings.cs").Replace("\r\n", "\n");
+        picker = picker[picker.IndexOf("private void ApplyGlassSettings()", StringComparison.Ordinal)..];
         Assert.Contains("ApplyWindowsUpdateRow();", picker[..picker.IndexOf("\n    }", StringComparison.Ordinal)]); // a new tint redoes the ring
     }
 

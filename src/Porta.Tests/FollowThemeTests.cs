@@ -33,9 +33,9 @@ public sealed class FollowThemeTests
         Assert.Equal(setting, ThemeChoice.FromPicker(line));
         Assert.Equal(line, ThemeChoice.ToPicker(setting));
         Assert.Equal(2, ThemeChoice.ToPicker("something else"));
-        var items = Regex.Matches(Regex.Match(Source("MenuWindow.xaml"), "x:Name=\"ModePicker\".*?</ComboBox>", RegexOptions.Singleline).Value, "Content=\"([^\"]+)\"").Select(m => m.Groups[1].Value);
-        Assert.Equal(["Dark", "Light", "Follow Windows"], items);
-        Assert.Contains("ModePicker.SelectedIndex = ThemeChoice.ToPicker(\"System\");", Source("MenuWindow.xaml.cs")); // Reset appearance
+        var mode = SettingsList.All.Single(s => s.Key == nameof(PortaSettings.Theme));
+        Assert.Equal(["Dark", "Light", "Follow Windows"], mode.Choices);
+        Assert.Equal(line, mode.Get!(new PortaSettings { Theme = setting }));
     }
 
     [Fact]

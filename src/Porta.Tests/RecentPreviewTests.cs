@@ -66,14 +66,12 @@ public sealed class RecentPreviewTests
     public void Reset_appearance_turns_previews_back_on_and_both_lists_draw_them()
     {
         var code = Source("MenuWindow.xaml.cs");
-        var reset = code[code.IndexOf("private void ResetGlassAppearance_Click", StringComparison.Ordinal)..];
-        Assert.Contains("ShowRecentPreviewsToggle.IsOn = true;", reset[..reset.IndexOf('}')]);
+        Assert.Contains(nameof(PortaSettings.ShowRecentPreviews), SettingsList.ResetKeys);
         Assert.Contains("App.Icons.RequestPreview(item, item.TargetPath, MenuLayout.RowIconSize);", code);
         Assert.Contains("App.Icons.RequestPreview(entry, entry.IsFolder ? null : entry.FullPath, MenuLayout.PathRowIconSize);",
             Source(@"Services\RecentItems.cs"));
 
         var xaml = Source("MenuWindow.xaml");
-        Assert.Contains("Header=\"Show previews in Recent\"", xaml);
         Assert.Equal(2, Regex.Matches(xaml, @"<ImageBrush ImageSource=""\{x:Bind Preview, Mode=OneWay\}"" Stretch=""UniformToFill"" />").Count);
     }
 

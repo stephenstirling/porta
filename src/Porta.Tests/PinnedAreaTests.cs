@@ -101,7 +101,7 @@ public sealed class PinnedAreaTests
     public void The_settings_button_is_a_sliders_icon_called_Porta_settings()
     {
         var xaml = Source("MenuWindow.xaml").Replace("\r\n", "\n");
-        var button = xaml[xaml.IndexOf("<Button x:Name=\"PaletteButton\"", StringComparison.Ordinal)..xaml.IndexOf("<Flyout x:Name=\"PaletteFlyout\"", StringComparison.Ordinal)];
+        var button = xaml[xaml.IndexOf("<Button x:Name=\"PaletteButton\"", StringComparison.Ordinal)..xaml.IndexOf("<Button x:Name=\"LockButton\"", StringComparison.Ordinal)];
         Assert.Contains("AutomationProperties.Name=\"Porta settings\" ToolTipService.ToolTip=\"Porta settings\"", button);
         Assert.Contains("<Path Width=\"16\" Height=\"16\"", button); // Porta's own drawing
         Assert.DoesNotContain("<FontIcon", button);
