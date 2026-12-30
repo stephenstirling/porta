@@ -76,11 +76,15 @@ removed when Porta exits (tray **Exit Porta**, `--quit`, or the process ending),
 - **Win key.** Tap it to open Porta, tap again to close it.
 - **Start button.** A left click on the Start button on the taskbar (the main one, or one on another monitor's taskbar) opens
   Porta instead of the Windows Start menu; click again to close it. Switch it off with **Open Porta from the Start button**
-  in the palette pop-up (the paint-palette button at the bottom of the menu). When it is off, Porta doesn't watch the mouse at
+  in Porta's settings (the sliders button at the bottom of the menu). When it is off, Porta doesn't watch the mouse at
   all and Windows opens its own Start menu on a click. It needs no admin rights.
 - **Tray icon.** Click it to open or close Porta.
 
-**Starting with Windows** (`StartAtSignIn`, "Start Porta when I sign in" switch in the palette pop-up, saved and included
+**Porta's settings** open in a window of their own from the sliders button at the bottom of the menu: six sections and a
+search box (Ctrl+F; Esc clears it, and closes the window when it's empty). Each change is saved and applied at once. The
+window's size and position are kept in `settings.json` (`SettingsWindow`).
+
+**Starting with Windows** (`StartAtSignIn`, "Start Porta when I sign in" switch in Porta's settings, saved and included
 in settings backups). A new copy asks once in the menu ("Start Porta when you sign in? Yes / No"); settings from an older
 Porta are switched on, with a one-time notice. When on, Porta adds a value named `Porta` to
 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (your account only, no admin rights) that starts it with
@@ -88,7 +92,7 @@ Porta are switched on, with a one-time notice. When on, Porta adds a value named
 these entries a few seconds after the desktop appears. Every time Porta starts it points the entry at the Porta.exe that is
 running, so an update that moves Porta to a new folder is picked up; a development build (`bin\Debug` or `bin\Release`)
 never takes over an entry that points at an installed Porta that still exists. Turning the switch off removes the entry.
-If you turn Porta off in **Settings > Apps > Startup**, Porta respects that: the pop-up says "Windows has Porta's startup
+If you turn Porta off in **Settings > Apps > Startup**, Porta respects that: Porta's settings say "Windows has Porta's startup
 turned off" with a button to that Settings page, and Porta never turns it back on itself.
 
 **Start as early as possible** (`StartEarly`, off by default). Windows starts the `Run` entries one after another, so with many
@@ -113,7 +117,7 @@ which Windows may handle before Porta sees them.
 
 ## File Explorer integration
 
-When **Search with Porta in File Explorer** is on (in the palette settings), right-click a file or folder and choose
+When **Search with Porta in File Explorer** is on (in Porta's settings, under Opening), right-click a file or folder and choose
 **Search with Porta**. Porta searches for the selected item's name, including a file's extension. The command is registered
 for the current Windows account only and does not require administrator rights. Turn the switch off to remove both entries.
 
@@ -131,7 +135,7 @@ the user's existing settings for app, game, Windows tool, recent-file, archive, 
 ### Search inside archives
 
 Porta can search file names and internal paths in Arca's local SQLite catalog. Turn on **Search inside archives** in the
-palette pop-up, then index one or more folders with Arca:
+Porta's settings, then index one or more folders with Arca:
 
 ```powershell
 New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Arca" | Out-Null
@@ -155,12 +159,12 @@ The tray menu also has a **Buy me a coffee** link. To quit, right-click the tray
 
 Settings are saved to `%LocalAppData%\Porta\settings.json`.
 
-The app icon is the Keyhole (`Assets/Porta.ico`, with the source in `Assets/Porta.svg`). The tray uses a single-colour version that switches between white and black to match the taskbar.
+The app icon is the Keyhole (`Assets/Porta.ico`, with the source in `Assets/Porta.svg`). The tray uses a single-color version that switches between white and black to match the taskbar.
 
 ## What milestone 1 does
 
 - Win key opens Porta instead of the Windows Start menu. Win+E, Win+R and other shortcuts still work.
-- Frosted Acrylic menu, centred above the taskbar on whichever screen your pointer is on, in light or dark to match Windows.
+- Frosted Acrylic menu, centered above the taskbar on whichever screen your pointer is on, in light or dark to match Windows.
 - Pinned apps (drag to reorder; right-click to pin, unpin, or run as administrator). A starter set is pinned on first run.
 - All apps, grouped A–Z, with real icons for both desktop and Store apps.
 - Search that forgives: initials ("vsc"), letters in order ("phts"), words in any order ("code visual"), letters without
@@ -168,7 +172,7 @@ The app icon is the Keyhole (`Assets/Porta.ico`, with the source in `Assets/Port
   `%LOCALAPPDATA%\Porta\usage.json`, on this PC only). Arrow keys and Enter work.
 - Recent files, folder shortcuts, Windows Settings, Run, Lock, and a power menu (Sleep, Sign out, Restart, Shut down).
 - **Update and restart / Update and shut down** (`ShowUpdateOptions`, on by default, "Show update options in the power
-  menu" switch in the palette pop-up, saved and included in settings backups): while Windows has updates waiting, the
+  menu" switch in Porta's settings, saved and included in settings backups): while Windows has updates waiting, the
   power button gets a small orange dot and the power menu offers "Update and restart" and "Update and shut down", with
   plain Restart and Shut down still below them to skip the updates. Typing "update", "restart" or "shutdown" in search
   shows them too (below any app that matches). Both ask "Update and restart now?" first, install the updates as part of
@@ -198,9 +202,9 @@ The app icon is the Keyhole (`Assets/Porta.ico`, with the source in `Assets/Port
   A **Search the web** row is always last and opens your browser on Google (or DuckDuckGo or Bing, your choice).
 - **Wikipedia in search:** up to 3 articles with a thumbnail and short description, from the Wikipedia in your
   Windows language (English if that has no match). Open goes to the article in your browser. Turn it off with
-  the "Search Wikipedia" switch (in the glass-strength pop-up for now).
-- Your account picture **breaks out of the top edge** of the side panel; a glass-strength slider (palette button
-  beside Lock and Power) sets how frosted the menu is.
+  the "Search Wikipedia" switch in Porta's settings.
+- Your account picture **breaks out of the top edge** of the side panel; a glass opacity slider (in Porta's settings, under
+  Appearance) sets how frosted the menu is.
 - **Run commands from search:** type `>` then a command, like `> ping 1.1.1.1` or `> notepad notes.txt`.
   Enter runs it; Ctrl+Shift+Enter runs it as administrator.
 - **Shorthand names:** "rdp" finds Remote Desktop, "cmd" Command Prompt, "regedit" Registry Editor, and so on
@@ -235,19 +239,19 @@ Porta has no telemetry. These search features go online, and only while they're 
 - **Steam store results** (`SearchSteamStore`, on by default, only when Steam is installed): what you type
   (3 or more characters) is sent to the Steam store to find games you don't own.
 
-- **Online currency rates** (`OnlineCurrencyRates`, **off** by default, "Online currency rates" switch in the glass-strength
-  pop-up, saved and included in settings backups; does nothing while "Quick answers" is off): only when you type a
+- **Online currency rates** (`OnlineCurrencyRates`, **off** by default, "Online currency rates" switch in Porta's
+  settings, saved and included in settings backups; does nothing while "Quick answers" is off): only when you type a
   currency conversion such as `5 usd in eur`, Porta asks the free Frankfurter service (`api.frankfurter.dev`, European
   Central Bank reference rates, no account or key) for the day's rates, with the `Porta/<version>` User-Agent. The request
   contains no part of what you typed. The rates are kept in memory for 12 hours, forgotten when the switch is turned
   off, and a failed request is not retried for a minute. With the switch off, a currency query just shows a hint row.
 
-- **Colored icons** (`ColoredIcons`, **on** by default; "Colored icons" switch in the palette pop-up, saved and included in
-  settings backups, turned back on by Reset appearance): Porta's own coloured drawings in the right panel. Their colours are
+- **Colored icons** (`ColoredIcons`, **on** by default; "Colored icons" switch in Porta's settings, saved and included in
+  settings backups, turned back on by Reset appearance): Porta's own colored drawings in the right panel. Their colors are
   fitted to the glass so they stay visible on every tint. Off, or in Windows' high contrast mode, the plain icons are used.
 
 - **Weather** (`ShowWeather`, **on** by default, also for settings from earlier versions; "Show weather" switch in the
-  palette pop-up, saved and included in settings backups, turned back on by Reset appearance): the weather row under
+  Porta's settings, saved and included in settings backups): the weather row under
   Windows Update asks the free Open-Meteo service (`api.open-meteo.com`, no account or key) for the weather, at most
   every 30 minutes, with the `Porta/<version>` User-Agent. One request brings everything the row and its card show: the
   weather now, the coming hours and days, wind, humidity, cloud cover, sunrise and sunset.
@@ -264,7 +268,7 @@ Porta has no telemetry. These search features go online, and only while they're 
   **Show weather**: Porta then never asks for the location and sends nothing.
 
 - **Weather warnings** (`WeatherWarnings`, **on** by default, also for settings from earlier versions; "Weather warnings (US)"
-  switch under "Show weather", saved and included in settings backups, turned back on by Reset appearance): for places in the
+  switch under "Show weather", saved and included in settings backups): for places in the
   US and its territories, Porta asks the US National Weather Service (`api.weather.gov`, official, free, no account) for active
   warnings, watches and advisories, only when the menu opens and at most every 30 minutes. **It is sent the same rounded
   coordinates (about 1 km) and the `Porta/<version>` User-Agent, and nothing else**; like any website, it sees your internet address.
@@ -274,10 +278,10 @@ Porta has no telemetry. These search features go online, and only while they're 
 
 Everything else, including your apps, games and files, stays on your PC. `>` commands are never sent anywhere.
 
-**Epic library** (`SearchEpicLibrary`, on by default, "Epic library" switch in the glass-strength pop-up):
+**Epic library** (`SearchEpicLibrary`, on by default, "Epic library" switch in Porta's settings):
 Porta reads only the Epic Games Launcher's local catalog cache
 (`C:\ProgramData\Epic\EpicGamesLauncher\Data\Catalog\catcache.bin`), read-only, to show Epic games in search
-labelled "Epic". It never goes online for this, never writes to the file, and never reads Epic login, token or
+labeled "Epic". It never goes online for this, never writes to the file, and never reads Epic login, token or
 account files. The cache can include games you don't own; Open hands the game to the Epic launcher.
 
 **Epic cover images** (`EpicCoverImages`, on by default, "Epic cover images" switch next to the Epic library one,
@@ -290,7 +294,7 @@ letter. The small Epic badge is the icon of your installed Epic Games Launcher, 
 Porta contains no Epic logo, and without the launcher only the text label shows.
 
 **Recent files and folders** (`SearchRecentFiles`, **off** by default, "Search recent files and folders" switch in the
-glass-strength pop-up, saved and included in settings backups): when switched on, Porta looks at the shortcuts in your
+Porta's settings, saved and included in settings backups): when switched on, Porta looks at the shortcuts in your
 Windows Recent folder (`%AppData%\Microsoft\Windows\Recent`), the folders you pinned in Explorer's Quick access, and
 the standard folders, and matches what you type against **file and folder names only**. It never opens or reads a file's
 contents (only the small Recent shortcut files, to find where they point), never writes anything, and nothing is sent anywhere.
@@ -300,8 +304,8 @@ stops watching and forgets it. Entries whose file or folder no longer exists are
 are the file type's icon from Windows; for a program, Windows reads the icon stored in the program file, and no other part of any file is read. **Exclude folders…** (under the switch,
 saved in `ExcludedFolders` and included in backups) lists folders to hide, together with everything inside them.
 
-**Battle.net games** (`SearchBattleNetGames`, on by default, "Search Battle.net games" switch in the glass-strength
-pop-up, saved and included in settings backups): the games come from the list in `Assets\battlenet-games.json` and which
+**Battle.net games** (`SearchBattleNetGames`, on by default, "Search Battle.net games" switch in Porta's
+settings, saved and included in settings backups): the games come from the list in `Assets\battlenet-games.json` and which
 ones are installed comes from the Battle.net client's own files on this PC (the same local detection as before). Nothing
 goes online to show the games themselves. An installed game shows its own program icon; the others show a letter tile, or the
 lead picture of the game's Wikipedia article when "Wikipedia pictures" is on (see the Wikipedia pictures entry above;
@@ -310,14 +314,14 @@ contains no Blizzard logo, and without the client only the text shows). Only whe
 browser open that game's page on blizzard.com; **Play** starts the game with a `battlenet://<code>` link handled by the
 Battle.net client. The list only accepts store pages on blizzard.com or battle.net.
 
-**Quick answers** (`ShowQuickAnswers`, on by default, "Quick answers" switch in the glass-strength pop-up, saved and
-included in settings backups): maths (`+ - * / ^`, brackets, percentages) and unit conversions (length, weight,
+**Quick answers** (`ShowQuickAnswers`, on by default, "Quick answers" switch in Porta's settings, saved and
+included in settings backups): math (`+ - * / ^`, brackets, percentages) and unit conversions (length, weight,
 temperature, volume, speed, data size) are worked out on your PC and never sent anywhere. Only text that is clearly a
 calculation gets an answer, so "portal 2", "3d", "1-800" or a date show nothing. KB, MB, GB and TB are decimal
 (1 GB = 1000 MB); KiB, MiB and GiB are binary; volumes are US measures.
 
 **Search the web** (`SearchTheWeb`, on by default, "Search the web" switch, and `WebSearchEngine`: Google by default,
-or DuckDuckGo or Bing, chosen in the same pop-up; a saved choice is always kept): the last row of search results, for
+or DuckDuckGo or Bing, chosen in the same place; a saved choice is always kept): the last row of search results, for
 2 or more characters. Porta sends nothing itself. Only when you click the row (or press Enter with nothing else to
 open) does your default browser open the search page of the engine, and **that engine (Google unless you picked
 another) then receives the words you typed**, under that company's own privacy policy. Until you click, nothing is sent.
@@ -327,9 +331,9 @@ another) then receives the words you typed**, under that company's own privacy p
 | Milestone | Contents |
 |---|---|
 | 1 ✅ | Core menu, Win key, search, pinned, all apps, recent, power |
-| 2 | Start button replacement (overlay), Porta Settings window, accent colour, start with Windows |
+| 2 | Start button replacement (overlay), Porta Settings window, accent color, start with Windows |
 | 3 | Folders in Pinned, Profiles |
-| 4 | Smart search: maths, unit conversion, Everything file search, Windows settings pages |
+| 4 | Smart search: math, unit conversion, Everything file search, Windows settings pages |
 | 5 | Open animation, compact mode, MSIX packaging for the Store |
 | 1.1 | Pinned tabs (your profiles as tabs, switching by time of day) and a classic single-column style; designs on the canvas |
 
@@ -339,7 +343,8 @@ another) then receives the words you typed**, under that company's own privacy p
 |---|---|
 | `Program.cs` | Entry point; keeps Porta to a single running copy |
 | `App.xaml.cs` | Starts everything: settings, keyboard hook, tray icon, app list |
-| `MenuWindow.xaml(.cs)` | The menu itself |
+| `MenuWindow.xaml(.cs)` | The menu itself; `MenuWindow.Settings.cs` applies a changed setting |
+| `SettingsWindow.xaml(.cs)` | Porta's settings, drawn from `Models/SettingsList.cs` |
 | `Interop/KeyboardHook.cs` | Catches a lone Win key press and stops Windows' Start from opening |
 | `Interop/Native.cs` | Win32 calls (input, windows, monitors, power) |
 | `Services/AppCatalog.cs` | Reads every installed app from `shell:AppsFolder` |
@@ -370,6 +375,6 @@ another) then receives the words you typed**, under that company's own privacy p
 - Clicking the Windows Start **button** still opens the Windows menu; the overlay that replaces it arrives in milestone 2.
 - x64 only for now; ARM64 is a one-line change once we package for the Store.
 
-## Licence
+## License
 
 MIT. See [LICENSE](LICENSE).

@@ -21,6 +21,7 @@ build fails because the .exe is locked.
 - `src/Porta/Program.cs` - entry point; single-instance redirect via `AppInstance`
 - `src/Porta/App.xaml(.cs)` - startup, tray icon, settings backup/restore
 - `src/Porta/MenuWindow.xaml(.cs)` - the menu window (pinned, all apps, search, games)
+- `src/Porta/SettingsWindow.xaml(.cs)` - the settings window, drawn from `src/Porta/Models/SettingsList.cs`
 - `src/Porta/Interop/` - Win32 P/Invoke and the low-level keyboard hook for the Win key
 - `src/Porta/Services/` - app catalog, icons, search, `>` command runner, settings store,
   account picture, recent files

@@ -101,7 +101,10 @@ public sealed class PinnedAreaTests
     public void The_settings_button_is_a_sliders_icon_called_Porta_settings()
     {
         var xaml = Source("MenuWindow.xaml").Replace("\r\n", "\n");
-        Assert.Contains("AutomationProperties.Name=\"Porta settings\" ToolTipService.ToolTip=\"Porta settings\">\n                    <FontIcon Glyph=\"&#xF8A6;\"", xaml);
+        var button = xaml[xaml.IndexOf("<Button x:Name=\"PaletteButton\"", StringComparison.Ordinal)..xaml.IndexOf("<Button x:Name=\"LockButton\"", StringComparison.Ordinal)];
+        Assert.Contains("AutomationProperties.Name=\"Porta settings\" ToolTipService.ToolTip=\"Porta settings\"", button);
+        Assert.Contains("<Path Width=\"16\" Height=\"16\"", button); // Porta's own drawing
+        Assert.DoesNotContain("<FontIcon", button);
         Assert.DoesNotContain("&#xE790;", xaml); // the old palette
         // Not the Control Panel's own sliders icon, so the two never look alike.
         Assert.Contains("<FontIcon Glyph=\"&#xE9E9;\" FontSize=\"18\" /><TextBlock Text=\"Control Panel\" />", xaml);

@@ -58,11 +58,9 @@ public sealed partial class MenuWindow : Window
     private CancellationTokenSource? _currencySearch;
     private CancellationTokenSource? _battleNetPictures;
     private List<GameEntry> _battleNetLoading = []; // rows showing the transparent "picture loading" placeholder
-    private bool _loadingQuickSettings; // filling the pop-up from saved settings must not count as the user picking
     private readonly ObservableCollection<PathEntry> _paths = []; // recent files and folders, below apps, games and tools
     private readonly ObservableCollection<ArchiveEntry> _archives = [];
     private CancellationTokenSource? _archiveSearch;
-    private ContentDialog? _excludeDialog;
     private DateTime _pictureStamp;
     private bool _dragging; // a pinned app is being dragged to a new place
     private long _shownAt; // Environment.TickCount64 when the menu last opened
@@ -79,14 +77,11 @@ public sealed partial class MenuWindow : Window
     public MenuWindow()
     {
         InitializeComponent();
-#if DEBUG
-        AddSampleWarningPicker(); // test builds only
-#endif
         _hwnd = WindowNative.GetWindowHandle(this);
 
         _backdrop = new PanelBackdrop { Tint = App.Settings.Current.GlassTint, TintOpacity = App.Settings.Current.GlassOpacity };
         _clearBackdrop = new ClearBackdrop { Tint = App.Settings.Current.GlassTint, TintOpacity = App.Settings.Current.GlassOpacity };
-        _clearBackdrop.Failed += () => { SystemBackdrop = _backdrop; GlassBlurToggle.IsOn = true; };
+        _clearBackdrop.Failed += () => { SystemBackdrop = _backdrop; App.Settings.Current.GlassBlur = true; _settings?.Refresh(); };
         SystemBackdrop = App.Settings.Current.GlassBlur ? _backdrop : _clearBackdrop;
         ExtendsContentIntoTitleBar = true;
 
@@ -136,32 +131,15 @@ public sealed partial class MenuWindow : Window
         MoviesList.ItemsSource = _movies;
         YouTubeList.ItemsSource = _youtube;
         EbayList.ItemsSource = _ebay;
-        ShowEbayKeyStatus();
         BattleNetList.ItemsSource = _battleNet;
-        CloseElsewhereToggle.IsOn = App.Settings.Current.CloseWhenClickedElsewhere;
-        StartButtonToggle.IsOn = App.Settings.Current.OpenFromStartButton;
-        ExplorerContextMenuToggle.IsOn = App.Settings.Current.SearchExplorerContextMenu;
-        SyncLayoutSwitches();
-        BattleNetGamesToggle.IsOn = App.Settings.Current.SearchBattleNetGames;
+        ApplyLayoutSettings();
+        ShowForumLabels();
         PathsList.ItemsSource = _paths;
         ArchiveList.ItemsSource = _archives;
-        SearchArchivesToggle.IsOn = App.Settings.Current.SearchArchiveContents;
-        RecentFilesToggle.IsOn = App.Settings.Current.SearchRecentFiles;
-        ExcludeFoldersButton.IsEnabled = RecentFilesToggle.IsOn;
         if (App.Settings.Current.SearchRecentFiles) RecentItems.Enable();
         RecentItems.Loaded += () => DispatcherQueue.TryEnqueue(RefreshPathRows); // the list was rebuilt: show new matches
         QuickList.ItemsSource = _quick;
         WebList.ItemsSource = _web;
-        LoadQuickSettings();
-        WikipediaToggle.IsOn = App.Settings.Current.SearchWikipedia;
-        IMDbToggle.IsOn = App.Settings.Current.SearchIMDb;
-        AmazonToggle.IsOn = App.Settings.Current.SearchAmazon;
-        EbayToggle.IsOn = App.Settings.Current.SearchEbay;
-        YouTubeToggle.IsOn = App.Settings.Current.SearchYouTube;
-        EpicLibraryToggle.IsOn = App.Settings.Current.SearchEpicLibrary;
-        EpicCoversToggle.IsOn = App.Settings.Current.EpicCoverImages;
-        WikipediaPicturesToggle.IsOn = App.Settings.Current.WikipediaPictures;
-        WikipediaPicturesToggle.IsEnabled = WikipediaToggle.IsOn; // pictures only matter while Wikipedia search is on
 
         var name = Native.GetDisplayName();
         SetUserName(name);
@@ -172,48 +150,24 @@ public sealed partial class MenuWindow : Window
         {
             RebuildPinned();
             if (App.Catalog.IsLoaded) RebuildAllApps();
-            GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity; // also updates the glass
-            GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
-            GlassBlurToggle.IsOn = App.Settings.Current.GlassBlur;
-            KeepReadableToggle.IsOn = App.Settings.Current.KeepTextReadable;
-            CloseElsewhereToggle.IsOn = App.Settings.Current.CloseWhenClickedElsewhere;
+            FollowWindowsTheme();
+            ApplyGlassSettings();
+            ApplyLayoutSettings();
+            UpdatePinnedAndRecentSplit();
             UpdateOutsideClickWatch();
-            StartButtonToggle.IsOn = App.Settings.Current.OpenFromStartButton;
-            ExplorerContextMenuToggle.IsOn = App.Settings.Current.SearchExplorerContextMenu;
-            SyncLayoutSwitches();
-            WikipediaToggle.IsOn = App.Settings.Current.SearchWikipedia;
-            IMDbToggle.IsOn = App.Settings.Current.SearchIMDb;
-            AmazonToggle.IsOn = App.Settings.Current.SearchAmazon;
-            EbayToggle.IsOn = App.Settings.Current.SearchEbay;
-            YouTubeToggle.IsOn = App.Settings.Current.SearchYouTube;
-            EpicLibraryToggle.IsOn = App.Settings.Current.SearchEpicLibrary;
-            EpicCoversToggle.IsOn = App.Settings.Current.EpicCoverImages;
-            RecentFilesToggle.IsOn = App.Settings.Current.SearchRecentFiles;
-            ExcludeFoldersButton.IsEnabled = RecentFilesToggle.IsOn;
-            if (RecentFilesToggle.IsOn) RecentItems.Enable(); else StopRecentFiles();
+            ShowForumLabels();
+            var restored = App.Settings.Current;
+            if (restored.SearchRecentFiles) RecentItems.Enable(); else StopRecentFiles();
             RefreshPathRows(); // exclusions may have changed
-            BattleNetGamesToggle.IsOn = App.Settings.Current.SearchBattleNetGames;
-            if (!BattleNetGamesToggle.IsOn) { _battleNet.Clear(); BattleNetSection.Visibility = Visibility.Collapsed; }
-            if (!EpicCoversToggle.IsOn) EpicCoverCache.ForgetCovers(App.Games.Games.Concat(EpicCatalogCache.Games));
-            WikipediaPicturesToggle.IsOn = App.Settings.Current.WikipediaPictures;
-            WikipediaPicturesToggle.IsEnabled = WikipediaToggle.IsOn;
-            if (!App.Settings.Current.WikipediaPictures) DropWikiPictures();
-            else if (!App.Settings.Current.SearchWikipedia) { _battleNetPictures?.Cancel(); BattleNetCatalog.ForgetPictures(); }
-            LoadQuickSettings();
+            // What a restored "off" must stop or forget, as when it's switched off by hand.
+            if (!restored.SearchBattleNetGames) { _battleNet.Clear(); BattleNetSection.Visibility = Visibility.Collapsed; }
+            if (!restored.EpicCoverImages) EpicCoverCache.ForgetCovers(App.Games.Games.Concat(EpicCatalogCache.Games));
+            if (!restored.WikipediaPictures) DropWikiPictures();
+            else if (!restored.SearchWikipedia) { _battleNetPictures?.Cancel(); BattleNetCatalog.ForgetPictures(); }
+            if (!restored.OnlineCurrencyRates || !restored.ShowQuickAnswers) CurrencyRates.Clear();
             RefreshArchiveRows();
+            _settings?.Reload();
         });
-        try
-        {
-            GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
-            GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
-            GlassBlurToggle.IsOn = App.Settings.Current.GlassBlur;
-        }
-#pragma warning disable CA1031 // a glass setting that won't apply leaves the default look, not a closed Porta
-        catch (Exception ex)
-#pragma warning restore CA1031
-        {
-            Log.Write("couldn't apply the saved glass settings: " + ex);
-        }
     }
 
     /// <summary>Window handle, for file pickers opened from the tray menu.</summary>
@@ -273,7 +227,7 @@ public sealed partial class MenuWindow : Window
         ShowStartupQuestion();
         UpdateStartupNote();
         ClockText.Text = DateTime.Now.ToString("t");
-        DateText.Text = DateTime.Now.ToString("dddd, MMMM d");
+        DateText.Text = DateTime.Now.ToString("dddd\nMMMM d");
 
         Native.MakeToolWindow(_hwnd); // again before placing: WinUI can restore its frame styles
         ApplyBorderColour(); // again on each opening, in case Windows' accent settings changed while it was hidden
@@ -308,7 +262,7 @@ public sealed partial class MenuWindow : Window
             var watch = System.Diagnostics.Stopwatch.StartNew();
 #pragma warning disable CA1031 // a screen that can't be read leaves the readability floor, never a menu that won't open
             try { _behind = ScreenSample.Behind(place.X, place.Y, size.Width, size.Height); }
-            catch (Exception ex) { Log.Write("couldn't read the colours behind the menu: " + ex.Message); }
+            catch (Exception ex) { Log.Write("couldn't read the colors behind the menu: " + ex.Message); }
 #pragma warning restore CA1031
             watch.Stop();
             _behindUnread = _behind is null;
@@ -317,7 +271,7 @@ public sealed partial class MenuWindow : Window
                 _readabilityLogs++;
                 Log.Write(_behindUnread
                     ? $"readable glass: the screen behind the menu couldn't be read ({watch.Elapsed.TotalMilliseconds:0.0} ms); the readability floor applies"
-                    : $"readable glass: read the colours behind the menu in {watch.Elapsed.TotalMilliseconds:0.0} ms");
+                    : $"readable glass: read the colors behind the menu in {watch.Elapsed.TotalMilliseconds:0.0} ms");
             }
         }
         ApplyReadableGlass();
@@ -347,10 +301,24 @@ public sealed partial class MenuWindow : Window
         ApplyPanelIcons(); // their colours are fitted to the glass
     }
 
-    /// <summary>Content fades in and rises 10 px over 150 ms. The acrylic behind it belongs to the window and appears at once.</summary>
+    /// <summary>
+    /// Content fades in and rises 10 px over 150 ms. The acrylic behind it belongs to the window and appears at once. With
+    /// Windows' "Animation effects" off, everything appears at once.
+    /// </summary>
     private void PlayOpenAnimation()
     {
         var visual = ElementCompositionPreview.GetElementVisual(Root);
+        bool animate = _uiSettings.AnimationsEnabled;
+        foreach (var flyout in new Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase[] { AccountMenu, WeatherFlyout })
+            flyout.AreOpenCloseAnimationsEnabled = animate;
+        if (!animate)
+        {
+            visual.StopAnimation("Opacity");
+            visual.StopAnimation("Offset.Y");
+            visual.Opacity = 1;
+            visual.Offset = default;
+            return;
+        }
         var compositor = visual.Compositor;
         var ease = compositor.CreateCubicBezierEasingFunction(new(0.2f, 0f), new(0f, 1f));
         var fade = compositor.CreateScalarKeyFrameAnimation();
@@ -374,8 +342,6 @@ public sealed partial class MenuWindow : Window
         try
         {
             _confirmDialog?.Hide(); // don't leave a Restart/Shut down question waiting in the hidden menu
-            _excludeDialog?.Hide();
-            PaletteFlyout.Hide(); // its Closed handler saves the glass settings; hiding the window alone never closes it
             WeatherFlyout.Hide();
         }
         finally
@@ -416,8 +382,8 @@ public sealed partial class MenuWindow : Window
         if (_dragging) { _focusTimer.Start(); return; } // look again when the drag is over
         // Still opening: Windows is handing the menu focus. Look again once that is done.
         if (Environment.TickCount64 - _shownAt < FocusGraceMs) { _focusTimer.Start(); return; }
-        // The active window is one of Porta's own (palette pop-up, right-click menu, Exclude folders, a file picker).
-        if (ForegroundIsPorta()) return;
+        // The active window is part of the menu (a right-click menu, a question, a file picker). The settings window isn't.
+        if (ForegroundIsPorta() && Native.GetForegroundWindow() != _settings?.Hwnd) return;
         _closedByFocusAt = Environment.TickCount64; // so the tray icon click that caused this doesn't reopen it
         HideMenu("another window became active", onPurpose: false);
     }
@@ -472,7 +438,7 @@ public sealed partial class MenuWindow : Window
         if (result != 0 && !_borderColourLogged)
         {
             _borderColourLogged = true;
-            Log.Write($"Windows didn't take the border colour (error 0x{result:X8})");
+            Log.Write($"Windows didn't take the border color (error 0x{result:X8})");
         }
     }
 
@@ -610,6 +576,7 @@ public sealed partial class MenuWindow : Window
     {
         if (args.Item is PinTile tile)
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(args.ItemContainer, tile.AutomationName);
+        PinFeel.Attach(args.ItemContainer, _uiSettings);
     }
 
     // ----- Folders -----
@@ -1365,33 +1332,6 @@ public sealed partial class MenuWindow : Window
         return entry;
     }
 
-    private void ShowEbayKeyStatus() =>
-        EbayKeysStatus.Text = EbaySearch.HasKeys
-            ? "Keys saved in Windows Credential Manager. Listings show while Search eBay is on."
-            : "No keys saved: Search eBay opens eBay in your browser.";
-
-    private void EbayKeys_Save(object sender, RoutedEventArgs e)
-    {
-        if (EbayAppIdBox.Text.Trim().Length == 0 || EbayCertIdBox.Password.Trim().Length == 0)
-        {
-            EbayKeysStatus.Text = "Enter both the App ID and the Cert ID.";
-            return;
-        }
-        EbaySearch.SaveKeys(EbayAppIdBox.Text, EbayCertIdBox.Password);
-        EbayAppIdBox.Text = "";
-        EbayCertIdBox.Password = "";
-        ShowEbayKeyStatus();
-    }
-
-    private void EbayKeys_Remove(object sender, RoutedEventArgs e)
-    {
-        EbaySearch.SaveKeys("", "");
-        _ebayListings?.Cancel();
-        _ebay.Clear();
-        EbaySection.Visibility = Visibility.Collapsed;
-        ShowEbayKeyStatus();
-    }
-
     private static bool MediaSearchOn(MediaSearchProvider provider) =>
         provider == MediaSearchProvider.Imdb ? App.Settings.Current.SearchIMDb : App.Settings.Current.SearchYouTube;
 
@@ -1474,15 +1414,6 @@ public sealed partial class MenuWindow : Window
         WikiPictureCache.Clear();
     }
 
-    private void WikipediaPicturesToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.WikipediaPictures == WikipediaPicturesToggle.IsOn) return;
-        App.Settings.Current.WikipediaPictures = WikipediaPicturesToggle.IsOn;
-        App.Settings.Save();
-        if (!WikipediaPicturesToggle.IsOn) DropWikiPictures(); // no more picture requests; saved pictures deleted
-        else _ = LoadBattleNetPicturesAsync();
-    }
-
     private async Task AddForumResultsAsync(string query)
     {
         _forumSearch?.Cancel();
@@ -1558,13 +1489,6 @@ public sealed partial class MenuWindow : Window
         Launcher.Open(article.Url);
     }
 
-    private void EpicLibraryToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.SearchEpicLibrary == EpicLibraryToggle.IsOn) return;
-        App.Settings.Current.SearchEpicLibrary = EpicLibraryToggle.IsOn;
-        App.Settings.Save();
-    }
-
     // ---------- Recent files and folders ----------
 
     private void AddPathRows(string query)
@@ -1613,14 +1537,6 @@ public sealed partial class MenuWindow : Window
         }
     }
 
-    private void SearchArchivesToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.SearchArchiveContents == SearchArchivesToggle.IsOn) return;
-        App.Settings.Current.SearchArchiveContents = SearchArchivesToggle.IsOn;
-        App.Settings.Save();
-        RefreshArchiveRows();
-    }
-
     private void RefreshArchiveRows()
     {
         _archiveSearch?.Cancel();
@@ -1653,16 +1569,6 @@ public sealed partial class MenuWindow : Window
         RecentItems.Disable(); // stops watching the Recent folder and forgets the list
         _paths.Clear();
         PathsSection.Visibility = Visibility.Collapsed;
-    }
-
-    private void RecentFilesToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.SearchRecentFiles == RecentFilesToggle.IsOn) return;
-        App.Settings.Current.SearchRecentFiles = RecentFilesToggle.IsOn;
-        App.Settings.Save();
-        ExcludeFoldersButton.IsEnabled = RecentFilesToggle.IsOn;
-        if (RecentFilesToggle.IsOn) RecentItems.Enable(); else StopRecentFiles();
-        RefreshQuickRows(); // also re-lays out the "nothing matches" message
     }
 
     private void Path_ItemClick(object sender, ItemClickEventArgs e)
@@ -1700,89 +1606,6 @@ public sealed partial class MenuWindow : Window
         {
             Log.Write("couldn't show " + entry.FullPath + ": " + ex.Message);
         }
-    }
-
-    /// <summary>A small window to list the folders to hide: type or paste a path, Add; or remove one.</summary>
-    private async void ExcludeFolders_Click(object sender, RoutedEventArgs e)
-    {
-        PaletteFlyout.Hide();
-        var list = new ListView { SelectionMode = ListViewSelectionMode.None, MaxHeight = 220 };
-        var empty = new TextBlock { Text = "No folders excluded.", Opacity = 0.7, Margin = new Thickness(0, 4, 0, 4) };
-        var input = new TextBox { PlaceholderText = @"Folder path, for example D:\Private", Width = 330 };
-        var add = new Button { Content = "Add" };
-        var message = new TextBlock { FontSize = 12, Foreground = new SolidColorBrush(Colors.OrangeRed) };
-
-        void Refresh()
-        {
-            list.Items.Clear();
-            foreach (var path in App.Settings.Current.ExcludedFolders.ToList())
-            {
-                var remove = new Button { Content = "Remove", Padding = new Thickness(8, 2, 8, 2) };
-                remove.Click += (_, _) =>
-                {
-                    App.Settings.Current.ExcludedFolders.Remove(path);
-                    App.Settings.Save();
-                    Refresh();
-                    RefreshPathRows();
-                };
-                var row = new Grid { ColumnSpacing = 8, Margin = new Thickness(0, 2, 0, 2) };
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                row.Children.Add(new TextBlock { Text = path, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
-                Grid.SetColumn(remove, 1);
-                row.Children.Add(remove);
-                list.Items.Add(row);
-            }
-            empty.Visibility = list.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        }
-
-        void TryAdd()
-        {
-            var path = RecentItems.NormalizeFolder(input.Text);
-            if (path is null || !Path.IsPathRooted(path) || path.StartsWith(@"\\"))
-            {
-                message.Text = @"Enter a full folder path, such as D:\Private (network shares aren't searched anyway).";
-                return;
-            }
-            message.Text = "";
-            if (!App.Settings.Current.ExcludedFolders.Any(p => string.Equals(RecentItems.NormalizeFolder(p), path, StringComparison.OrdinalIgnoreCase)))
-            {
-                App.Settings.Current.ExcludedFolders.Add(path);
-                App.Settings.Save();
-                RefreshPathRows();
-            }
-            input.Text = "";
-            Refresh();
-        }
-
-        add.Click += (_, _) => TryAdd();
-        input.KeyDown += (_, k) => { if (k.Key == VirtualKey.Enter) { TryAdd(); k.Handled = true; } };
-        Refresh();
-
-        var inputRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        inputRow.Children.Add(input);
-        inputRow.Children.Add(add);
-        var content = new StackPanel { Spacing = 8 };
-        content.Children.Add(new TextBlock
-        {
-            Text = "Files and folders inside these folders never show up in recent files and folders search.",
-            TextWrapping = TextWrapping.Wrap,
-        });
-        content.Children.Add(list);
-        content.Children.Add(empty);
-        content.Children.Add(inputRow);
-        content.Children.Add(message);
-
-        _excludeDialog = new ContentDialog
-        {
-            XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
-            Title = "Exclude folders",
-            Content = content,
-            CloseButtonText = "Done",
-            DefaultButton = ContentDialogButton.Close,
-        };
-        try { await _excludeDialog.ShowAsync(); }
-        finally { _excludeDialog = null; }
     }
 
     /// <summary>
@@ -1839,22 +1662,6 @@ public sealed partial class MenuWindow : Window
         }
     }
 
-    private void BattleNetGamesToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.SearchBattleNetGames == BattleNetGamesToggle.IsOn) return;
-        App.Settings.Current.SearchBattleNetGames = BattleNetGamesToggle.IsOn;
-        App.Settings.Save();
-        if (!BattleNetGamesToggle.IsOn) { _battleNet.Clear(); BattleNetSection.Visibility = Visibility.Collapsed; }
-    }
-
-    private void EpicCoversToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.EpicCoverImages == EpicCoversToggle.IsOn) return;
-        App.Settings.Current.EpicCoverImages = EpicCoversToggle.IsOn;
-        App.Settings.Save();
-        if (!EpicCoversToggle.IsOn) EpicCoverCache.ForgetCovers(App.Games.Games.Concat(EpicCatalogCache.Games));
-    }
-
     // ---------- Quick answers and "Search the web" ----------
 
     private const string CalculatorGlyph = "\uE8EF";
@@ -1883,7 +1690,7 @@ public sealed partial class MenuWindow : Window
                 {
                     Glyph = CalculatorGlyph,
                     Title = pending.Request.Expression,
-                    Subtitle = "Turn on “Online currency rates” (glass-strength pop-up) to convert currencies. Nothing is sent until then.",
+                    Subtitle = "Turn on “Online currency rates” in Porta's settings to convert currencies. Nothing is sent until then.",
                 });
                 break;
             case PendingCurrency pending when CurrencyRates.TryGetFresh(out var table):
@@ -2026,49 +1833,6 @@ public sealed partial class MenuWindow : Window
         if (e.ClickedItem is QuickRow row) OpenWeb(row);
     }
 
-    /// <summary>Puts the saved choices into the pop-up's controls (at start and after a restore).</summary>
-    private void LoadQuickSettings()
-    {
-        var s = App.Settings.Current;
-        _loadingQuickSettings = true;
-        QuickAnswersToggle.IsOn = s.ShowQuickAnswers;
-        CurrencyRatesToggle.IsOn = s.OnlineCurrencyRates;
-        CurrencyRatesToggle.IsEnabled = QuickAnswersToggle.IsOn; // rates only matter while quick answers are on
-        WebSearchToggle.IsOn = s.SearchTheWeb;
-        LinkedInSearchToggle.IsOn = s.SearchLinkedIn;
-        LinkedInAreaBox.SelectedIndex = Array.IndexOf(SiteSearch.LinkedInAreas, SiteSearch.NormalizeLinkedInArea(s.LinkedInSearchArea));
-        LinkedInAreaBox.IsEnabled = LinkedInSearchToggle.IsOn;
-        ForumToggle.IsOn = s.SearchForum;
-        ForumToggle.Visibility = ForumSite.From(s.ForumAddress, s.ForumName) is null ? Visibility.Collapsed : Visibility.Visible;
-        ForumAddressBox.Text = s.ForumAddress;
-        ForumNameBox.Text = s.ForumName;
-        ShowForumLabels();
-        WebEngineBox.SelectedIndex = Array.IndexOf(WebSearch.Engines, WebSearch.Normalize(s.WebSearchEngine));
-        WebEngineBox.IsEnabled = WebSearchToggle.IsOn;
-        SearchArchivesToggle.IsOn = s.SearchArchiveContents;
-        _loadingQuickSettings = false;
-        if (!s.OnlineCurrencyRates || !s.ShowQuickAnswers) CurrencyRates.Clear();
-    }
-
-    private void QuickAnswersToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.ShowQuickAnswers == QuickAnswersToggle.IsOn) return;
-        App.Settings.Current.ShowQuickAnswers = QuickAnswersToggle.IsOn;
-        App.Settings.Save();
-        CurrencyRatesToggle.IsEnabled = QuickAnswersToggle.IsOn;
-        if (!QuickAnswersToggle.IsOn) { _currencySearch?.Cancel(); CurrencyRates.Clear(); }
-        RefreshQuickRows();
-    }
-
-    private void CurrencyRatesToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.OnlineCurrencyRates == CurrencyRatesToggle.IsOn) return;
-        App.Settings.Current.OnlineCurrencyRates = CurrencyRatesToggle.IsOn;
-        App.Settings.Save();
-        if (!CurrencyRatesToggle.IsOn) { _currencySearch?.Cancel(); CurrencyRates.Clear(); } // no more requests; rates forgotten
-        RefreshQuickRows();
-    }
-
     // ---------- Layout switches (what the right-hand panel and the pinned view show) ----------
 
     /// <summary>Sets the menu dark or light from Windows' app mode (or the Theme setting, when it fixes one).</summary>
@@ -2077,6 +1841,30 @@ public sealed partial class MenuWindow : Window
         var foreground = _uiSettings.GetColorValue(Windows.UI.ViewManagement.UIColorType.Foreground);
         var theme = ThemeChoice.For(App.Settings.Current.Theme, ThemeChoice.IsLightMode(foreground));
         if (Root.RequestedTheme != theme) Root.RequestedTheme = theme;
+        _settings?.FollowTheme();
+    }
+
+    // ---------- The right panel's fit ----------
+
+    private void Rail_SizeChanged(object sender, SizeChangedEventArgs e) => FitRail();
+
+    /// <summary>
+    /// Sets the gaps around the picture, name and dividers so that the rows need no scroll bar. Goes by the settings, not
+    /// by what has arrived, so nothing moves when the weather or the update status comes in.
+    /// </summary>
+    private void FitRail()
+    {
+        if (Rail.ActualHeight <= 0) return;
+        var s = App.Settings.Current;
+        double rows = (7 + (s.ShowUserFolderLink ? 1 : 0) + (s.ShowControlPanel ? 1 : 0)) * RowLayout.RowHeight
+                      + RowLayout.HeightFor(twoLines: s.ShowWindowsUpdateStatus) + (s.ShowWeather ? RowLayout.TwoLineRowHeight : 0);
+        var fit = MenuLayout.FitRail(Rail.ActualHeight, rows, s.ShowClockCard, _uiSettings.TextScaleFactor);
+        Rail.Padding = new Thickness(12, fit.Top, 12, fit.Bottom);
+        AccountPanel.Spacing = fit.PictureGap;
+        AccountPanel.Margin = new Thickness(0, 0, 0, fit.NameGap);
+        FoldersDivider.Margin = SystemDivider.Margin = new Thickness(12, fit.DividerGap, 12, fit.DividerGap);
+        AvatarRing.Width = AvatarRing.Height = fit.Ring;
+        Avatar.Width = Avatar.Height = fit.Picture;
     }
 
     private void SetUserName(string name)
@@ -2087,30 +1875,6 @@ public sealed partial class MenuWindow : Window
         Avatar.DisplayName = name;
     }
 
-    /// <summary>Sets the five layout switches from the saved settings and shows or hides the parts they control.</summary>
-    private void SyncLayoutSwitches()
-    {
-        var s = App.Settings.Current;
-        ShowRecentToggle.IsOn = s.ShowRecent;
-        ShowRecentPreviewsToggle.IsOn = s.ShowRecentPreviews;
-        ShowUserFolderToggle.IsOn = s.ShowUserFolderLink;
-        ShowControlPanelToggle.IsOn = s.ShowControlPanel;
-        ColoredIconsToggle.IsOn = s.ColoredIcons;
-        ShowWindowsUpdateStatusToggle.IsOn = s.ShowWindowsUpdateStatus;
-        ShowWeatherToggle.IsOn = s.ShowWeather;
-        WeatherWarningsToggle.IsOn = s.WeatherWarnings;
-        WeatherPlaceBox.Text = s.WeatherPlace ?? "";
-        WeatherUnitPicker.SelectedIndex = WeatherUnit == TemperatureUnit.Celsius ? 1 : 0;
-        ShowClockToggle.IsOn = s.ShowClockCard;
-        ShowLockToggle.IsOn = s.ShowLockButton;
-        ShowSleepToggle.IsOn = s.ShowSleepButton;
-        ShowUpdateOptionsToggle.IsOn = s.ShowUpdateOptions;
-        StartAtSignInToggle.IsOn = s.StartAtSignIn == true;
-        StartEarlyToggle.IsOn = s.StartEarly;
-        StartEarlyToggle.IsEnabled = s.StartAtSignIn == true;
-        ApplyLayoutSettings();
-    }
-
     private void ApplyLayoutSettings()
     {
         var s = App.Settings.Current;
@@ -2118,54 +1882,13 @@ public sealed partial class MenuWindow : Window
         ControlPanelRow.Visibility = s.ShowControlPanel ? Visibility.Visible : Visibility.Collapsed;
         ClockCard.Visibility = s.ShowClockCard ? Visibility.Visible : Visibility.Collapsed;
         LockButton.Visibility = s.ShowLockButton ? Visibility.Visible : Visibility.Collapsed;
+        FitRail();
         ApplySleepPill(s.ShowSleepButton);
         ApplyUpdateOptions();
         ApplyPanelIcons();
         ApplyWindowsUpdateRow();
         ApplyWeatherRow();
         RefreshRecent();
-    }
-
-    private void ShowRecentToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.ShowRecent == ShowRecentToggle.IsOn) return;
-        App.Settings.Current.ShowRecent = ShowRecentToggle.IsOn;
-        App.Settings.Save();
-        ApplyLayoutSettings();
-        UpdatePinnedAndRecentSplit();
-    }
-
-    private void ShowRecentPreviewsToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.ShowRecentPreviews == ShowRecentPreviewsToggle.IsOn) return;
-        App.Settings.Current.ShowRecentPreviews = ShowRecentPreviewsToggle.IsOn;
-        App.Settings.Save();
-        RefreshRecent();
-    }
-
-    private void ShowUserFolderToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.ShowUserFolderLink == ShowUserFolderToggle.IsOn) return;
-        App.Settings.Current.ShowUserFolderLink = ShowUserFolderToggle.IsOn;
-        App.Settings.Save();
-        ApplyLayoutSettings();
-    }
-
-    private void ShowControlPanelToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.ShowControlPanel == ShowControlPanelToggle.IsOn) return;
-        App.Settings.Current.ShowControlPanel = ShowControlPanelToggle.IsOn;
-        App.Settings.Save();
-        ApplyLayoutSettings();
-    }
-
-    private void ShowWindowsUpdateStatusToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.ShowWindowsUpdateStatus == ShowWindowsUpdateStatusToggle.IsOn) return;
-        App.Settings.Current.ShowWindowsUpdateStatus = ShowWindowsUpdateStatusToggle.IsOn;
-        App.Settings.Save();
-        ApplyWindowsUpdateRow();
-        _ = RefreshWindowsUpdateRowAsync();
     }
 
     // ---------- Weather row ----------
@@ -2185,7 +1908,6 @@ public sealed partial class MenuWindow : Window
 
     private void ApplyWeatherRow()
     {
-        WeatherOptions.Visibility = App.Settings.Current.ShowWeather ? Visibility.Visible : Visibility.Collapsed;
         var now = App.Settings.Current.ShowWeather ? WeatherService.Current : null;
         bool askForPlace = App.Settings.Current.ShowWeather && WeatherService.NeedsPlace;
         WeatherRow.Visibility = now is null && !askForPlace ? Visibility.Collapsed : Visibility.Visible;
@@ -2269,54 +1991,8 @@ public sealed partial class MenuWindow : Window
         else if (WeatherService.NeedsPlace)
         {
             // "Set your location": open Porta's settings at the ZIP code box.
-            _focusWeatherPlace = true;
-            PaletteFlyout.ShowAt(PaletteButton);
+            OpenSettings(nameof(PortaSettings.WeatherPlace));
         }
-    }
-
-    private bool _focusWeatherPlace;
-
-    private void PaletteFlyout_Opened(object? sender, object e)
-    {
-        if (!_focusWeatherPlace) return;
-        _focusWeatherPlace = false;
-        WeatherPlaceBox.StartBringIntoView();
-        WeatherPlaceBox.Focus(FocusState.Programmatic);
-    }
-
-    private void ShowWeatherToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.ShowWeather == ShowWeatherToggle.IsOn) return;
-        App.Settings.Current.ShowWeather = ShowWeatherToggle.IsOn;
-        App.Settings.Save();
-        ApplyWeatherRow();
-        _ = RefreshWeatherRowAsync();
-    }
-
-    private void WeatherPlaceBox_KeyDown(object sender, KeyRoutedEventArgs e)
-    {
-        if (e.Key == VirtualKey.Enter) { SaveWeatherPlace(); e.Handled = true; }
-    }
-
-    private void WeatherPlaceBox_LostFocus(object sender, RoutedEventArgs e) => SaveWeatherPlace();
-
-    private void SaveWeatherPlace()
-    {
-        var typed = string.IsNullOrWhiteSpace(WeatherPlaceBox.Text) ? null : WeatherPlaceBox.Text.Trim();
-        if (App.Settings.Current.WeatherPlace == typed) return;
-        App.Settings.Current.WeatherPlace = typed;
-        App.Settings.Save();
-        _ = RefreshWeatherRowAsync(); // a new place reads again straight away
-    }
-
-    private void WeatherUnitPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (WeatherUnitPicker.SelectedIndex < 0) return;
-        bool celsius = WeatherUnitPicker.SelectedIndex == 1;
-        if ((WeatherUnit == TemperatureUnit.Celsius) == celsius) return; // already showing it (also: the region's default)
-        App.Settings.Current.WeatherCelsius = celsius;
-        App.Settings.Save();
-        _ = RefreshWeatherRowAsync(); // a new unit reads again straight away
     }
 
     // ---------- Windows Update row ----------
@@ -2364,22 +2040,6 @@ public sealed partial class MenuWindow : Window
         Launcher.Open("ms-settings:windowsupdate");
     }
 
-    private void ShowClockToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.ShowClockCard == ShowClockToggle.IsOn) return;
-        App.Settings.Current.ShowClockCard = ShowClockToggle.IsOn;
-        App.Settings.Save();
-        ApplyLayoutSettings();
-    }
-
-    private void ShowLockToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.ShowLockButton == ShowLockToggle.IsOn) return;
-        App.Settings.Current.ShowLockButton = ShowLockToggle.IsOn;
-        App.Settings.Save();
-        ApplyLayoutSettings();
-    }
-
     /// <summary>Sleep | Power as one split pill, or (sleep button off) the power button round on its own as before.</summary>
     private void ApplySleepPill(bool showSleep)
     {
@@ -2391,23 +2051,6 @@ public sealed partial class MenuWindow : Window
         PowerButton.Height = showSleep ? 34 : 40;
         PowerButton.Padding = showSleep ? new Thickness(10, 0, 12, 0) : new Thickness(0);
         PowerButton.CornerRadius = showSleep ? new CornerRadius(0, 17, 17, 0) : new CornerRadius(10);
-    }
-
-    private void ShowSleepToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.ShowSleepButton == ShowSleepToggle.IsOn) return;
-        App.Settings.Current.ShowSleepButton = ShowSleepToggle.IsOn;
-        App.Settings.Save();
-        ApplyLayoutSettings();
-    }
-
-    private void ShowUpdateOptionsToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.ShowUpdateOptions == ShowUpdateOptionsToggle.IsOn) return;
-        App.Settings.Current.ShowUpdateOptions = ShowUpdateOptionsToggle.IsOn;
-        App.Settings.Save();
-        ApplyLayoutSettings();
-        if (ShowUpdateOptionsToggle.IsOn) _ = RefreshUpdateOptionsAsync();
     }
 
     // ---------- Copy Windows' pins (first start only) ----------
@@ -2457,7 +2100,7 @@ public sealed partial class MenuWindow : Window
         {
             App.StartupNoticePending = false;
             StartupInfoBar.Title = "Porta now starts when you sign in";
-            StartupInfoBar.Message = "To change it, use \u201cStart Porta when I sign in\u201d in the palette pop-up.";
+            StartupInfoBar.Message = "To change it, use \u201cStart Porta when I sign in\u201d in Porta's settings, under Opening.";
             StartupAnswerButtons.Visibility = Visibility.Collapsed;
             StartupInfoBar.IsClosable = true;
             StartupInfoBar.IsOpen = true;
@@ -2467,179 +2110,38 @@ public sealed partial class MenuWindow : Window
     private void StartupYes_Click(object sender, RoutedEventArgs e) => SetStartAtSignIn(true);
     private void StartupNo_Click(object sender, RoutedEventArgs e) => SetStartAtSignIn(false);
 
-    private void StartAtSignInToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.StartAtSignIn == StartAtSignInToggle.IsOn) return;
-        SetStartAtSignIn(StartAtSignInToggle.IsOn);
-    }
-
     private void SetStartAtSignIn(bool on)
     {
         App.Settings.Current.StartAtSignIn = on;
         App.Settings.Save();
         App.ApplyStartAtSignIn();
-        StartAtSignInToggle.IsOn = on;
-        StartEarlyToggle.IsEnabled = on;
         _ = SyncStartEarlyAsync();
         StartupInfoBar.IsOpen = false;
         UpdateStartupNote();
-    }
-
-    private void StartEarlyToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.StartEarly == StartEarlyToggle.IsOn) return;
-        App.Settings.Current.StartEarly = StartEarlyToggle.IsOn;
-        App.Settings.Save();
-        _ = SyncStartEarlyAsync();
+        _settings?.Refresh();
     }
 
     /// <summary>Brings the sign-in task in line with the switches; says so under the switch when that didn't work.</summary>
     private async Task SyncStartEarlyAsync()
     {
         var problem = await App.SyncSignInTaskAsync(askedByUser: true);
-        // Only worth saying when the early start is wanted; a removal that failed is harmless, Porta checks the switch itself.
-        StartEarlyProblem.Text = problem ?? "";
-        StartEarlyProblem.Visibility = problem is not null && App.Settings.Current.StartEarly ? Visibility.Visible : Visibility.Collapsed;
+        // Only shown when the early start is wanted; a removal that failed is harmless, Porta checks the switch itself.
+        StartEarlyProblem = problem;
+        _settings?.Refresh();
     }
 
     private void UpdateStartupNote()
     {
         bool offInWindows = App.Settings.Current.StartAtSignIn == true && StartupRegistration.IsTurnedOffInWindows();
-        StartupOffInWindowsNote.Visibility = offInWindows ? Visibility.Visible : Visibility.Collapsed;
         StartupOffLine.Visibility = offInWindows && !App.Settings.Current.StartupOffLineDismissed ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    /// <summary>The menu's line goes for good; the note in the palette pop-up stays while Windows has Porta switched off.</summary>
+    /// <summary>The menu's line goes for good; the note in the settings window stays while Windows has Porta switched off.</summary>
     private void StartupOffLineDismiss_Click(object sender, RoutedEventArgs e)
     {
         App.Settings.Current.StartupOffLineDismissed = true;
         App.Settings.Save();
         StartupOffLine.Visibility = Visibility.Collapsed;
-    }
-
-    private void PaletteFlyout_Opening(object? sender, object e)
-    {
-        UpdateStartupNote();
-        UpdateUpdatesNote();
-        VersionText.Text = PortaVersion.Line;
-        WhatsNewButton.Visibility = PortaVersion.WhatsNewUrl is null ? Visibility.Collapsed : Visibility.Visible;
-        GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
-        GlassBlurToggle.IsOn = App.Settings.Current.GlassBlur;
-        GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
-        KeepReadableToggle.IsOn = App.Settings.Current.KeepTextReadable;
-    }
-
-    /// <summary>Says who keeps Porta up to date. Checked on every opening: Integra can be installed while Porta runs.</summary>
-    private void UpdateUpdatesNote()
-    {
-        var integraFound = Integra.ExePath() is not null;
-        UpdatesNote.Text = Integra.InstalledThisCopy
-            ? "Updates come from Integra, which installed Porta. It checks for new versions and installs them."
-            : integraFound
-                ? "Porta doesn't update itself. Install it from Integra to get new versions automatically."
-                : "Porta doesn't update itself. Integra, the suite's installer, can install and update it.";
-        OpenIntegraButton.Visibility = integraFound ? Visibility.Visible : Visibility.Collapsed;
-        if (Volatile.Read(ref _openingIntegra) == 0) OpenIntegraStatus.Visibility = Visibility.Collapsed;
-    }
-
-    private int _openingIntegra;
-
-    private async void OpenIntegra_Click(object sender, RoutedEventArgs e)
-    {
-        // A second click must not launch another process while the first handshake is in progress.
-        if (Interlocked.Exchange(ref _openingIntegra, 1) != 0) return;
-        OpenIntegraButton.IsEnabled = false;
-        // Said at once, and any failure is said here too: a dialog over the open settings panel may never be seen.
-        ShowOpenIntegraStatus("Opening Integra\u2026");
-
-        try
-        {
-            Integra.LetRunningIntegraComeForward();
-            if (!Integra.TryOpen(out System.Diagnostics.Process? integraProcess, out var error, Integra.UpdatesArgument))
-            {
-                ShowOpenIntegraStatus("Couldn't open Integra: " + error +
-                    " If Integra is installed, try opening it from the Start menu or reinstalling it.");
-                return;
-            }
-
-            Log.Write("waiting for Integra readiness.");
-            using (integraProcess)
-            {
-                var readiness = await IntegraReadinessClient.WaitUntilReadyAsync(launchedProcess: integraProcess);
-                if (readiness.Unconfirmed)
-                    Log.Write("Integra started but doesn't report readiness (an older Integra); closing the menu.");
-                else if (!readiness.IsReady)
-                {
-                    Log.Write("Integra readiness was not confirmed: " + readiness.Error);
-                    ShowOpenIntegraStatus("Integra didn't finish starting: " + readiness.Error +
-                        " Its startup log at %LOCALAPPDATA%\\Integra\\Logs\\startup.log says more.");
-                    return;
-                }
-                else
-                {
-                    Log.Write($"Integra is ready (PID {readiness.ProcessId}, version {readiness.Version}).");
-                    // "Ready" only means it runs. The menu stays (it's on top) until Integra's window is really in
-                    // front, so Windows doesn't hand the front to the window behind the menu first.
-                    if (readiness.ProcessId is int id)
-                    {
-                        Interop.Native.AllowSetForegroundWindow((uint)id);
-                        if (!await Integra.WaitUntilInFrontAsync(id, Integra.ForegroundProcessId, TimeSpan.FromSeconds(3)))
-                        {
-                            Log.Write("Integra is running but its window didn't come to the front.");
-                            ShowOpenIntegraStatus("Integra is open, but Windows kept it behind other windows. Click Integra on the taskbar.");
-                            return;
-                        }
-                        Log.Write("Integra is in front.");
-                    }
-                }
-            }
-            OpenIntegraStatus.Visibility = Visibility.Collapsed;
-            HideMenu();
-            return;
-        }
-        catch (OperationCanceledException)
-        {
-            // The window is being torn down; there is no UI left to report to.
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
-        {
-            Log.Write("couldn't confirm Integra readiness: " + ex);
-            ShowOpenIntegraStatus("Windows started Integra, but Porta couldn't confirm its window is ready: " + ex.Message +
-                " Try opening Integra from the Start menu.");
-        }
-        finally
-        {
-            OpenIntegraButton.IsEnabled = true;
-            Interlocked.Exchange(ref _openingIntegra, 0);
-        }
-    }
-
-    private void CopyVersion_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
-            package.SetText(PortaVersion.Line);
-            Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
-            Windows.ApplicationModel.DataTransfer.Clipboard.Flush(); // still there after Porta closes
-        }
-        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
-        {
-            Log.Write("couldn't copy the version: " + ex.Message); // another program is holding the clipboard
-        }
-    }
-
-    private void WhatsNew_Click(object sender, RoutedEventArgs e)
-    {
-        if (PortaVersion.WhatsNewUrl is not { } page) return;
-        HideMenu();
-        Launcher.Open(page);
-    }
-
-    private void ShowOpenIntegraStatus(string text)
-    {
-        OpenIntegraStatus.Text = text;
-        OpenIntegraStatus.Visibility = Visibility.Visible;
     }
 
     private void OpenStartupSettings_Click(object sender, RoutedEventArgs e)
@@ -2723,177 +2225,12 @@ public sealed partial class MenuWindow : Window
         _confirmDialog = null;
     }
 
-    private void CloseElsewhereToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.CloseWhenClickedElsewhere == CloseElsewhereToggle.IsOn) return;
-        App.Settings.Current.CloseWhenClickedElsewhere = CloseElsewhereToggle.IsOn;
-        App.Settings.Save();
-        UpdateOutsideClickWatch();
-    }
-
-    private void StartButtonToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.OpenFromStartButton == StartButtonToggle.IsOn) return;
-        App.Settings.Current.OpenFromStartButton = StartButtonToggle.IsOn;
-        App.Settings.Save();
-        App.ApplyStartButtonSetting();
-    }
-
-    private void ExplorerContextMenuToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.SearchExplorerContextMenu == ExplorerContextMenuToggle.IsOn) return;
-        App.Settings.Current.SearchExplorerContextMenu = ExplorerContextMenuToggle.IsOn;
-        App.Settings.Save();
-        App.ApplyExplorerContextMenuSetting();
-    }
-
-    private void WebSearchToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.SearchTheWeb == WebSearchToggle.IsOn) return;
-        App.Settings.Current.SearchTheWeb = WebSearchToggle.IsOn;
-        App.Settings.Save();
-        WebEngineBox.IsEnabled = WebSearchToggle.IsOn;
-        RefreshQuickRows();
-    }
-
-    private void LinkedInSearchToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.SearchLinkedIn == LinkedInSearchToggle.IsOn) return;
-        App.Settings.Current.SearchLinkedIn = LinkedInSearchToggle.IsOn;
-        App.Settings.Save();
-        LinkedInAreaBox.IsEnabled = LinkedInSearchToggle.IsOn;
-        RefreshQuickRows();
-    }
-
-    private void LinkedInAreaBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_loadingQuickSettings || (LinkedInAreaBox.SelectedItem as ComboBoxItem)?.Content is not string chosen) return;
-        var area = SiteSearch.NormalizeLinkedInArea(chosen);
-        if (App.Settings.Current.LinkedInSearchArea == area) return;
-        App.Settings.Current.LinkedInSearchArea = area;
-        App.Settings.Save();
-        RefreshQuickRows();
-    }
-
-    private void WebEngineBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_loadingQuickSettings || (WebEngineBox.SelectedItem as ComboBoxItem)?.Content is not string engine) return;
-        engine = WebSearch.Normalize(engine);
-        if (App.Settings.Current.WebSearchEngine == engine) return;
-        App.Settings.Current.WebSearchEngine = engine;
-        App.Settings.Save();
-        RefreshQuickRows();
-    }
-
-    private void WikipediaToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.SearchWikipedia == WikipediaToggle.IsOn) return;
-        App.Settings.Current.SearchWikipedia = WikipediaToggle.IsOn;
-        App.Settings.Save();
-        WikipediaPicturesToggle.IsEnabled = WikipediaToggle.IsOn;
-        if (!WikipediaToggle.IsOn)
-        {
-            _wikiSearch?.Cancel(); // stop anything in flight; nothing more is sent
-            _wiki.Clear();
-            WikiSection.Visibility = Visibility.Collapsed;
-            _battleNetPictures?.Cancel(); // Battle.net rows take their pictures from Wikipedia too
-            BattleNetCatalog.ForgetPictures();
-        }
-        else _ = LoadBattleNetPicturesAsync();
-    }
-
-    private void IMDbToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.SearchIMDb == IMDbToggle.IsOn) return;
-        App.Settings.Current.SearchIMDb = IMDbToggle.IsOn;
-        App.Settings.Save();
-        if (!IMDbToggle.IsOn) { _movieSearch?.Cancel(); _movies.Clear(); MoviesSection.Visibility = Visibility.Collapsed; }
-        else if (SearchBox.Text.Trim().Length >= 3) _ = AddMediaResultsAsync(SearchBox.Text.Trim(), MediaSearchProvider.Imdb);
-    }
-
-    private void ForumToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (_loadingQuickSettings || App.Settings.Current.SearchForum == ForumToggle.IsOn) return;
-        App.Settings.Current.SearchForum = ForumToggle.IsOn;
-        App.Settings.Save();
-        if (!ForumToggle.IsOn) StopForumSearch();
-        else if (SearchBox.Text.Trim().Length >= 3)
-            _ = AddForumResultsAsync(SearchBox.Text.Trim());
-        RefreshQuickRows();
-    }
-
     private void StopForumSearch()
     {
         _forumSearch?.Cancel();
         _forumSearch = null;
         _forum.Clear();
         ForumSection.Visibility = Visibility.Collapsed;
-    }
-
-    /// <summary>Saves the forum's address and name; the Forum search switch appears once the address is usable.</summary>
-    private void Forum_Save(object sender, RoutedEventArgs e)
-    {
-        var address = ForumAddressBox.Text.Trim();
-        var name = ForumNameBox.Text.Trim();
-        if (ForumSite.From(address, name) is null)
-        {
-            ForumStatus.Text = "Porta can't use that address. Enter the forum's web address, such as forum.example.com (https only).";
-            return;
-        }
-        App.Settings.Current.ForumAddress = address;
-        App.Settings.Current.ForumName = name;
-        App.Settings.Save();
-        StopForumSearch();
-        ForumToggle.Visibility = Visibility.Visible;
-        ForumStatus.Text = App.Settings.Current.SearchForum ? "Saved." : "Saved. Turn on Forum search below to use it.";
-        ShowForumLabels();
-        RefreshQuickRows();
-    }
-
-    /// <summary>Forgets the forum: forum search goes off and its switch is hidden again.</summary>
-    private void Forum_Remove(object sender, RoutedEventArgs e)
-    {
-        App.Settings.Current.ForumAddress = "";
-        App.Settings.Current.ForumName = "";
-        App.Settings.Current.SearchForum = false;
-        App.Settings.Save();
-        StopForumSearch();
-        _loadingQuickSettings = true;
-        ForumToggle.IsOn = false;
-        _loadingQuickSettings = false;
-        ForumToggle.Visibility = Visibility.Collapsed;
-        ForumAddressBox.Text = "";
-        ForumNameBox.Text = "";
-        ForumStatus.Text = "Forum removed.";
-        ShowForumLabels();
-        RefreshQuickRows();
-    }
-
-    private void AmazonToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.SearchAmazon == AmazonToggle.IsOn) return;
-        App.Settings.Current.SearchAmazon = AmazonToggle.IsOn;
-        App.Settings.Save();
-        RefreshQuickRows();
-    }
-
-    private void EbayToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.SearchEbay == EbayToggle.IsOn) return;
-        App.Settings.Current.SearchEbay = EbayToggle.IsOn;
-        App.Settings.Save();
-        RefreshQuickRows();
-        if (!EbayToggle.IsOn) { _ebayListings?.Cancel(); _ebay.Clear(); EbaySection.Visibility = Visibility.Collapsed; }
-        else if (SearchBox.Text.Trim().Length >= 3 && EbaySearch.HasKeys) _ = AddEbayListingsAsync(SearchBox.Text.Trim());
-    }
-
-    private void YouTubeToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.SearchYouTube == YouTubeToggle.IsOn) return;
-        App.Settings.Current.SearchYouTube = YouTubeToggle.IsOn;
-        App.Settings.Save();
-        if (!YouTubeToggle.IsOn) { _youtubeSearch?.Cancel(); _youtube.Clear(); YouTubeSection.Visibility = Visibility.Collapsed; }
-        else if (SearchBox.Text.Trim().Length >= 3) _ = AddMediaResultsAsync(SearchBox.Text.Trim(), MediaSearchProvider.YouTube);
     }
 
     private void System_ItemClick(object sender, ItemClickEventArgs e)
@@ -3389,84 +2726,6 @@ public sealed partial class MenuWindow : Window
     private const string PinItemTag = "pin";
 
     // ---------- Right-hand panel ----------
-
-    // These also fire while InitializeComponent builds the controls (the opacity slider's Minimum="5" moves its
-    // value off 0), before the glass exists; that crashed 0.3.7-0.3.9 at startup. The constructor sets them from
-    // settings once the glass is made.
-
-    /// <summary>Live preview while adjusting acrylic; preferences are saved when the flyout closes.</summary>
-    private void GlassOpacitySlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
-    {
-        if (_backdrop is not null) _backdrop.TintOpacity = (int)e.NewValue;
-        if (_clearBackdrop is not null) _clearBackdrop.TintOpacity = (int)e.NewValue;
-        ApplyReadableGlass();
-    }
-
-    private void GlassBlurToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (_backdrop is null || _clearBackdrop is null) return;
-        SystemBackdrop = GlassBlurToggle.IsOn ? _backdrop : _clearBackdrop;
-        ApplyReadableGlass(); // the two kinds of glass cover differently at the same opacity
-    }
-
-    /// <summary>
-    /// Saved at once. Turning it off goes back to the chosen look straight away; turning it on takes effect the next
-    /// time the menu opens, because the screen can only be read while the menu is hidden.
-    /// </summary>
-    private void KeepReadableToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.KeepTextReadable == KeepReadableToggle.IsOn) return;
-        App.Settings.Current.KeepTextReadable = KeepReadableToggle.IsOn;
-        App.Settings.Save();
-        if (!KeepReadableToggle.IsOn) { _behind = null; _behindUnread = false; }
-        ApplyReadableGlass();
-    }
-
-    private void GlassTintPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_backdrop is not null && GlassTintPicker.SelectedItem is ComboBoxItem item && item.Content is string tint)
-        {
-            _backdrop.Tint = tint;
-            if (_clearBackdrop is not null) _clearBackdrop.Tint = tint;
-            ApplyReadableGlass();
-            ApplyWindowsUpdateRow(); // the badge's ring is the glass's colour
-        }
-    }
-
-    private static int TintIndex(string? tint) => tint switch
-    {
-        "Slate" => 1, "Plum" => 2, "Warm" => 3, "Frost" => 4, "Wallpaper" => 5, _ => 0
-    };
-
-    /// <summary>Restores the shipped acrylic defaults; the existing change handlers update the live preview.</summary>
-    private void ResetGlassAppearance_Click(object sender, RoutedEventArgs e)
-    {
-        GlassOpacitySlider.Value = PortaSettings.DefaultGlassOpacity;
-        GlassTintPicker.SelectedIndex = TintIndex(PortaSettings.DefaultGlassTint);
-        GlassBlurToggle.IsOn = true;
-        KeepReadableToggle.IsOn = true; // saved by its Toggled handler
-        ColoredIconsToggle.IsOn = true; // likewise
-        ShowSleepToggle.IsOn = true; // saved by its Toggled handler
-        ShowRecentPreviewsToggle.IsOn = true; // likewise
-        ShowWindowsUpdateStatusToggle.IsOn = true; // likewise
-        ShowWeatherToggle.IsOn = true; // likewise; the ZIP code or city is kept
-        WeatherWarningsToggle.IsOn = true; // likewise
-        App.Settings.Current.WeatherCelsius = null; // back to the region's unit
-        App.Settings.Save();
-        WeatherUnitPicker.SelectedIndex = WeatherUnit == TemperatureUnit.Celsius ? 1 : 0;
-    }
-
-    private void GlassFlyout_Closed(object sender, object e)
-    {
-        var current = App.Settings.Current;
-        bool changed = current.GlassOpacity != _backdrop.TintOpacity ||
-                       current.GlassTint != _backdrop.Tint ||
-                       current.GlassBlur != GlassBlurToggle.IsOn;
-        current.GlassBlur = GlassBlurToggle.IsOn;
-        current.GlassOpacity = _backdrop.TintOpacity;
-        current.GlassTint = _backdrop.Tint;
-        if (changed) App.Settings.Save();
-    }
 
     private void Folder_Click(object sender, RoutedEventArgs e)
     {

@@ -47,17 +47,7 @@ public sealed class WeatherRowTests
         Assert.Equal("12345", copy.WeatherPlace);
         Assert.True(copy.WeatherCelsius);
 
-        var xaml = Source("MenuWindow.xaml");
-        Assert.Contains("Header=\"Show weather\"", xaml);
-        Assert.Contains("x:Name=\"WeatherPlaceBox\"", xaml);
-        Assert.Contains("x:Name=\"WeatherUnitPicker\"", xaml);
-
-        var code = Source("MenuWindow.xaml.cs");
-        var reset = code[code.IndexOf("private void ResetGlassAppearance_Click", StringComparison.Ordinal)..];
-        reset = reset[..reset.IndexOf("\n    }", StringComparison.Ordinal)];
-        Assert.Contains("ShowWeatherToggle.IsOn = true;", reset);
-        Assert.Contains("App.Settings.Current.WeatherCelsius = null;", reset);
-        Assert.Contains("if (!App.Settings.Current.ShowWeather) return;", code); // off: no location, nothing sent
+        Assert.Contains("if (!App.Settings.Current.ShowWeather) return;", Source("MenuWindow.xaml.cs")); // off: no location, nothing sent
     }
 
     [Fact]
@@ -79,9 +69,10 @@ public sealed class WeatherRowTests
         var code = Source("MenuWindow.xaml.cs");
         Assert.Contains("DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => _ = RefreshWeatherRowAsync());", code);
         // Nothing reads the weather (or asks for the location) at startup: only opening the menu, the switch, or a
-        // changed ZIP code or unit in the settings pop-up does.
-        var callers = System.Text.RegularExpressions.Regex.Matches(code, @"RefreshWeatherRowAsync\(\)").Count;
-        Assert.Equal(5, callers); // the definition, opening the menu, the switch, the ZIP code box, the unit
+        // changed ZIP code or unit in the settings window does.
+        int Callers(string source) => System.Text.RegularExpressions.Regex.Matches(source, @"RefreshWeatherRowAsync\(\)").Count;
+        Assert.Equal(2, Callers(code)); // the definition, opening the menu
+        Assert.Equal(2, Callers(Source("MenuWindow.Settings.cs"))); // the switch; the ZIP code box and the unit
         var startup = code[..code.IndexOf("private void OnCatalogLoaded", StringComparison.Ordinal)];
         Assert.DoesNotContain("RefreshWeatherRowAsync", startup[..startup.IndexOf("DispatcherQueuePriority.Low, () => _ = RefreshWindowsUpdateRowAsync", StringComparison.Ordinal)]);
     }
@@ -90,9 +81,8 @@ public sealed class WeatherRowTests
     public void Set_your_location_opens_the_settings_at_the_ZIP_code_box()
     {
         var code = Source("MenuWindow.xaml.cs");
-        Assert.Contains("PaletteFlyout.ShowAt(PaletteButton);", code);
-        Assert.Contains("WeatherPlaceBox.Focus(FocusState.Programmatic);", code);
-        Assert.Contains("Opened=\"PaletteFlyout_Opened\"", Source("MenuWindow.xaml"));
+        Assert.Contains("OpenSettings(nameof(PortaSettings.WeatherPlace));", code);
+        Assert.Contains("input.Focus(FocusState.Programmatic);", Source("SettingsWindow.xaml.cs"));
     }
 
     [Fact]

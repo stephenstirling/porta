@@ -24,6 +24,36 @@ public sealed class FollowThemeTests
         Assert.Equal(expected, ThemeChoice.For(setting, windowsLight));
     }
 
+    [Theory]
+    [InlineData(0, "Dark")]
+    [InlineData(1, "Light")]
+    [InlineData(2, "System")]
+    public void The_mode_choice_uses_the_Theme_setting(int line, string setting)
+    {
+        Assert.Equal(setting, ThemeChoice.FromPicker(line));
+        Assert.Equal(line, ThemeChoice.ToPicker(setting));
+        Assert.Equal(2, ThemeChoice.ToPicker("something else"));
+        var mode = SettingsList.All.Single(s => s.Key == nameof(PortaSettings.Theme));
+        Assert.Equal(["Dark", "Light", "Follow Windows"], mode.Choices);
+        Assert.Equal(line, mode.Get!(new PortaSettings { Theme = setting }));
+    }
+
+    [Fact]
+    public void Nothing_of_Portas_own_moves_with_Windows_animation_effects_off()
+    {
+        var code = Source("MenuWindow.xaml.cs");
+        int off = code.IndexOf("if (!animate)", StringComparison.Ordinal), start = code.IndexOf("visual.StartAnimation(\"Opacity\", fade);", StringComparison.Ordinal);
+        Assert.True(off > 0 && off < start);
+        Assert.Contains("return;", code[off..start]);
+        Assert.Contains("bool animate = _uiSettings.AnimationsEnabled;", code); // read on each opening
+        Assert.Contains("if (windows.AnimationsEnabled) To(item, scale, animate: true); else To(item, 1, animate: false);", Source("PinFeel.cs"));
+        // Those two are the only places that animate anything themselves.
+        var files = Directory.GetFiles(Path.GetDirectoryName(Path.GetFullPath(Path.Combine(Here(), "..", "Porta", "App.xaml.cs")))!, "*.cs").Where(f => File.ReadAllText(f).Contains(".StartAnimation(")).Select(Path.GetFileName).Order();
+        Assert.Equal(["MenuWindow.xaml.cs", "PinFeel.cs"], files);
+    }
+
+    private static string Here([CallerFilePath] string here = "") => Path.GetDirectoryName(here)!;
+
     [Fact]
     public void Windows_mode_is_read_from_its_text_colour()
     {

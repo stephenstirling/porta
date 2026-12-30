@@ -95,10 +95,8 @@ public sealed class GlassSettingsTests
     public void The_Wallpaper_tint_is_offered_and_loads_from_settings()
     {
         Assert.Equal("Wallpaper", LoadOld("""{ "Version": 5, "GlassTint": "Wallpaper" }""").GlassTint);
-        var xaml = File.ReadAllText(Path.Combine(SourceDir(), "MenuWindow.xaml"));
-        Assert.Contains("<ComboBoxItem Content=\"Wallpaper\" />", xaml);
-        var code = File.ReadAllText(Path.Combine(SourceDir(), "MenuWindow.xaml.cs"));
-        Assert.Contains("\"Wallpaper\" => 5", code);   // the picker shows it again when the menu reopens
+        var tint = SettingsList.All.Single(s => s.Key == nameof(PortaSettings.GlassTint));
+        Assert.Equal("Wallpaper", tint.Choices[(int)tint.Get!(new PortaSettings { GlassTint = "Wallpaper" })]);
         var backdrop = File.ReadAllText(Path.Combine(SourceDir(), "PanelBackdrop.cs"));
         Assert.Contains("_tint == \"Wallpaper\" ? 0f : coverage", backdrop);   // no colour layer, only the veil
     }

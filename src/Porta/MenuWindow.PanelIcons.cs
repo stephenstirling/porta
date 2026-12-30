@@ -55,7 +55,9 @@ public sealed partial class MenuWindow
     }
 
     /// <summary>The drawing in its colours. Its 20 px box reaches 1 px past each side of the 18 px it takes up in the row.</summary>
-    private Canvas ColoredIcon(PanelIcon icon)
+    private Canvas ColoredIcon(PanelIcon icon) => DrawIcon(icon, _panelColours, Root.ActualTheme == ElementTheme.Light);
+
+    internal static Canvas DrawIcon(PanelIcon icon, (Rgb Darkest, Rgb Lightest) panel, bool light)
     {
         const double past = (PanelIcons.Slot - PanelIcons.Box) / 2;
         var canvas = new Canvas
@@ -63,9 +65,9 @@ public sealed partial class MenuWindow
             Width = PanelIcons.Box, Height = PanelIcons.Box, Margin = new Thickness(past), IsHitTestVisible = false,
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
         };
-        var colours = PanelIcons.Colours(icon, _panelColours, Root.ActualTheme == ElementTheme.Light);
-        var shades = PanelIcons.Shades(icon, _panelColours, Root.ActualTheme == ElementTheme.Light);
-        var edges = PanelIcons.Edges(icon, _panelColours, Root.ActualTheme == ElementTheme.Light);
+        var colours = PanelIcons.Colours(icon, panel, light);
+        var shades = PanelIcons.Shades(icon, panel, light);
+        var edges = PanelIcons.Edges(icon, panel, light);
         for (int i = 0; i < colours.Length; i++)
         {
             canvas.Children.Add(new Microsoft.UI.Xaml.Shapes.Path
@@ -87,12 +89,4 @@ public sealed partial class MenuWindow
         StartPoint = new(0, 0), EndPoint = new(0.25, 1),
         GradientStops = { new GradientStop { Color = from, Offset = 0 }, new GradientStop { Color = end, Offset = 1 } },
     };
-
-    private void ColoredIconsToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        if (App.Settings.Current.ColoredIcons == ColoredIconsToggle.IsOn) return;
-        App.Settings.Current.ColoredIcons = ColoredIconsToggle.IsOn;
-        App.Settings.Save();
-        ApplyPanelIcons();
-    }
 }

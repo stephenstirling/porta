@@ -180,7 +180,9 @@ public sealed class ForumSearchTests
         Assert.Contains("ForumHeader.Text = $\"From {name}\"", labels);
         Assert.Contains("ForumBrowserButton.Content = $\"Search {name} in browser\"", labels);
         // The switch stays hidden until there is a forum.
-        Assert.Contains("<ToggleSwitch x:Name=\"ForumToggle\" Header=\"Forum search\" Toggled=\"ForumToggle_Toggled\" Visibility=\"Collapsed\" />", Source("MenuWindow.xaml"));
+        var shown = SettingsList.All.Single(s => s.Key == nameof(PortaSettings.SearchForum)).ShownWhen!;
+        Assert.False(shown(new PortaSettings()));
+        Assert.True(shown(new PortaSettings { ForumAddress = "forum.example.com" }));
     }
 
     [Fact]

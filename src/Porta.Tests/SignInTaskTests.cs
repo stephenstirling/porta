@@ -76,8 +76,9 @@ public class SignInTaskTests
         Assert.Contains("StartupRegistration.Apply(on);", apply[..400]);
         var menu = Source("MenuWindow.xaml.cs");
         InOrder(menu, "private void SetStartAtSignIn(bool on)", "App.ApplyStartAtSignIn();", "_ = SyncStartEarlyAsync();");
-        InOrder(menu, "private void StartEarlyToggle_Toggled(", "App.Settings.Current.StartEarly = StartEarlyToggle.IsOn;", "_ = SyncStartEarlyAsync();");
-        Assert.Contains("Header=\"Start as early as possible\"", Source("MenuWindow.xaml"));
+        InOrder(menu, "private async Task SyncStartEarlyAsync()", "App.SyncSignInTaskAsync(askedByUser: true);", "StartEarlyProblem = problem;");
+        InOrder(Source("MenuWindow.Settings.cs"), "case nameof(PortaSettings.StartAtSignIn): SetStartAtSignIn(", "case nameof(PortaSettings.StartEarly): _ = SyncStartEarlyAsync();");
+        Assert.Equal("Start as early as possible", SettingsList.All.Single(s => s.Key == nameof(PortaSettings.StartEarly)).Title);
     }
 
     [Fact]

@@ -56,6 +56,11 @@
                 <Setter Property="CornerRadius" Value="10" />
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             </Style>
+            <Style x:Key="RailDivider" TargetType="Border">
+                <Setter Property="Height" Value="1" />
+                <Setter Property="Margin" Value="12,4" />
+                <Setter Property="Background" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            </Style>
             <Style x:Key="RailIconButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="BorderThickness" Value="0" />
@@ -215,14 +220,14 @@
                  it would land on. -->
             <DataTemplate x:Key="PinTileTemplate" x:DataType="m:PinTile">
                 <Grid Background="Transparent" RightTapped="PinTile_RightTapped" ToolTipService.ToolTip="{x:Bind Name}">
-                    <StackPanel Spacing="4" Padding="0,3,0,0" VerticalAlignment="Top">
-                        <Grid Width="36" Height="36" HorizontalAlignment="Center">
+                    <StackPanel Spacing="2" Padding="0,1,0,0" VerticalAlignment="Top">
+                        <Grid Width="40" Height="40" HorizontalAlignment="Center">
                             <Grid Visibility="{x:Bind AppVisibility}">
                                 <Border CornerRadius="9" Background="{ThemeResource SubtleFillColorSecondaryBrush}"
                                         Visibility="{x:Bind App.InitialVisibility, Mode=OneWay, FallbackValue=Collapsed}">
                                     <TextBlock Text="{x:Bind App.Initial, FallbackValue=''}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
-                                <Image Source="{x:Bind App.Icon, Mode=OneWay}" Width="34" Height="34" />
+                                <Image Source="{x:Bind App.Icon, Mode=OneWay}" Width="40" Height="40" />
                             </Grid>
                             <Border Visibility="{x:Bind FolderVisibility}" CornerRadius="9" Padding="3"
                                     Background="{ThemeResource SubtleFillColorSecondaryBrush}">
@@ -770,9 +775,9 @@
         <Border Grid.Column="1"
                 Background="{ThemeResource PortaRailBrush}"
                 BorderThickness="1,0,0,0" BorderBrush="{ThemeResource PortaRailBorderBrush}">
-        <Grid Padding="12,20,12,14" RowSpacing="4">
-            <!-- Picture and name, the places (they scroll only if a short screen leaves too little room), an empty row,
-                 the clock card, and the bottom row -->
+        <Grid x:Name="Rail" Padding="12,18,12,14" SizeChanged="Rail_SizeChanged">
+            <!-- Picture and name, the places (they scroll only if a very short screen leaves too little room), an
+                 empty row, the clock card, and the bottom row. FitRail (MenuWindow.xaml.cs) sets the gaps. -->
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -781,15 +786,15 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!-- The account picture at the top of the panel (a 94 px photo in a thin ring, 100 px across: equal width and
+            <!-- The account picture at the top of the panel (an 80 px photo in a thin ring, 86 px across: equal width and
                  height keep it a clean circle), the name centred under it -->
-            <StackPanel Spacing="8" Margin="0,0,0,12">
+            <StackPanel x:Name="AccountPanel" Spacing="6" Margin="0,0,0,10">
                 <!-- Clicking the photo (or Enter or Space on it) opens the account menu -->
                 <Button x:Name="AccountButton" HorizontalAlignment="Center" Padding="0" CornerRadius="50" BorderThickness="0"
                         Background="Transparent" AutomationProperties.Name="Account options" ToolTipService.ToolTip="Account">
-                    <Grid x:Name="AvatarRing" Width="100" Height="100" HorizontalAlignment="Center">
+                    <Grid x:Name="AvatarRing" Width="86" Height="86" HorizontalAlignment="Center">
                         <Ellipse Fill="{ThemeResource PortaRailBrush}" Stroke="{ThemeResource PortaHairlineBrush}" StrokeThickness="3" />
-                        <PersonPicture x:Name="Avatar" Width="94" Height="94" />
+                        <PersonPicture x:Name="Avatar" Width="80" Height="80" />
                     </Grid>
                     <Button.Flyout>
                         <MenuFlyout x:Name="AccountMenu" Placement="Bottom">
@@ -831,6 +836,8 @@
                 <Button x:Name="UserFolderRow" Style="{StaticResource RailButton}" Tag="shell:UsersFilesFolder" Click="Folder_Click">
                     <StackPanel x:Name="UserFolderContent" Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE77B;" FontSize="18" /><TextBlock x:Name="UserFolderText" Text="Your folder" TextTrimming="CharacterEllipsis" MaxWidth="130" /></StackPanel>
                 </Button>
+                <!-- Personal folders | this PC and its settings | tools and status -->
+                <Border x:Name="FoldersDivider" Style="{StaticResource RailDivider}" />
                 <Button Style="{StaticResource RailButton}" Tag="shell:MyComputerFolder" Click="Folder_Click">
                     <StackPanel x:Name="PcContent" Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE977;" FontSize="18" /><TextBlock Text="PC" /></StackPanel>
                 </Button>
@@ -841,6 +848,7 @@
                 <Button Style="{StaticResource RailButton}" Click="WindowsSettings_Click">
                     <StackPanel x:Name="SettingsContent" Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE713;" FontSize="18" /><TextBlock Text="Settings" /></StackPanel>
                 </Button>
+                <Border x:Name="SystemDivider" Style="{StaticResource RailDivider}" />
                 <Button Style="{StaticResource RailButton}" Click="Run_Click">
                     <StackPanel x:Name="RunContent" Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE756;" FontSize="18" /><TextBlock Text="Run…" /></StackPanel>
                 </Button>
@@ -989,11 +997,14 @@
             </ScrollViewer>
 
             <!-- Clock and date ("Show clock card" turns it on) -->
-            <Border x:Name="ClockCard" Grid.Row="3" Visibility="Collapsed" CornerRadius="12" Padding="14,12" Margin="0,0,0,8" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                <StackPanel Spacing="2">
-                    <TextBlock x:Name="ClockText" FontSize="26" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DateText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                </StackPanel>
+            <Border x:Name="ClockCard" Grid.Row="3" Visibility="Collapsed" CornerRadius="12" Padding="14,4" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                <!-- One line high, with the day over the date beside the time, so every row above still fits -->
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <TextBlock x:Name="ClockText" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock x:Name="DateText" Grid.Column="1" FontSize="12" LineHeight="16" LineStackingStrategy="BlockLineHeight" VerticalAlignment="Center"
+                               TextAlignment="Right" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Grid>
             </Border>
 
             <!-- Bottom, on one centre line: Porta's settings (small, at full strength like the pill) on the left, its icon lined up with the
@@ -1009,200 +1020,11 @@
 
                 <!-- Glass strength and Porta's switches (moves to Settings when that window exists) -->
                 <Button x:Name="PaletteButton" Style="{StaticResource RailIconButton}" Width="32" Height="32" Margin="3,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
-                        AutomationProperties.Name="Porta settings" ToolTipService.ToolTip="Porta settings">
-                    <FontIcon Glyph="&#xF8A6;" FontSize="14" />
-                    <Button.Flyout>
-                        <Flyout x:Name="PaletteFlyout" Placement="Top" Opening="PaletteFlyout_Opening" Opened="PaletteFlyout_Opened" Closed="GlassFlyout_Closed">
-                            <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto">
-                            <!-- Right margin: a gutter of its own for the scroll bar, which otherwise draws over the controls -->
-                            <StackPanel Width="220" Spacing="4" Margin="0,0,20,0">
-                                <TextBlock Text="Glass opacity" FontSize="13" FontWeight="SemiBold" />
-                                <Slider x:Name="GlassOpacitySlider" Minimum="0" Maximum="100" StepFrequency="5"
-                                        AutomationProperties.Name="Glass opacity" ValueChanged="GlassOpacitySlider_ValueChanged" />
-                                <Grid>
-                                    <TextBlock Text="Clear" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    <TextBlock Text="Frosted" FontSize="12" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                </Grid>
-                                <ToggleSwitch x:Name="GlassBlurToggle" Header="Blur behind menu" Toggled="GlassBlurToggle_Toggled" />
-                                <TextBlock Text="Turn it off to make the menu truly see-through: the wallpaper shows sharp behind it."
-                                           FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <ToggleSwitch x:Name="KeepReadableToggle" Header="Keep text readable on bright backgrounds" Toggled="KeepReadableToggle_Toggled" />
-                                <TextBlock Text="When the menu opens over something that would hide its text (a white window in dark mode, a dark one in light mode), the glass gets just thick enough to read. Porta looks at the colours behind the menu as it opens, in memory only; nothing is saved or sent."
-                                           FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock Text="Tint colour" FontSize="13" FontWeight="SemiBold" Margin="0,6,0,0" />
-                                <ComboBox x:Name="GlassTintPicker" SelectedIndex="0" SelectionChanged="GlassTintPicker_SelectionChanged">
-                                    <ComboBoxItem Content="Midnight" />
-                                    <ComboBoxItem Content="Slate" />
-                                    <ComboBoxItem Content="Plum" />
-                                    <ComboBoxItem Content="Warm" />
-                                    <ComboBoxItem Content="Frost" />
-                                    <ComboBoxItem Content="Wallpaper" />
-                                </ComboBox>
-                                <ToggleSwitch x:Name="ColoredIconsToggle" Header="Colored icons" Margin="0,4,0,0" Toggled="ColoredIconsToggle_Toggled" />
-                                <TextBlock Text="Changes preview as you adjust them." FontSize="11"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0,4,0,0" />
-                                <Button Content="Reset appearance" HorizontalAlignment="Stretch" Margin="0,4,0,0"
-                                        Click="ResetGlassAppearance_Click" AutomationProperties.Name="Reset glass appearance to defaults" />
-                                <!-- Until the Settings window exists (milestone 2) -->
-                                <ToggleSwitch x:Name="CloseElsewhereToggle" Header="Close when I click elsewhere" Margin="0,8,0,0"
-                                              Toggled="CloseElsewhereToggle_Toggled" />
-                                <ToggleSwitch x:Name="StartButtonToggle" Header="Open Porta from the Start button"
-                                              Toggled="StartButtonToggle_Toggled" />
-                                <ToggleSwitch x:Name="ExplorerContextMenuToggle" Header="Search with Porta in File Explorer"
-                                              Toggled="ExplorerContextMenuToggle_Toggled" />
-                                <TextBlock Text="Right-clicking a file or folder searches for its name, and the name goes to any online search you have turned on below."
-                                           FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <ToggleSwitch x:Name="StartAtSignInToggle" Header="Start Porta when I sign in"
-                                              Toggled="StartAtSignInToggle_Toggled" />
-                                <!-- Switched off in Windows' own list: say so, never switch it back on behind the user's back -->
-                                <StackPanel x:Name="StartupOffInWindowsNote" Visibility="Collapsed" Margin="0,-4,0,4">
-                                    <TextBlock Text="Windows has Porta's startup turned off. Turn it back on in Settings > Apps > Startup."
-                                               FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    <HyperlinkButton Content="Open Startup settings" Padding="0,4" Click="OpenStartupSettings_Click" />
-                                </StackPanel>
-                                <ToggleSwitch x:Name="StartEarlyToggle" Header="Start as early as possible"
-                                              Toggled="StartEarlyToggle_Toggled" />
-                                <TextBlock x:Name="StartEarlyNote" FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
-                                           Text="Starts Porta ahead of your other startup apps, with a Windows scheduled task. Doesn't need administrator rights."
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="StartEarlyProblem" FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4" Visibility="Collapsed"
-                                           Foreground="{ThemeResource SystemFillColorCautionBrush}" />
-                                <ToggleSwitch x:Name="ShowRecentToggle" Header="Show recent items"
-                                              Toggled="ShowRecentToggle_Toggled" />
-                                <ToggleSwitch x:Name="ShowRecentPreviewsToggle" Header="Show previews in Recent"
-                                              Toggled="ShowRecentPreviewsToggle_Toggled" />
-                                <ToggleSwitch x:Name="ShowUserFolderToggle" Header="Show my folder link"
-                                              Toggled="ShowUserFolderToggle_Toggled" />
-                                <ToggleSwitch x:Name="ShowControlPanelToggle" Header="Show Control Panel"
-                                              Toggled="ShowControlPanelToggle_Toggled" />
-                                <ToggleSwitch x:Name="ShowWindowsUpdateStatusToggle" Header="Show Windows Update status"
-                                              Toggled="ShowWindowsUpdateStatusToggle_Toggled" />
-                                <!-- Weather: on by default; the place comes from Windows' location, or this ZIP code or city -->
-                                <ToggleSwitch x:Name="ShowWeatherToggle" Header="Show weather" Toggled="ShowWeatherToggle_Toggled" />
-                                <StackPanel x:Name="WeatherOptions" Spacing="8" Margin="0,-4,0,8" Visibility="Collapsed">
-                                    <TextBox x:Name="WeatherPlaceBox" Header="ZIP code or city (when location is off)" PlaceholderText="e.g. 12345"
-                                             LostFocus="WeatherPlaceBox_LostFocus" KeyDown="WeatherPlaceBox_KeyDown" />
-                                    <ComboBox x:Name="WeatherUnitPicker" Header="Temperature" SelectionChanged="WeatherUnitPicker_SelectionChanged">
-                                        <ComboBoxItem Content="Fahrenheit (°F)" />
-                                        <ComboBoxItem Content="Celsius (°C)" />
-                                    </ComboBox>
-                                    <ToggleSwitch x:Name="WeatherWarningsToggle" Header="Weather warnings (US)" Toggled="WeatherWarningsToggle_Toggled" />
-                                    <TextBlock Text="From the National Weather Service, checked when the menu opens. Don’t rely on Porta for urgent warnings."
-                                               FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,0"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                </StackPanel>
-                                <ToggleSwitch x:Name="ShowClockToggle" Header="Show clock card"
-                                              Toggled="ShowClockToggle_Toggled" />
-                                <ToggleSwitch x:Name="ShowLockToggle" Header="Show lock button"
-                                              Toggled="ShowLockToggle_Toggled" />
-                                <ToggleSwitch x:Name="ShowSleepToggle" Header="Show sleep button"
-                                              Toggled="ShowSleepToggle_Toggled" />
-                                <ToggleSwitch x:Name="ShowUpdateOptionsToggle" Header="Show update options in the power menu"
-                                              Toggled="ShowUpdateOptionsToggle_Toggled" />
-                                <ToggleSwitch x:Name="WikipediaToggle" Header="Search Wikipedia"
-                                              Toggled="WikipediaToggle_Toggled" />
-                                <ToggleSwitch x:Name="IMDbToggle" Header="IMDb movies, TV and people" Toggled="IMDbToggle_Toggled" />
-                                <ToggleSwitch x:Name="YouTubeToggle" Header="YouTube video previews" Toggled="YouTubeToggle_Toggled" />
-                                <TextBlock Text="When you pause typing, IMDb previews ask IMDb, and YouTube previews ask Bing and then YouTube. Off by default; when off, nothing is sent."
-                                           FontSize="12" TextWrapping="Wrap" Margin="0,-2,0,4"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <ToggleSwitch x:Name="WikipediaPicturesToggle" Header="Wikipedia pictures"
-                                              Toggled="WikipediaPicturesToggle_Toggled" />
-                                <ToggleSwitch x:Name="EpicLibraryToggle" Header="Epic library"
-                                              Toggled="EpicLibraryToggle_Toggled" />
-                                <ToggleSwitch x:Name="EpicCoversToggle" Header="Epic cover images"
-                                              Toggled="EpicCoversToggle_Toggled" />
-                                <ToggleSwitch x:Name="BattleNetGamesToggle" Header="Search Battle.net games"
-                                              Toggled="BattleNetGamesToggle_Toggled" />
-                                <ToggleSwitch x:Name="RecentFilesToggle" Header="Search recent files and folders"
-                                              Toggled="RecentFilesToggle_Toggled" />
-                                <ToggleSwitch x:Name="SearchArchivesToggle" Header="Search inside archives"
-                                              Toggled="SearchArchivesToggle_Toggled" />
-                                <TextBlock Text="Finds files inside archives in the folders chosen in Arca (Options › Search inside archives). Read from this PC only."
-                                           FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <HyperlinkButton x:Name="ExcludeFoldersButton" Content="Exclude folders…" Margin="0,-4,0,4" Click="ExcludeFolders_Click" />
-                                <ToggleSwitch x:Name="QuickAnswersToggle" Header="Quick answers"
-                                              Toggled="QuickAnswersToggle_Toggled" />
-                                <ToggleSwitch x:Name="CurrencyRatesToggle" Header="Online currency rates"
-                                              Toggled="CurrencyRatesToggle_Toggled" />
-                                <ToggleSwitch x:Name="WebSearchToggle" Header="Search the web"
-                                              Toggled="WebSearchToggle_Toggled" />
-                                <ToggleSwitch x:Name="LinkedInSearchToggle" Header="Search LinkedIn"
-                                              Toggled="LinkedInSearchToggle_Toggled" />
-                                <ComboBox x:Name="LinkedInAreaBox" Header="LinkedIn search area" HorizontalAlignment="Stretch" Margin="0,0,0,4"
-                                          SelectionChanged="LinkedInAreaBox_SelectionChanged">
-                                    <ComboBoxItem Content="All" />
-                                    <ComboBoxItem Content="People" />
-                                    <ComboBoxItem Content="Companies" />
-                                    <ComboBoxItem Content="Jobs" />
-                                    <ComboBoxItem Content="Posts" />
-                                </ComboBox>
-                                <ToggleSwitch x:Name="AmazonToggle" Header="Search Amazon" Toggled="AmazonToggle_Toggled" />
-                                <ToggleSwitch x:Name="EbayToggle" Header="Search eBay" Toggled="EbayToggle_Toggled" />
-                                <TextBlock Text="Optional: with your own free eBay developer keys (developer.ebay.com, a Production keyset), eBay listings show with photos and prices as you type. What you type is then sent to eBay when you pause."
-                                           FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBox x:Name="EbayAppIdBox" Header="eBay App ID (Client ID)" Margin="0,0,0,4" />
-                                <PasswordBox x:Name="EbayCertIdBox" Header="eBay Cert ID (Client Secret)" Margin="0,0,0,4" />
-                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,4">
-                                    <Button Content="Save keys" Click="EbayKeys_Save" />
-                                    <Button Content="Remove keys" Click="EbayKeys_Remove" />
-                                </StackPanel>
-                                <TextBlock x:Name="EbayKeysStatus" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <!-- Forum search: no forum is built in. Its switch appears once a forum address is saved. -->
-                                <TextBlock Text="Forum search works with XenForo forums. Enter the forum's address, or one of its sections to search only that, and the name the menu should use."
-                                           FontSize="12" TextWrapping="Wrap" Margin="0,4,0,4"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBox x:Name="ForumAddressBox" Header="Forum address" PlaceholderText="forum.example.com" Margin="0,0,0,4" />
-                                <TextBox x:Name="ForumNameBox" Header="Forum name" PlaceholderText="Shown in the menu" Margin="0,0,0,4" />
-                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,4">
-                                    <Button Content="Save forum" Click="Forum_Save" />
-                                    <Button Content="Remove forum" Click="Forum_Remove" />
-                                </StackPanel>
-                                <TextBlock x:Name="ForumStatus" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <ToggleSwitch x:Name="ForumToggle" Header="Forum search" Toggled="ForumToggle_Toggled" Visibility="Collapsed" />
-                                <TextBlock Text="LinkedIn, Amazon and eBay add browser search rows. Forum search adds one too, and lists the five newest matching posts of your forum (title, snippet, forum and date; no pictures) a second after you stop typing, at most one search every 10 seconds; its browser button opens the full results. The LinkedIn row opens the area you choose: All, People, Companies, Jobs or Posts."
-                                           FontSize="12" TextWrapping="Wrap" Margin="0,-4,0,4"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <ComboBox x:Name="WebEngineBox" Header="Web search engine" HorizontalAlignment="Stretch" Margin="0,0,0,4"
-                                          SelectionChanged="WebEngineBox_SelectionChanged">
-                                    <ComboBoxItem Content="Google" />
-                                    <ComboBoxItem Content="DuckDuckGo" />
-                                    <ComboBoxItem Content="Bing" />
-                                </ComboBox>
-                                <TextBlock Text="Nothing is sent until you click the Search the web row (or press Enter with nothing else to open). Then Google, or the engine you pick here, receives your search words."
-                                           FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <!-- Updates: Porta never updates itself; Integra does -->
-                                <TextBlock Text="Updates" FontSize="13" FontWeight="SemiBold" Margin="0,12,0,0" />
-                                <TextBlock x:Name="UpdatesNote" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <HyperlinkButton x:Name="OpenIntegraButton" Content="Open Integra's updates" Padding="0,4" Click="OpenIntegra_Click" />
-                                <!-- "Opening Integra..." from the click on, then the reason if it fails: here in the panel, where it's always seen -->
-                                <TextBlock x:Name="OpenIntegraStatus" Visibility="Collapsed" FontSize="12" TextWrapping="Wrap"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <!-- Which Porta this is: "Porta 0.5.5"; a test build also says so, with its commit and build time -->
-                                <Grid Margin="0,12,0,0" ColumnSpacing="4">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock x:Name="VersionText" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                    <HyperlinkButton Grid.Column="1" Content="Copy" FontSize="12" Padding="4,2" VerticalAlignment="Center"
-                                                     Click="CopyVersion_Click" ToolTipService.ToolTip="Copy the version" />
-                                    <HyperlinkButton x:Name="WhatsNewButton" Grid.Column="2" Content="What's new" FontSize="12" Padding="4,2"
-                                                     VerticalAlignment="Center" Click="WhatsNew_Click" />
-                                </Grid>
-                            </StackPanel>
-                            </ScrollViewer>
-                        </Flyout>
-                    </Button.Flyout>
+                        AutomationProperties.Name="Porta settings" ToolTipService.ToolTip="Porta settings" Click="PortaSettings_Click">
+                    <!-- Porta's own sliders: three open tracks, so it isn't taken for Settings' gear or Control Panel's boxed sliders -->
+                    <Path Width="16" Height="16" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          Stroke="{ThemeResource TextFillColorPrimaryBrush}"
+                          Data="M1.5,3.5 H8.4 M12.6,3.5 H14.5 M1.5,8 H3.4 M7.6,8 H14.5 M1.5,12.5 H7.4 M11.6,12.5 H14.5 M8.8,3.5 a1.7,1.7 0 1 0 3.4,0 a1.7,1.7 0 1 0 -3.4,0 M3.8,8 a1.7,1.7 0 1 0 3.4,0 a1.7,1.7 0 1 0 -3.4,0 M7.8,12.5 a1.7,1.7 0 1 0 3.4,0 a1.7,1.7 0 1 0 -3.4,0" />
                 </Button>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center">

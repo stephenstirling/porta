@@ -126,12 +126,8 @@ public sealed class WindowsUpdateRowTests
     }
 
     [Fact]
-    public void The_setting_is_on_by_default_and_reset_with_the_appearance()
+    public void The_setting_is_on_by_default()
     {
         Assert.True(new PortaSettings().ShowWindowsUpdateStatus);
-        Assert.Contains("Header=\"Show Windows Update status\"", Source("MenuWindow.xaml"));
-        var code = Source("MenuWindow.xaml.cs");
-        var reset = code[code.IndexOf("private void ResetGlassAppearance_Click", StringComparison.Ordinal)..];
-        Assert.Contains("ShowWindowsUpdateStatusToggle.IsOn = true;", reset[..reset.IndexOf("\n    }", StringComparison.Ordinal)]);
     }
 }
