@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Porta.Tests;
 
-/// <summary>The Sleep button beside the power button: on by default, can be hidden, back on with Reset. Never sleeps the PC.</summary>
+/// <summary>The Sleep button beside the power button: on by default, can be hidden. Never sleeps the PC.</summary>
 public sealed class SleepButtonTests
 {
     private static PortaSettings Load(string json)
@@ -126,11 +126,6 @@ public sealed class SleepButtonTests
         Assert.Contains("<StackPanel Grid.Column=\"2\" Orientation=\"Horizontal\" Spacing=\"4\" HorizontalAlignment=\"Right\" VerticalAlignment=\"Center\">", xaml);
     }
 
-    [Fact]
-    public void Reset_appearance_turns_it_back_on()
-    {
-        Assert.Contains(nameof(PortaSettings.ShowSleepButton), SettingsList.ResetKeys);
-    }
 
     [Fact]
     public void Sleep_asks_for_sleep_and_passes_each_switch_as_one_byte()

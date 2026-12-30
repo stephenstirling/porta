@@ -159,12 +159,12 @@ The tray menu also has a **Buy me a coffee** link. To quit, right-click the tray
 
 Settings are saved to `%LocalAppData%\Porta\settings.json`.
 
-The app icon is the Keyhole (`Assets/Porta.ico`, with the source in `Assets/Porta.svg`). The tray uses a single-colour version that switches between white and black to match the taskbar.
+The app icon is the Keyhole (`Assets/Porta.ico`, with the source in `Assets/Porta.svg`). The tray uses a single-color version that switches between white and black to match the taskbar.
 
 ## What milestone 1 does
 
 - Win key opens Porta instead of the Windows Start menu. Win+E, Win+R and other shortcuts still work.
-- Frosted Acrylic menu, centred above the taskbar on whichever screen your pointer is on, in light or dark to match Windows.
+- Frosted Acrylic menu, centered above the taskbar on whichever screen your pointer is on, in light or dark to match Windows.
 - Pinned apps (drag to reorder; right-click to pin, unpin, or run as administrator). A starter set is pinned on first run.
 - All apps, grouped A–Z, with real icons for both desktop and Store apps.
 - Search that forgives: initials ("vsc"), letters in order ("phts"), words in any order ("code visual"), letters without
@@ -247,11 +247,11 @@ Porta has no telemetry. These search features go online, and only while they're 
   off, and a failed request is not retried for a minute. With the switch off, a currency query just shows a hint row.
 
 - **Colored icons** (`ColoredIcons`, **on** by default; "Colored icons" switch in Porta's settings, saved and included in
-  settings backups, turned back on by Reset appearance): Porta's own coloured drawings in the right panel. Their colours are
+  settings backups, turned back on by Reset appearance): Porta's own colored drawings in the right panel. Their colors are
   fitted to the glass so they stay visible on every tint. Off, or in Windows' high contrast mode, the plain icons are used.
 
 - **Weather** (`ShowWeather`, **on** by default, also for settings from earlier versions; "Show weather" switch in the
-  Porta's settings, saved and included in settings backups, turned back on by Reset appearance): the weather row under
+  Porta's settings, saved and included in settings backups): the weather row under
   Windows Update asks the free Open-Meteo service (`api.open-meteo.com`, no account or key) for the weather, at most
   every 30 minutes, with the `Porta/<version>` User-Agent. One request brings everything the row and its card show: the
   weather now, the coming hours and days, wind, humidity, cloud cover, sunrise and sunset.
@@ -268,7 +268,7 @@ Porta has no telemetry. These search features go online, and only while they're 
   **Show weather**: Porta then never asks for the location and sends nothing.
 
 - **Weather warnings** (`WeatherWarnings`, **on** by default, also for settings from earlier versions; "Weather warnings (US)"
-  switch under "Show weather", saved and included in settings backups, turned back on by Reset appearance): for places in the
+  switch under "Show weather", saved and included in settings backups): for places in the
   US and its territories, Porta asks the US National Weather Service (`api.weather.gov`, official, free, no account) for active
   warnings, watches and advisories, only when the menu opens and at most every 30 minutes. **It is sent the same rounded
   coordinates (about 1 km) and the `Porta/<version>` User-Agent, and nothing else**; like any website, it sees your internet address.
@@ -281,7 +281,7 @@ Everything else, including your apps, games and files, stays on your PC. `>` com
 **Epic library** (`SearchEpicLibrary`, on by default, "Epic library" switch in Porta's settings):
 Porta reads only the Epic Games Launcher's local catalog cache
 (`C:\ProgramData\Epic\EpicGamesLauncher\Data\Catalog\catcache.bin`), read-only, to show Epic games in search
-labelled "Epic". It never goes online for this, never writes to the file, and never reads Epic login, token or
+labeled "Epic". It never goes online for this, never writes to the file, and never reads Epic login, token or
 account files. The cache can include games you don't own; Open hands the game to the Epic launcher.
 
 **Epic cover images** (`EpicCoverImages`, on by default, "Epic cover images" switch next to the Epic library one,
@@ -315,7 +315,7 @@ browser open that game's page on blizzard.com; **Play** starts the game with a `
 Battle.net client. The list only accepts store pages on blizzard.com or battle.net.
 
 **Quick answers** (`ShowQuickAnswers`, on by default, "Quick answers" switch in Porta's settings, saved and
-included in settings backups): maths (`+ - * / ^`, brackets, percentages) and unit conversions (length, weight,
+included in settings backups): math (`+ - * / ^`, brackets, percentages) and unit conversions (length, weight,
 temperature, volume, speed, data size) are worked out on your PC and never sent anywhere. Only text that is clearly a
 calculation gets an answer, so "portal 2", "3d", "1-800" or a date show nothing. KB, MB, GB and TB are decimal
 (1 GB = 1000 MB); KiB, MiB and GiB are binary; volumes are US measures.
@@ -331,9 +331,9 @@ another) then receives the words you typed**, under that company's own privacy p
 | Milestone | Contents |
 |---|---|
 | 1 ✅ | Core menu, Win key, search, pinned, all apps, recent, power |
-| 2 | Start button replacement (overlay), Porta Settings window, accent colour, start with Windows |
+| 2 | Start button replacement (overlay), Porta Settings window, accent color, start with Windows |
 | 3 | Folders in Pinned, Profiles |
-| 4 | Smart search: maths, unit conversion, Everything file search, Windows settings pages |
+| 4 | Smart search: math, unit conversion, Everything file search, Windows settings pages |
 | 5 | Open animation, compact mode, MSIX packaging for the Store |
 | 1.1 | Pinned tabs (your profiles as tabs, switching by time of day) and a classic single-column style; designs on the canvas |
 
@@ -375,6 +375,6 @@ another) then receives the words you typed**, under that company's own privacy p
 - Clicking the Windows Start **button** still opens the Windows menu; the overlay that replaces it arrives in milestone 2.
 - x64 only for now; ARM64 is a one-line change once we package for the Store.
 
-## Licence
+## License
 
 MIT. See [LICENSE](LICENSE).

@@ -46,16 +46,16 @@ public static class SettingsList
                 Part(Sample, ""),
                 Choice(nameof(PortaSettings.Theme), "Mode", ["Dark", "Light", "Follow Windows"],
                     s => ThemeChoice.ToPicker(s.Theme), (s, i) => s.Theme = ThemeChoice.FromPicker(i)) with { Words = "theme" },
-                Choice(nameof(PortaSettings.GlassTint), "Tint colour", Tints,
-                    s => Math.Max(0, Array.IndexOf(Tints, s.GlassTint)), (s, i) => s.GlassTint = Tints[i]) with { Words = "color glass" },
+                Choice(nameof(PortaSettings.GlassTint), "Tint color", Tints,
+                    s => Math.Max(0, Array.IndexOf(Tints, s.GlassTint)), (s, i) => s.GlassTint = Tints[i]) with { Words = "colour glass" },
                 new(nameof(PortaSettings.GlassOpacity), "Glass opacity", SettingKind.Slider)
                     { Get = s => s.GlassOpacity, Set = (s, v) => s.GlassOpacity = (int)v, Words = "transparency clear frosted" },
                 Switch(nameof(PortaSettings.GlassBlur), "Blur behind menu", s => s.GlassBlur, (s, on) => s.GlassBlur = on,
                     "Turn it off to make the menu truly see-through: the wallpaper shows sharp behind it."),
                 Switch(nameof(PortaSettings.KeepTextReadable), "Keep text readable on bright backgrounds", s => s.KeepTextReadable, (s, on) => s.KeepTextReadable = on,
-                    "When the menu opens over something that would hide its text (a white window in dark mode, a dark one in light mode), the glass gets just thick enough to read. Porta looks at the colours behind the menu as it opens, in memory only; nothing is saved or sent."),
+                    "When the menu opens over something that would hide its text (a white window in dark mode, a dark one in light mode), the glass gets just thick enough to read. Porta looks at the colors behind the menu as it opens, in memory only; nothing is saved or sent."),
                 Switch(nameof(PortaSettings.ColoredIcons), "Colored icons", s => s.ColoredIcons, (s, on) => s.ColoredIcons = on) with { Words = "coloured" },
-                Part(ResetAppearance, "Reset appearance", "Also turns the sleep button, Recent previews, Windows Update status, weather and weather warnings back on.") with { Words = "defaults" },
+                Part(ResetAppearance, "Reset appearance", "Sets everything on this page back to how Porta comes. Your other settings stay as they are.") with { Words = "defaults" },
             ]),
         ]),
         new("Menu", "\uE8A9", "What the menu shows.",
@@ -97,7 +97,7 @@ public static class SettingsList
         [
             new(null,
             [
-                Switch(nameof(PortaSettings.ShowQuickAnswers), "Quick answers", s => s.ShowQuickAnswers, (s, on) => s.ShowQuickAnswers = on) with { Words = "maths calculator units" },
+                Switch(nameof(PortaSettings.ShowQuickAnswers), "Quick answers", s => s.ShowQuickAnswers, (s, on) => s.ShowQuickAnswers = on) with { Words = "math maths calculator units" },
                 Switch(nameof(PortaSettings.SearchRecentFiles), "Search recent files and folders", s => s.SearchRecentFiles, (s, on) => s.SearchRecentFiles = on),
                 Part(ExcludeFolders, "Excluded folders") with { EnabledWhen = s => s.SearchRecentFiles },
                 Switch(nameof(PortaSettings.SearchArchiveContents), "Search inside archives", s => s.SearchArchiveContents, (s, on) => s.SearchArchiveContents = on,
@@ -199,13 +199,9 @@ public static class SettingsList
         }
     }
 
-    /// <summary>What "Reset appearance" sets back to how Porta comes; everything else, such as the ZIP code or city, is kept.</summary>
+    /// <summary>What "Reset appearance" sets back to how Porta comes: every setting on the Appearance page, and nothing else.</summary>
     public static readonly string[] ResetKeys =
-    [
-        nameof(PortaSettings.Theme), nameof(PortaSettings.GlassOpacity), nameof(PortaSettings.GlassTint), nameof(PortaSettings.GlassBlur),
-        nameof(PortaSettings.KeepTextReadable), nameof(PortaSettings.ColoredIcons), nameof(PortaSettings.ShowSleepButton), nameof(PortaSettings.ShowRecentPreviews),
-        nameof(PortaSettings.ShowWindowsUpdateStatus), nameof(PortaSettings.ShowWeather), nameof(PortaSettings.WeatherWarnings), nameof(PortaSettings.WeatherCelsius),
-    ];
+        [.. Sections.Single(s => s.Name == "Appearance").Groups.SelectMany(g => g.Settings).Where(s => s.Set is not null).Select(s => s.Key)];
 
     /// <summary>Resets <see cref="ResetKeys"/> and returns those that changed.</summary>
     public static List<string> Reset(PortaSettings settings)

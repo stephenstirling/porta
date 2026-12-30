@@ -47,8 +47,6 @@ public sealed class WeatherRowTests
         Assert.Equal("12345", copy.WeatherPlace);
         Assert.True(copy.WeatherCelsius);
 
-        var reset = SettingsList.ResetKeys;
-        Assert.True(reset.Contains(nameof(PortaSettings.ShowWeather)) && reset.Contains(nameof(PortaSettings.WeatherCelsius)) && !reset.Contains(nameof(PortaSettings.WeatherPlace)));
         Assert.Contains("if (!App.Settings.Current.ShowWeather) return;", Source("MenuWindow.xaml.cs")); // off: no location, nothing sent
     }
 

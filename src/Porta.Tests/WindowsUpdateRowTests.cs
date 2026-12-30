@@ -126,9 +126,8 @@ public sealed class WindowsUpdateRowTests
     }
 
     [Fact]
-    public void The_setting_is_on_by_default_and_reset_with_the_appearance()
+    public void The_setting_is_on_by_default()
     {
         Assert.True(new PortaSettings().ShowWindowsUpdateStatus);
-        Assert.Contains(nameof(PortaSettings.ShowWindowsUpdateStatus), SettingsList.ResetKeys);
     }
 }

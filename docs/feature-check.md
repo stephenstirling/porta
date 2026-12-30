@@ -47,7 +47,7 @@ Sizes are rough: **small** is about one sitting, **medium** a few, and **large**
 
 **7. Monitors and taskbar position: partly.**
 - **Exists:** Porta opens on the screen the pointer is on, with icons made for that screen's scale.
-- **Missing:** a taskbar at the top or side. Porta always opens centred at the bottom of the screen's free area. It stays clear of the taskbar, but isn't next to the Start button.
+- **Missing:** a taskbar at the top or side. Porta always opens centered at the bottom of the screen's free area. It stays clear of the taskbar, but isn't next to the Start button.
 
 **8. Win key combinations: exist, one gap.**
 - A Win press with any other key in between is left to Windows, and only a lone tap opens Porta.

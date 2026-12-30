@@ -63,10 +63,9 @@ public sealed class RecentPreviewTests
     }
 
     [Fact]
-    public void Reset_appearance_turns_previews_back_on_and_both_lists_draw_them()
+    public void Both_lists_draw_previews()
     {
         var code = Source("MenuWindow.xaml.cs");
-        Assert.Contains(nameof(PortaSettings.ShowRecentPreviews), SettingsList.ResetKeys);
         Assert.Contains("App.Icons.RequestPreview(item, item.TargetPath, MenuLayout.RowIconSize);", code);
         Assert.Contains("App.Icons.RequestPreview(entry, entry.IsFolder ? null : entry.FullPath, MenuLayout.PathRowIconSize);",
             Source(@"Services\RecentItems.cs"));

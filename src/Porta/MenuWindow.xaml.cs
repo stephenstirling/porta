@@ -262,7 +262,7 @@ public sealed partial class MenuWindow : Window
             var watch = System.Diagnostics.Stopwatch.StartNew();
 #pragma warning disable CA1031 // a screen that can't be read leaves the readability floor, never a menu that won't open
             try { _behind = ScreenSample.Behind(place.X, place.Y, size.Width, size.Height); }
-            catch (Exception ex) { Log.Write("couldn't read the colours behind the menu: " + ex.Message); }
+            catch (Exception ex) { Log.Write("couldn't read the colors behind the menu: " + ex.Message); }
 #pragma warning restore CA1031
             watch.Stop();
             _behindUnread = _behind is null;
@@ -271,7 +271,7 @@ public sealed partial class MenuWindow : Window
                 _readabilityLogs++;
                 Log.Write(_behindUnread
                     ? $"readable glass: the screen behind the menu couldn't be read ({watch.Elapsed.TotalMilliseconds:0.0} ms); the readability floor applies"
-                    : $"readable glass: read the colours behind the menu in {watch.Elapsed.TotalMilliseconds:0.0} ms");
+                    : $"readable glass: read the colors behind the menu in {watch.Elapsed.TotalMilliseconds:0.0} ms");
             }
         }
         ApplyReadableGlass();
@@ -438,7 +438,7 @@ public sealed partial class MenuWindow : Window
         if (result != 0 && !_borderColourLogged)
         {
             _borderColourLogged = true;
-            Log.Write($"Windows didn't take the border colour (error 0x{result:X8})");
+            Log.Write($"Windows didn't take the border color (error 0x{result:X8})");
         }
     }
 

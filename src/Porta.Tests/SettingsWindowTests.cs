@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Porta.Models;
 using Xunit;
 
@@ -73,17 +74,32 @@ public class SettingsWindowTests
     }
 
     [Fact]
-    public void Reset_appearance_restores_the_look_and_keeps_the_rest()
+    public void Reset_appearance_resets_the_Appearance_page_and_nothing_else()
     {
-        var settings = new PortaSettings
+        Assert.Equal(["Theme", "GlassTint", "GlassOpacity", "GlassBlur", "KeepTextReadable", "ColoredIcons"], SettingsList.ResetKeys);
+        static PortaSettings Others() => new()
         {
-            Theme = "Dark", GlassOpacity = 90, GlassTint = "Plum", GlassBlur = false, KeepTextReadable = false, ColoredIcons = false, ShowSleepButton = false,
-            ShowRecentPreviews = false, ShowWindowsUpdateStatus = false, ShowWeather = false, WeatherWarnings = false, WeatherCelsius = true,
-            WeatherPlace = "Springfield", ShowClockCard = true, SearchTheWeb = false,
+            ShowSleepButton = false, ShowRecentPreviews = false, ShowWindowsUpdateStatus = false, ShowWeather = false, WeatherWarnings = false,
+            WeatherCelsius = true, WeatherPlace = "Springfield", ShowClockCard = true, SearchTheWeb = false,
         };
+        var settings = Others();
+        (settings.Theme, settings.GlassOpacity, settings.GlassTint, settings.GlassBlur, settings.KeepTextReadable, settings.ColoredIcons) = ("Dark", 90, "Plum", false, false, false);
         Assert.Equal(SettingsList.ResetKeys, SettingsList.Reset(settings));
-        Assert.Equal(JsonSerializer.Serialize(new PortaSettings { WeatherPlace = "Springfield", ShowClockCard = true, SearchTheWeb = false }), JsonSerializer.Serialize(settings));
+        Assert.Equal(JsonSerializer.Serialize(Others()), JsonSerializer.Serialize(settings));
         Assert.Empty(SettingsList.Reset(settings));
+    }
+
+    /// <summary>American spelling in everything on show: the settings, and any text in the code or the XAML. Search words and names in the code don't count.</summary>
+    [Fact]
+    public void Visible_text_uses_American_spelling()
+    {
+        var british = new Regex(@"colour|\bgrey|\bcentred?\b|behaviour|favourite|licence|cancelled|labelled|neighbour|\bmaths\b|(organ|recogn|personal|custom|minim|maxim|synchron)is(e|ing|ation)", RegexOptions.IgnoreCase);
+        Assert.All(SettingsList.Sections, s => Assert.DoesNotMatch(british, s.Name + s.About));
+        Assert.All(SettingsList.All, s => Assert.DoesNotMatch(british, string.Join(' ', [s.Title, s.Note ?? "", s.Placeholder, .. s.Choices])));
+        var app = Path.Combine(Path.GetDirectoryName(Here())!, "..", "Porta");
+        foreach (var file in Directory.GetFiles(app, "*.xaml"))
+            foreach (Match text in Regex.Matches(File.ReadAllText(file), "(Text|Content|Header|PlaceholderText|ToolTipService.ToolTip|AutomationProperties.Name|AutomationProperties.HelpText)=\"([^\"{]*)\""))
+                Assert.DoesNotMatch(british, text.Groups[2].Value);
     }
 
     [Theory]
