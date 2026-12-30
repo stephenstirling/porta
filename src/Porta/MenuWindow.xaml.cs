@@ -273,7 +273,7 @@ public sealed partial class MenuWindow : Window
         ShowStartupQuestion();
         UpdateStartupNote();
         ClockText.Text = DateTime.Now.ToString("t");
-        DateText.Text = DateTime.Now.ToString("dddd, MMMM d");
+        DateText.Text = DateTime.Now.ToString("dddd\nMMMM d");
 
         Native.MakeToolWindow(_hwnd); // again before placing: WinUI can restore its frame styles
         ApplyBorderColour(); // again on each opening, in case Windows' accent settings changed while it was hidden
@@ -347,10 +347,24 @@ public sealed partial class MenuWindow : Window
         ApplyPanelIcons(); // their colours are fitted to the glass
     }
 
-    /// <summary>Content fades in and rises 10 px over 150 ms. The acrylic behind it belongs to the window and appears at once.</summary>
+    /// <summary>
+    /// Content fades in and rises 10 px over 150 ms. The acrylic behind it belongs to the window and appears at once. With
+    /// Windows' "Animation effects" off, everything appears at once.
+    /// </summary>
     private void PlayOpenAnimation()
     {
         var visual = ElementCompositionPreview.GetElementVisual(Root);
+        bool animate = _uiSettings.AnimationsEnabled;
+        foreach (var flyout in new Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase[] { AccountMenu, PaletteFlyout, WeatherFlyout })
+            flyout.AreOpenCloseAnimationsEnabled = animate;
+        if (!animate)
+        {
+            visual.StopAnimation("Opacity");
+            visual.StopAnimation("Offset.Y");
+            visual.Opacity = 1;
+            visual.Offset = default;
+            return;
+        }
         var compositor = visual.Compositor;
         var ease = compositor.CreateCubicBezierEasingFunction(new(0.2f, 0f), new(0f, 1f));
         var fade = compositor.CreateScalarKeyFrameAnimation();
@@ -610,6 +624,7 @@ public sealed partial class MenuWindow : Window
     {
         if (args.Item is PinTile tile)
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(args.ItemContainer, tile.AutomationName);
+        PinFeel.Attach(args.ItemContainer, _uiSettings);
     }
 
     // ----- Folders -----
@@ -2077,6 +2092,41 @@ public sealed partial class MenuWindow : Window
         var foreground = _uiSettings.GetColorValue(Windows.UI.ViewManagement.UIColorType.Foreground);
         var theme = ThemeChoice.For(App.Settings.Current.Theme, ThemeChoice.IsLightMode(foreground));
         if (Root.RequestedTheme != theme) Root.RequestedTheme = theme;
+        // The settings pop-up is open while its own Mode choice changes; an open pop-up keeps its old colours by itself.
+        for (DependencyObject? up = ModePicker; up is not null; up = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(up))
+            if (up is FlyoutPresenter presenter) presenter.RequestedTheme = theme;
+    }
+
+    private void ModePicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var choice = ThemeChoice.FromPicker(ModePicker.SelectedIndex);
+        if (ThemeChoice.ToPicker(App.Settings.Current.Theme) == ModePicker.SelectedIndex) return;
+        App.Settings.Current.Theme = choice;
+        App.Settings.Save();
+        FollowWindowsTheme();
+    }
+
+    // ---------- The right panel's fit ----------
+
+    private void Rail_SizeChanged(object sender, SizeChangedEventArgs e) => FitRail();
+
+    /// <summary>
+    /// Sets the gaps around the picture, name and dividers so that the rows need no scroll bar. Goes by the settings, not
+    /// by what has arrived, so nothing moves when the weather or the update status comes in.
+    /// </summary>
+    private void FitRail()
+    {
+        if (Rail.ActualHeight <= 0) return;
+        var s = App.Settings.Current;
+        double rows = (7 + (s.ShowUserFolderLink ? 1 : 0) + (s.ShowControlPanel ? 1 : 0)) * RowLayout.RowHeight
+                      + RowLayout.HeightFor(twoLines: s.ShowWindowsUpdateStatus) + (s.ShowWeather ? RowLayout.TwoLineRowHeight : 0);
+        var fit = MenuLayout.FitRail(Rail.ActualHeight, rows, s.ShowClockCard, _uiSettings.TextScaleFactor);
+        Rail.Padding = new Thickness(12, fit.Top, 12, fit.Bottom);
+        AccountPanel.Spacing = fit.PictureGap;
+        AccountPanel.Margin = new Thickness(0, 0, 0, fit.NameGap);
+        FoldersDivider.Margin = SystemDivider.Margin = new Thickness(12, fit.DividerGap, 12, fit.DividerGap);
+        AvatarRing.Width = AvatarRing.Height = fit.Ring;
+        Avatar.Width = Avatar.Height = fit.Picture;
     }
 
     private void SetUserName(string name)
@@ -2118,6 +2168,7 @@ public sealed partial class MenuWindow : Window
         ControlPanelRow.Visibility = s.ShowControlPanel ? Visibility.Visible : Visibility.Collapsed;
         ClockCard.Visibility = s.ShowClockCard ? Visibility.Visible : Visibility.Collapsed;
         LockButton.Visibility = s.ShowLockButton ? Visibility.Visible : Visibility.Collapsed;
+        FitRail();
         ApplySleepPill(s.ShowSleepButton);
         ApplyUpdateOptions();
         ApplyPanelIcons();
@@ -2164,6 +2215,7 @@ public sealed partial class MenuWindow : Window
         if (App.Settings.Current.ShowWindowsUpdateStatus == ShowWindowsUpdateStatusToggle.IsOn) return;
         App.Settings.Current.ShowWindowsUpdateStatus = ShowWindowsUpdateStatusToggle.IsOn;
         App.Settings.Save();
+        FitRail();
         ApplyWindowsUpdateRow();
         _ = RefreshWindowsUpdateRowAsync();
     }
@@ -2289,6 +2341,7 @@ public sealed partial class MenuWindow : Window
         if (App.Settings.Current.ShowWeather == ShowWeatherToggle.IsOn) return;
         App.Settings.Current.ShowWeather = ShowWeatherToggle.IsOn;
         App.Settings.Save();
+        FitRail();
         ApplyWeatherRow();
         _ = RefreshWeatherRowAsync();
     }
@@ -2523,6 +2576,7 @@ public sealed partial class MenuWindow : Window
         UpdateUpdatesNote();
         VersionText.Text = PortaVersion.Line;
         WhatsNewButton.Visibility = PortaVersion.WhatsNewUrl is null ? Visibility.Collapsed : Visibility.Visible;
+        ModePicker.SelectedIndex = ThemeChoice.ToPicker(App.Settings.Current.Theme);
         GlassOpacitySlider.Value = App.Settings.Current.GlassOpacity;
         GlassBlurToggle.IsOn = App.Settings.Current.GlassBlur;
         GlassTintPicker.SelectedIndex = TintIndex(App.Settings.Current.GlassTint);
@@ -3441,6 +3495,7 @@ public sealed partial class MenuWindow : Window
     /// <summary>Restores the shipped acrylic defaults; the existing change handlers update the live preview.</summary>
     private void ResetGlassAppearance_Click(object sender, RoutedEventArgs e)
     {
+        ModePicker.SelectedIndex = ThemeChoice.ToPicker("System"); // saved by its handler
         GlassOpacitySlider.Value = PortaSettings.DefaultGlassOpacity;
         GlassTintPicker.SelectedIndex = TintIndex(PortaSettings.DefaultGlassTint);
         GlassBlurToggle.IsOn = true;

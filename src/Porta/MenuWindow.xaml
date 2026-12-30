@@ -56,6 +56,11 @@
                 <Setter Property="CornerRadius" Value="10" />
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             </Style>
+            <Style x:Key="RailDivider" TargetType="Border">
+                <Setter Property="Height" Value="1" />
+                <Setter Property="Margin" Value="12,4" />
+                <Setter Property="Background" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            </Style>
             <Style x:Key="RailIconButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="BorderThickness" Value="0" />
@@ -215,14 +220,14 @@
                  it would land on. -->
             <DataTemplate x:Key="PinTileTemplate" x:DataType="m:PinTile">
                 <Grid Background="Transparent" RightTapped="PinTile_RightTapped" ToolTipService.ToolTip="{x:Bind Name}">
-                    <StackPanel Spacing="4" Padding="0,3,0,0" VerticalAlignment="Top">
-                        <Grid Width="36" Height="36" HorizontalAlignment="Center">
+                    <StackPanel Spacing="2" Padding="0,1,0,0" VerticalAlignment="Top">
+                        <Grid Width="40" Height="40" HorizontalAlignment="Center">
                             <Grid Visibility="{x:Bind AppVisibility}">
                                 <Border CornerRadius="9" Background="{ThemeResource SubtleFillColorSecondaryBrush}"
                                         Visibility="{x:Bind App.InitialVisibility, Mode=OneWay, FallbackValue=Collapsed}">
                                     <TextBlock Text="{x:Bind App.Initial, FallbackValue=''}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
-                                <Image Source="{x:Bind App.Icon, Mode=OneWay}" Width="34" Height="34" />
+                                <Image Source="{x:Bind App.Icon, Mode=OneWay}" Width="40" Height="40" />
                             </Grid>
                             <Border Visibility="{x:Bind FolderVisibility}" CornerRadius="9" Padding="3"
                                     Background="{ThemeResource SubtleFillColorSecondaryBrush}">
@@ -770,9 +775,9 @@
         <Border Grid.Column="1"
                 Background="{ThemeResource PortaRailBrush}"
                 BorderThickness="1,0,0,0" BorderBrush="{ThemeResource PortaRailBorderBrush}">
-        <Grid Padding="12,20,12,14" RowSpacing="4">
-            <!-- Picture and name, the places (they scroll only if a short screen leaves too little room), an empty row,
-                 the clock card, and the bottom row -->
+        <Grid x:Name="Rail" Padding="12,18,12,14" SizeChanged="Rail_SizeChanged">
+            <!-- Picture and name, the places (they scroll only if a very short screen leaves too little room), an
+                 empty row, the clock card, and the bottom row. FitRail (MenuWindow.xaml.cs) sets the gaps. -->
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -781,15 +786,15 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!-- The account picture at the top of the panel (a 94 px photo in a thin ring, 100 px across: equal width and
+            <!-- The account picture at the top of the panel (an 80 px photo in a thin ring, 86 px across: equal width and
                  height keep it a clean circle), the name centred under it -->
-            <StackPanel Spacing="8" Margin="0,0,0,12">
+            <StackPanel x:Name="AccountPanel" Spacing="6" Margin="0,0,0,10">
                 <!-- Clicking the photo (or Enter or Space on it) opens the account menu -->
                 <Button x:Name="AccountButton" HorizontalAlignment="Center" Padding="0" CornerRadius="50" BorderThickness="0"
                         Background="Transparent" AutomationProperties.Name="Account options" ToolTipService.ToolTip="Account">
-                    <Grid x:Name="AvatarRing" Width="100" Height="100" HorizontalAlignment="Center">
+                    <Grid x:Name="AvatarRing" Width="86" Height="86" HorizontalAlignment="Center">
                         <Ellipse Fill="{ThemeResource PortaRailBrush}" Stroke="{ThemeResource PortaHairlineBrush}" StrokeThickness="3" />
-                        <PersonPicture x:Name="Avatar" Width="94" Height="94" />
+                        <PersonPicture x:Name="Avatar" Width="80" Height="80" />
                     </Grid>
                     <Button.Flyout>
                         <MenuFlyout x:Name="AccountMenu" Placement="Bottom">
@@ -831,6 +836,8 @@
                 <Button x:Name="UserFolderRow" Style="{StaticResource RailButton}" Tag="shell:UsersFilesFolder" Click="Folder_Click">
                     <StackPanel x:Name="UserFolderContent" Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE77B;" FontSize="18" /><TextBlock x:Name="UserFolderText" Text="Your folder" TextTrimming="CharacterEllipsis" MaxWidth="130" /></StackPanel>
                 </Button>
+                <!-- Personal folders | this PC and its settings | tools and status -->
+                <Border x:Name="FoldersDivider" Style="{StaticResource RailDivider}" />
                 <Button Style="{StaticResource RailButton}" Tag="shell:MyComputerFolder" Click="Folder_Click">
                     <StackPanel x:Name="PcContent" Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE977;" FontSize="18" /><TextBlock Text="PC" /></StackPanel>
                 </Button>
@@ -841,6 +848,7 @@
                 <Button Style="{StaticResource RailButton}" Click="WindowsSettings_Click">
                     <StackPanel x:Name="SettingsContent" Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE713;" FontSize="18" /><TextBlock Text="Settings" /></StackPanel>
                 </Button>
+                <Border x:Name="SystemDivider" Style="{StaticResource RailDivider}" />
                 <Button Style="{StaticResource RailButton}" Click="Run_Click">
                     <StackPanel x:Name="RunContent" Orientation="Horizontal" Spacing="14"><FontIcon Glyph="&#xE756;" FontSize="18" /><TextBlock Text="Run…" /></StackPanel>
                 </Button>
@@ -989,11 +997,14 @@
             </ScrollViewer>
 
             <!-- Clock and date ("Show clock card" turns it on) -->
-            <Border x:Name="ClockCard" Grid.Row="3" Visibility="Collapsed" CornerRadius="12" Padding="14,12" Margin="0,0,0,8" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                <StackPanel Spacing="2">
-                    <TextBlock x:Name="ClockText" FontSize="26" FontWeight="SemiBold" />
-                    <TextBlock x:Name="DateText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                </StackPanel>
+            <Border x:Name="ClockCard" Grid.Row="3" Visibility="Collapsed" CornerRadius="12" Padding="14,4" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                <!-- One line high, with the day over the date beside the time, so every row above still fits -->
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <TextBlock x:Name="ClockText" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock x:Name="DateText" Grid.Column="1" FontSize="12" LineHeight="16" LineStackingStrategy="BlockLineHeight" VerticalAlignment="Center"
+                               TextAlignment="Right" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Grid>
             </Border>
 
             <!-- Bottom, on one centre line: Porta's settings (small, at full strength like the pill) on the left, its icon lined up with the
@@ -1010,12 +1021,20 @@
                 <!-- Glass strength and Porta's switches (moves to Settings when that window exists) -->
                 <Button x:Name="PaletteButton" Style="{StaticResource RailIconButton}" Width="32" Height="32" Margin="3,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
                         AutomationProperties.Name="Porta settings" ToolTipService.ToolTip="Porta settings">
-                    <FontIcon Glyph="&#xF8A6;" FontSize="14" />
+                    <!-- Porta's own sliders: three open tracks, so it isn't taken for Settings' gear or Control Panel's boxed sliders -->
+                    <Path Width="16" Height="16" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          Stroke="{ThemeResource TextFillColorPrimaryBrush}"
+                          Data="M1.5,3.5 H8.4 M12.6,3.5 H14.5 M1.5,8 H3.4 M7.6,8 H14.5 M1.5,12.5 H7.4 M11.6,12.5 H14.5 M8.8,3.5 a1.7,1.7 0 1 0 3.4,0 a1.7,1.7 0 1 0 -3.4,0 M3.8,8 a1.7,1.7 0 1 0 3.4,0 a1.7,1.7 0 1 0 -3.4,0 M7.8,12.5 a1.7,1.7 0 1 0 3.4,0 a1.7,1.7 0 1 0 -3.4,0" />
                     <Button.Flyout>
                         <Flyout x:Name="PaletteFlyout" Placement="Top" Opening="PaletteFlyout_Opening" Opened="PaletteFlyout_Opened" Closed="GlassFlyout_Closed">
                             <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto">
                             <!-- Right margin: a gutter of its own for the scroll bar, which otherwise draws over the controls -->
                             <StackPanel Width="220" Spacing="4" Margin="0,0,20,0">
+                                <ComboBox x:Name="ModePicker" Header="Mode" HorizontalAlignment="Stretch" Margin="0,0,0,6" SelectionChanged="ModePicker_SelectionChanged">
+                                    <ComboBoxItem Content="Dark" />
+                                    <ComboBoxItem Content="Light" />
+                                    <ComboBoxItem Content="Follow Windows" />
+                                </ComboBox>
                                 <TextBlock Text="Glass opacity" FontSize="13" FontWeight="SemiBold" />
                                 <Slider x:Name="GlassOpacitySlider" Minimum="0" Maximum="100" StepFrequency="5"
                                         AutomationProperties.Name="Glass opacity" ValueChanged="GlassOpacitySlider_ValueChanged" />

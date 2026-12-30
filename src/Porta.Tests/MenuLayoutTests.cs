@@ -17,7 +17,7 @@ public sealed class MenuLayoutTests
     private const double ItemMargin = 2;      // GridViewItem margin in the grid
     private const double ScrollBarWidth = 12;
     // A pinned item, top to bottom (MenuWindow.xaml): padding, icon tile, spacing, then the name's lines.
-    private const double ItemTopPadding = 3, IconTile = 36, IconToName = 4, NameLineHeight = 15, NameMaxLines = 3; // WinUI's scroll bar at its widest (while the pointer is over it)
+    private const double ItemTopPadding = 1, IconTile = 40, IconToName = 2, NameLineHeight = 15, NameMaxLines = 3; // WinUI's scroll bar at its widest (while the pointer is over it)
 
     private sealed record Layout(double LeftPanel, double GridWidth, double Cell, double GridHeight);
 
@@ -52,7 +52,7 @@ public sealed class MenuLayoutTests
         Assert.InRange(leftMargin, 16, 20);
         Assert.InRange(rightMargin, 16, 22);
 
-        Assert.True(l.Cell >= 112, "room for the 36 px icon tile and a two-line name");
+        Assert.True(l.Cell >= 112, "room for the 40 px icon tile and a two-line name");
     }
 
     [Theory]
@@ -91,7 +91,7 @@ public sealed class MenuLayoutTests
     private const double SharedHeight = 552 - 22 - 18;
 
     [Theory]
-    [InlineData(1, 1, 9)]     // one row of pins: Recent fills the rest with 9 rows
+    [InlineData(1, 1, 10)]    // one row of pins: Recent fills the rest with 10 rows
     [InlineData(7, 3, 5)]     // three rows of pins: Recent shrinks to 5
     [InlineData(30, 4, 3)]    // many pins: Recent keeps its 3 rows, the grid shows 4 rows and scrolls
     public void Recent_fills_the_space_the_pins_leave_but_keeps_three_rows(int pins, int gridRows, int recentRows)
@@ -125,7 +125,7 @@ public sealed class MenuLayoutTests
 
         // Equal width and height: the photo and the letter placeholder (both drawn by PersonPicture) stay round, not stretched.
         Assert.True(photo < ring, "the photo or letter sits inside the ring");
-        var top = Regex.Match(xaml, @"<StackPanel Spacing=""8"" Margin=""0,0,0,12"">.*?</StackPanel>", RegexOptions.Singleline).Value;
+        var top = Regex.Match(xaml, @"<StackPanel x:Name=""AccountPanel"".*?</StackPanel>", RegexOptions.Singleline).Value;
         Assert.Contains($"<Grid x:Name=\"AvatarRing\" Width=\"{ring}\" Height=\"{ring}\" HorizontalAlignment=\"Center\">", top);
         Assert.Contains($"<PersonPicture x:Name=\"Avatar\" Width=\"{photo}\" Height=\"{photo}\" />", top);
         Assert.Matches(@"x:Name=""UserNameText""[^>]*HorizontalAlignment=""Center"" TextAlignment=""Center""", top);
@@ -136,21 +136,41 @@ public sealed class MenuLayoutTests
         Assert.DoesNotContain("Grid.RowSpan=\"2\" Grid.Column=\"1\"", xaml);
     }
 
-    // The right panel, top to bottom (MenuWindow.xaml): padding, picture, gap, name, its margin, the place rows (38 px
-    // each, evenly spaced), the panel's row spacing, the bottom row with its margin, and the bottom padding.
-    private const double RailTop = 20, NameLine = 30, NameMargin = 12, PictureGap = 8, PlaceRow = 38, RailSpacing = 4 * 4,
-                         BottomRow = 6 + 40, RailBottom = 14;
+    // Every row the right panel can have: nine of one line, and Windows Update and Weather with their second lines.
+    private static readonly double AllRows = 9 * RowLayout.RowHeight + 2 * RowLayout.TwoLineRowHeight;
+
+    /// <summary>What the rows have, less what they need: never below 0, so there is no scroll bar.</summary>
+    private static double RailSpare(double panel, bool clock) =>
+        panel - AllRows - MenuLayout.RailBottomRow - MenuLayout.RailName - (clock ? MenuLayout.RailClock : 0) - MenuLayout.FitRail(panel, AllRows, clock).Total;
+
+    [Fact]
+    public void The_right_panel_never_scrolls_with_everything_on_and_keeps_its_80_px_photo()
+    {
+        Assert.True(RailSpare(MenuLayout.MenuHeight, clock: false) >= 12);
+        Assert.True(RailSpare(MenuLayout.MenuHeight, clock: true) >= 0);
+        foreach (bool clock in new[] { false, true })
+            Assert.Equal(80, MenuLayout.FitRail(MenuLayout.MenuHeight, AllRows, clock).Picture);
+    }
 
     [Theory]
     [InlineData(1.0)]
     [InlineData(1.25)]
-    [InlineData(1.5)]
-    public void The_right_panel_fits_at_every_scale(double scale)
+    [InlineData(1.5)]   // the menu is shortened on a 1080-line screen: only there the photo gives way too
+    public void The_right_panel_fits_at_every_scale_on_a_1080_line_screen(double scale)
     {
         double panel = For(scale).GridHeight + TopPadding + BottomPadding + SearchBox + HeaderLine + 2 * RowSpacing;
-        double content = RailTop + MenuLayout.AvatarRing + PictureGap + NameLine + NameMargin + 10 * PlaceRow + RailSpacing + BottomRow + RailBottom;
+        foreach (bool clock in new[] { false, true })
+            Assert.True(RailSpare(panel, clock) >= 0, $"{RailSpare(panel, clock):0.#} px spare at {scale:P0}, clock {clock}");
+    }
 
-        Assert.True(content <= panel, $"right panel content {content} px, panel {panel:0} px at {scale:P0}");
+    [Fact]
+    public void Dividers_separate_the_folders_the_system_links_and_the_tools()
+    {
+        var xaml = File.ReadAllText(Path.Combine(SourceDir(), "..", "Porta", "MenuWindow.xaml"));
+        var order = new[] { "\"UserFolderRow\"", "\"FoldersDivider\"", "\"PcContent\"", "\"SettingsContent\"", "\"SystemDivider\"", "\"RunContent\"", "\"WindowsUpdateRow\"" }
+            .Select(n => xaml.IndexOf("x:Name=" + n, StringComparison.Ordinal)).ToArray();
+        Assert.DoesNotContain(-1, order);
+        Assert.Equal(order.Order(), order);
     }
 
     [Fact]
@@ -186,8 +206,10 @@ public sealed class MenuLayoutTests
 
         Assert.Contains($"<ColumnDefinition Width=\"{MenuLayout.RightPaneWidth}\" />", xaml);
         Assert.Contains($"<Grid Padding=\"{side},{TopPadding},{side},{BottomPadding}\"", xaml);
-        Assert.Contains($"<Grid Padding=\"12,{RailTop},12,{RailBottom}\" RowSpacing=\"4\">", xaml);
-        Assert.Contains($"<StackPanel Spacing=\"{PictureGap}\" Margin=\"0,0,0,{NameMargin}\">", xaml);
+        var roomy = MenuLayout.FitRail(MenuLayout.MenuHeight, 0, clock: false);
+        Assert.Contains($"<Grid x:Name=\"Rail\" Padding=\"12,{roomy.Top},12,{roomy.Bottom}\" SizeChanged=\"Rail_SizeChanged\">", xaml);
+        Assert.Contains($"<StackPanel x:Name=\"AccountPanel\" Spacing=\"{roomy.PictureGap}\" Margin=\"0,0,0,{roomy.NameGap}\">", xaml);
+        Assert.Contains($"<Setter Property=\"Margin\" Value=\"12,{roomy.DividerGap}\" />", xaml);
         Assert.Matches($"x:Name=\"PinnedScroller\" Margin=\"0,0,-{gutter},0\" Padding=\"0,0,{gutter},0\"", xaml);
         Assert.Matches($"MaximumRowsOrColumns=\"{MenuLayout.PinnedColumns}\" ItemWidth=\"\\d+\" ItemHeight=\"{MenuLayout.PinnedCellHeight}\"", xaml);
         Assert.Matches($"<Setter Property=\"Margin\" Value=\"{ItemMargin}\" />", xaml);

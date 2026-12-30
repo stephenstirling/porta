@@ -27,9 +27,9 @@ public sealed class IconQualityTests
     }
 
     [Theory]
-    [InlineData(1.0, 34, 24, 28)]
-    [InlineData(1.25, 43, 30, 35)]
-    [InlineData(1.5, 51, 36, 42)]
+    [InlineData(1.0, 40, 24, 28)]
+    [InlineData(1.25, 50, 30, 35)]
+    [InlineData(1.5, 60, 36, 42)]
     public void Icons_are_made_at_the_exact_pixel_size_they_are_drawn(double scale, int pinned, int row, int pathRow)
     {
         Assert.Equal(pinned, IconLoader.PixelsFor(MenuLayout.PinnedIconSize, scale));

@@ -113,14 +113,14 @@ public sealed class SleepButtonTests
         Assert.Contains("<Grid Width=\"18\" Height=\"18\">", power);
         Assert.Contains("<FontIcon Glyph=\"&#xE7E8;\" FontSize=\"14\" />", power);
         Assert.Contains("<FontIcon Glyph=\"&#xE708;\" FontSize=\"14\"", sleep);
-        Assert.Contains("<FontIcon Glyph=\"&#xF8A6;\" FontSize=\"14\" />", xaml);   // the settings (sliders) icon: the same size
 
         // The palette icon starts where the Documents icon does: panel padding 12 + button padding 12 = 24 px,
-        // and panel padding 12 + margin 3 + (32 - 14) / 2 inside the button = 24 px.
-        Assert.Contains("<Grid Padding=\"12,20,12,14\" RowSpacing=\"4\">", xaml);
+        // and panel padding 12 + margin 3 + (32 - 16) / 2 inside the button + 1.5 px clear inside the drawing = 24.5 px.
+        Assert.Contains("<Grid x:Name=\"Rail\" Padding=\"12,18,12,14\"", xaml);
+        Assert.Contains("Data=\"M1.5,3.5 ", xaml);
         Assert.Contains("<Setter Property=\"Padding\" Value=\"12,0\" />", xaml);
         Assert.Matches("Width=\"32\" Height=\"32\" Margin=\"3,0,0,0\" HorizontalAlignment=\"Left\" VerticalAlignment=\"Center\"", xaml);
-        Assert.Equal(12 + 12, 12 + 3 + (32 - 14) / 2);
+        Assert.Equal(12 + 12, 12 + 3 + (32 - 16) / 2 + 1.5, 0.5);
 
         // The pill ends at the panel's right margin, on the same centre line as the palette button.
         Assert.Contains("<StackPanel Grid.Column=\"2\" Orientation=\"Horizontal\" Spacing=\"4\" HorizontalAlignment=\"Right\" VerticalAlignment=\"Center\">", xaml);
