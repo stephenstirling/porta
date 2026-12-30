@@ -41,16 +41,10 @@ public sealed partial class SettingsWindow
         return words;
     }
 
-    private static Grid Beside(FrameworkElement words, FrameworkElement control)
+    private static SettingRow Beside(FrameworkElement words, FrameworkElement control)
     {
-        var grid = new Grid { ColumnSpacing = 20 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         control.VerticalAlignment = VerticalAlignment.Center;
-        Grid.SetColumn(control, 1);
-        grid.Children.Add(words);
-        grid.Children.Add(control);
-        return grid;
+        return new(words, control);
     }
 
     private static Button MakeButton(string text, Action click, string? name = null)
@@ -61,9 +55,9 @@ public sealed partial class SettingsWindow
         return button;
     }
 
-    private static StackPanel Side(params UIElement[] controls)
+    private static WrapRow Side(params UIElement[] controls)
     {
-        var side = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var side = new WrapRow(8);
         foreach (var control in controls) side.Children.Add(control);
         return side;
     }
@@ -91,7 +85,7 @@ public sealed partial class SettingsWindow
         switch (setting.Kind)
         {
             case SettingKind.Switch:
-                var toggle = new ToggleSwitch { OnContent = "On", OffContent = "Off", MinWidth = 84, Width = 84, IsOn = Saved<bool>() };
+                var toggle = new ToggleSwitch { OnContent = "On", OffContent = "Off", MinWidth = 84, IsOn = Saved<bool>() };
                 toggle.Toggled += (_, _) => Change(setting, toggle.IsOn);
                 return (toggle, toggle, () => toggle.IsOn = Saved<bool>());
             case SettingKind.Slider:
@@ -124,7 +118,7 @@ public sealed partial class SettingsWindow
 
     private (FrameworkElement, Control, Action?) ModeStrip(Setting setting)
     {
-        var strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Padding = new Thickness(2) };
+        var strip = new WrapRow(2) { Margin = new Thickness(2) };
         string[] glyphs = ["\uE708", "\uE706", "\uE770"];
         var buttons = setting.Choices.Select((choice, i) =>
         {
@@ -376,9 +370,9 @@ public sealed partial class SettingsWindow
     {
         var list = new ListView { SelectionMode = ListViewSelectionMode.None, MaxHeight = 220 };
         var empty = new TextBlock { Text = "No folders excluded.", Opacity = 0.7, Margin = new Thickness(0, 4, 0, 4) };
-        var input = new TextBox { PlaceholderText = @"Folder path, for example D:\Private", Width = 330 };
+        var input = new TextBox { PlaceholderText = @"Folder path, for example D:\Private" };
         var add = new Button { Content = "Add" };
-        var message = new TextBlock { FontSize = 12, Foreground = new SolidColorBrush(Microsoft.UI.Colors.OrangeRed) };
+        var message = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Microsoft.UI.Colors.OrangeRed) };
 
         void Refresh()
         {
@@ -427,7 +421,10 @@ public sealed partial class SettingsWindow
         input.KeyDown += (_, k) => { if (k.Key == VirtualKey.Enter) { TryAdd(); k.Handled = true; } };
         Refresh();
 
-        var inputRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var inputRow = new Grid { ColumnSpacing = 8 };
+        inputRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        inputRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(add, 1);
         inputRow.Children.Add(input);
         inputRow.Children.Add(add);
         var content = new StackPanel { Spacing = 8 };
@@ -457,6 +454,7 @@ public sealed partial class SettingsWindow
     /// <summary>A small menu over a made-up wallpaper, with the glass as it is set: the window itself stays solid.</summary>
     private Line SampleLine(Setting setting)
     {
+        static TextBlock Fixed(TextBlock text) { text.IsTextScaleFactorEnabled = false; return text; } // a picture: its words don't grow with Windows' text
         Rgb[] wallpaper = [new(0xE0, 0xA3, 0x5C), new(0xC8, 0x65, 0x5A), new(0x5B, 0x7F, 0xB8), new(0x7F, 0xB7, 0xA3), new(0xF0, 0xEA, 0xD9)];
         double[] ends = [0.18, 0.34, 0.58, 0.78, 1];
         static Windows.UI.Color Opaque(Rgb c) => Windows.UI.Color.FromArgb(255, c.R, c.G, c.B);
@@ -473,7 +471,7 @@ public sealed partial class SettingsWindow
         var blur = new Border { Background = blurred };
         var tint = new Border();
         var (rail, left, right) = (new Border { Opacity = 1 }, new StackPanel { Padding = new Thickness(10) }, new StackPanel { Padding = new Thickness(12, 12, 8, 8), Spacing = 8 });
-        var search = new Border { Height = 20, CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 2, 10, 0), Child = new TextBlock { Text = "Search apps and files", FontSize = 10 } };
+        var search = new Border { Height = 20, CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 2, 10, 0), Child = Fixed(new() { Text = "Search apps and files", FontSize = 10 }) };
         left.Children.Add(search);
         var apps = new Grid { Margin = new Thickness(0, 12, 0, 0), RowSpacing = 9 };
         (string Name, string Glyph, Rgb Colour)[] made =
@@ -491,7 +489,7 @@ public sealed partial class SettingsWindow
                 Width = 24, Height = 24, CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(Opaque(made[i].Colour)),
                 Child = new FontIcon { Glyph = made[i].Glyph, FontSize = 12, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White) },
             });
-            app.Children.Add(new TextBlock { Text = made[i].Name, FontSize = 10, HorizontalAlignment = HorizontalAlignment.Center });
+            app.Children.Add(Fixed(new() { Text = made[i].Name, FontSize = 10, HorizontalAlignment = HorizontalAlignment.Center }));
             Grid.SetColumn(app, i % 3);
             Grid.SetRow(app, i / 3);
             apps.Children.Add(app);
@@ -529,7 +527,7 @@ public sealed partial class SettingsWindow
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Height = 20 };
                 row.Children.Add(colored ? MenuWindow.DrawIcon(icon, panel, light) : new FontIcon { Glyph = glyph, FontSize = 15, Width = 18 });
-                row.Children.Add(new TextBlock { Text = name, FontSize = 11, VerticalAlignment = VerticalAlignment.Center });
+                row.Children.Add(Fixed(new() { Text = name, FontSize = 11, VerticalAlignment = VerticalAlignment.Center }));
                 right.Children.Add(row);
             }
         }

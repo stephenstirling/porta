@@ -1,0 +1,86 @@
+using System.Collections;
+using System.Diagnostics;
+using System.Globalization;
+using System.Runtime.InteropServices;
+using Xunit;
+
+namespace Porta.Tests;
+
+/// <summary>
+/// Opens the real settings window and measures it (<see cref="LayoutCheck"/>): every section and a search, from the smallest
+/// size to maximized, with normal and larger text. Nothing may pass the window's edge or be cut off. It runs in a Porta.exe
+/// of its own that never gets as far as Porta's own code (no key hook, tray icon or settings file), on a desktop of its own,
+/// so nothing shows on the screen.
+/// </summary>
+public class SettingsLayoutTests
+{
+    [Fact]
+    public async Task Everything_stays_inside_the_settings_window_at_every_size()
+    {
+        // Windows' text size (2.25 is the most it offers) and the screen's scale.
+        (double Text, double Scale)[] looks = [(1, 1), (1, 1.25), (1, 1.5), (1.5, 1), (2.25, 1.5)];
+        var reports = await Task.WhenAll(looks.Select(look => Task.Run(() => Measure(look.Text, look.Scale))));
+        var problems = string.Join("\n", reports.SelectMany(r => r));
+        Assert.True(problems.Length == 0, problems);
+    }
+
+    private static List<string> Measure(double textSize, double scale)
+    {
+        var folder = Path.Combine(Path.GetTempPath(), $"porta-layout-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        try
+        {
+            Run(folder, textSize, scale);
+            var file = Path.Combine(folder, "report.txt");
+            var lines = File.Exists(file) ? File.ReadAllLines(file).ToList() : [];
+            if (!lines.Remove($"measured {LayoutCheck.Pages} pages")) lines.Add("it didn't get to the end");
+            return lines.ConvertAll(l => $"screen {scale * 100}%, text {textSize * 100}%: {l}");
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    private static void Run(string report, double textSize, double scale)
+    {
+        var name = "PortaLayout" + Guid.NewGuid().ToString("N");
+        var desktop = CreateDesktop(name, 0, 0, 0, 0x10000000 /* GENERIC_ALL */, 0);
+        Assert.True(desktop != 0, "no desktop: error " + Marshal.GetLastWin32Error());
+        try
+        {
+            var variables = Environment.GetEnvironmentVariables().Cast<DictionaryEntry>()
+                .ToDictionary(e => (string)e.Key, e => (string?)e.Value, StringComparer.OrdinalIgnoreCase);
+            variables["DOTNET_STARTUP_HOOKS"] = typeof(SettingsLayoutTests).Assembly.Location; // runs StartupHook, below, before Porta's Main
+            variables[LayoutCheck.ReportFolder] = report;
+            variables[LayoutCheck.TextSize] = textSize.ToString(CultureInfo.InvariantCulture);
+            variables[LayoutCheck.ScreenScale] = scale.ToString(CultureInfo.InvariantCulture);
+            var block = string.Concat(variables.OrderBy(v => v.Key, StringComparer.OrdinalIgnoreCase).Select(v => $"{v.Key}={v.Value}\0")) + "\0";
+            var start = new StartupInfo { Size = Marshal.SizeOf<StartupInfo>(), Desktop = @"WinSta0\" + name };
+            Assert.True(CreateProcess(Path.Combine(AppContext.BaseDirectory, "Porta.exe"), 0, 0, 0, false, 0x400 /* the variables are Unicode */,
+                block, AppContext.BaseDirectory, ref start, out var started), "couldn't start: error " + Marshal.GetLastWin32Error());
+            using (var process = Process.GetProcessById(started.Id))
+                if (!process.WaitForExit(90_000)) process.Kill(); // the one started here
+            CloseHandle(started.Thread);
+            CloseHandle(started.Process);
+        }
+        finally { CloseDesktop(desktop); }
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct StartupInfo
+    {
+        public int Size;
+        public string? Reserved, Desktop, Title;
+        public int X, Y, Width, Height, CharsX, CharsY, Fill, Flags;
+        public short Show, Reserved2Size;
+        public nint Reserved2, Input, Output, Error;
+    }
+
+    private struct ProcessInfo { public nint Process, Thread; public int Id, ThreadId; }
+
+    [DllImport("user32.dll", EntryPoint = "CreateDesktopW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern nint CreateDesktop(string name, nint device, nint mode, int flags, uint access, nint security);
+    [DllImport("user32.dll")] private static extern bool CloseDesktop(nint desktop);
+    [DllImport("kernel32.dll")] private static extern bool CloseHandle(nint handle);
+    [DllImport("kernel32.dll", EntryPoint = "CreateProcessW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool CreateProcess(string exe, nint line, nint process, nint thread, bool inherit, int flags,
+        string environment, string folder, ref StartupInfo start, out ProcessInfo started);
+}

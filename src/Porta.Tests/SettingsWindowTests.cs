@@ -165,6 +165,8 @@ public class SettingsWindowTests
             Assert.Equal(7, m.Groups[1].Length); // no see-through part
         Assert.DoesNotContain("SystemBackdrop", xaml + Source("SettingsWindow.xaml.cs"));
         Assert.Contains("<KeyboardAccelerator Key=\"F\" Modifiers=\"Control\"", xaml);
+        Assert.Contains("KeyboardAcceleratorPlacementMode=\"Hidden\"", xaml); // no "Ctrl+F" tooltip over the page
+        Assert.Contains("x:Name=\"SearchHint\" Text=\"Ctrl+F\"", xaml);
         var code = Source("SettingsWindow.xaml.cs");
         Assert.Contains("RaiseNotificationEvent(", code); // the number of settings found
         Assert.Contains("AutomationHeadingLevel.Level1", code);

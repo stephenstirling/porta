@@ -42,7 +42,7 @@ public sealed partial class SettingsWindow : Window
         SetTitleBar(Bar);
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Porta.ico"));
-        Bar.IconSource = new ImageIconSource { ImageSource = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", "Porta-256.png"))) { DecodePixelWidth = 32 } };
+        BarIcon.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", "Porta-256.png"))) { DecodePixelWidth = 32 };
 
         _saveSoon = DispatcherQueue.CreateTimer();
         _saveSoon.Interval = TimeSpan.FromMilliseconds(400);
@@ -50,7 +50,10 @@ public sealed partial class SettingsWindow : Window
         _saveSoon.Tick += (_, _) => App.Settings.Save();
 
         Root.ActualThemeChanged += (_, _) => { FollowTitleBarTheme(); Refresh(); };
-        Root.SizeChanged += (_, e) => SearchBox.Width = Math.Clamp(e.NewSize.Width - 360, 160, 420); // the title bar doesn't stretch it
+        Root.SizeChanged += (_, _) => FitTitleBar();
+        Root.Loaded += (_, _) => FitTitleBar();
+        Nav.DisplayModeChanged += (_, _) => FitTitleBar();
+        SearchArea.SizeChanged += (_, _) => LetSearchBeClicked();
         FollowTheme();
         foreach (var section in SettingsList.Sections)
         {
@@ -59,12 +62,18 @@ public sealed partial class SettingsWindow : Window
             Nav.MenuItems.Add(item);
         }
         Nav.SelectedItem = Nav.MenuItems[0];
+        FitSections();
 
         RestorePlace();
         AppWindow.Changed += (_, e) => { if (e.DidPositionChange || e.DidSizeChange || e.DidPresenterChange) RememberPlace(); };
         AppWindow.Closing += (_, _) => SaveTypedText(); // the box being typed in never loses focus when its window closes
         // Back from Windows' Startup settings, or Integra was just installed: those notes may have changed.
-        Activated += (_, e) => { if (e.WindowActivationState != WindowActivationState.Deactivated) Refresh(); };
+        Activated += (_, e) => 
+        {
+            bool front = e.WindowActivationState != WindowActivationState.Deactivated;
+            BarTitle.Opacity = front ? 1 : 0.6;
+            if (front) Refresh();
+        };
         Closed += (_, _) =>
         {
             _closed = true;
@@ -111,6 +120,57 @@ public sealed partial class SettingsWindow : Window
         ShowPage();
     }
 
+    // ---------- Fitting the window ----------
+
+    /// <summary>The section list is wide enough for its names in Windows' text size, and only icons when the page needs the room.</summary>
+    private void FitSections()
+    {
+        double names = Nav.MenuItems.OfType<NavigationViewItem>().Max(i => TextWidth((string)i.Content, i.FontSize));
+        Nav.OpenPaneLength = Math.Max(204, Math.Ceiling(names) + 76); // the icon before the name, and room after it
+        Nav.ExpandedModeThresholdWidth = Nav.OpenPaneLength + 476;
+    }
+
+    /// <summary>
+    /// Starts the search box where the page starts, as wide as Windows' own buttons allow. Worked out from the section list's
+    /// width, not from where the page is on screen: that moves while the list opens and closes.
+    /// </summary>
+    private void FitTitleBar()
+    {
+        if (_closed || Root.XamlRoot is null) return;
+        double sections = Nav.DisplayMode == NavigationViewDisplayMode.Expanded ? Nav.OpenPaneLength : Nav.CompactPaneLength;
+        double left = sections + 1 + Page.Padding.Left; // 1: the list's edge
+        double buttons = AppWindow.TitleBar.RightInset / Root.XamlRoot.RasterizationScale + 48; // and room to drag the window by
+        SearchArea.Margin = new Thickness(left, 0, 0, 0);
+        SearchArea.Width = Math.Clamp(Root.ActualWidth - left - buttons, 120, 420);
+        BarTitle.Visibility = BarTitle.Margin.Left + TextWidth(BarTitle.Text, BarTitle.FontSize) + 8 <= left ? Visibility.Visible : Visibility.Collapsed;
+        ShowSearchHint();
+        DispatcherQueue.TryEnqueue(LetSearchBeClicked); // once it has its new place
+    }
+
+    /// <summary>The title bar drags the window; the search box in it takes clicks itself.</summary>
+    private void LetSearchBeClicked()
+    {
+        if (_closed || Root.XamlRoot is null) return;
+        double scale = Root.XamlRoot.RasterizationScale;
+        var box = SearchArea.TransformToVisual(Root).TransformBounds(new(0, 0, SearchArea.ActualWidth, SearchArea.ActualHeight));
+        Microsoft.UI.Input.InputNonClientPointerSource.GetForWindowId(AppWindow.Id).SetRegionRects(Microsoft.UI.Input.NonClientRegionKind.Passthrough,
+            [new((int)(box.X * scale), (int)(box.Y * scale), (int)Math.Ceiling(box.Width * scale), (int)Math.Ceiling(box.Height * scale))]);
+    }
+
+    /// <summary>"Ctrl+F" shows in the empty box, when there is room beside "Search settings".</summary>
+    private void ShowSearchHint()
+    {
+        double words = TextWidth(SearchBox.PlaceholderText, SearchBox.FontSize) + TextWidth(SearchHint.Text, SearchHint.FontSize);
+        SearchHint.Visibility = SearchBox.Text.Length == 0 && SearchArea.Width - words > 70 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static double TextWidth(string text, double size)
+    {
+        var block = new TextBlock { Text = text, FontSize = size };
+        block.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
+        return block.DesiredSize.Width;
+    }
+
     // ---------- Pages and search ----------
 
     private void Nav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs e)
@@ -125,6 +185,7 @@ public sealed partial class SettingsWindow : Window
     private void SearchBox_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs e)
     {
         if (_closed) return;
+        ShowSearchHint();
         if (Query.Length == 0)
         {
             if (Nav.SelectedItem is null) Nav.SelectedItem = Nav.MenuItems[Array.IndexOf(SettingsList.Sections, _section)];
@@ -156,14 +217,14 @@ public sealed partial class SettingsWindow : Window
             var found = SettingsList.Find(Query, App.Settings.Current);
             AddHeading("Search results", CountText(found.Sum(f => f.Settings.Count)));
             foreach (var (section, settings) in found) AddCard(section.Name, settings);
-            if (found.Count == 0) Page.Children.Add(new TextBlock { Text = "No setting matches. Try a shorter word." });
+            if (found.Count == 0) Page.Children.Add(new TextBlock { Text = "No setting matches. Try a shorter word.", TextWrapping = TextWrapping.Wrap });
         }
         Refresh();
     }
 
     private void AddHeading(string title, string about)
     {
-        var heading = new TextBlock { Text = title, FontSize = 24, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
+        var heading = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap, FontSize = 24, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
         AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level1);
         Page.Children.Add(heading);
         var line = Note(about);
@@ -176,7 +237,7 @@ public sealed partial class SettingsWindow : Window
     {
         if (title is not null)
         {
-            var heading = new TextBlock { Text = title, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Margin = new Thickness(0, 14, 0, 6) };
+            var heading = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Margin = new Thickness(0, 14, 0, 6) };
             AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level2);
             Page.Children.Add(heading);
         }
