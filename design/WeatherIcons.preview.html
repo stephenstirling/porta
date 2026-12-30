@@ -217,7 +217,7 @@ function art(kind,day,mode,px){
     glow(x,y,end*1.12,L?'#FFB52E':'#FFC23A',L?.34:.36);
     const count=big?16:8,w=Math.max(.72,r*(big?.075:.135)),gap=Math.max(big?0:1.1,r*.17)+r; let d='';
     for(let i=0;i<count;i++){const a=i*2*Math.PI/count,e=i%2?gap+(end-gap)*(big?.55:.78):end;d+=`M${at(x,y,a,gap,-w)} L${at(x,y,a,e,-w*.45)} L${at(x,y,a,e,w*.45)} L${at(x,y,a,gap,w)} Z `}
-    path(d,L?lin([[0,'#D98200'],[1,'#B86500']]):lin([[0,'#FFE07A'],[1,'#FFB52E']]));
+    path(d,L?lin([[0,'#C87300'],[1,'#B86500']]):lin([[0,'#FFE07A'],[1,'#FFB52E']]));
     if(L)path(oval(x,y,r+Math.max(.5,r*.03)),edge);
     path(oval(x,y,L?r-Math.max(.45,r*.03):r),rad(L?[[0,'#FFF3B8'],[.4,'#FFD95C'],[.78,'#FFC03A'],[1,'#F09A1C']]:[[0,'#FFFAD6'],[.38,'#FFE06A'],[.76,'#FFC036'],[1,'#F3931B']],.34,.3,.78));
     // the shaded side, a crescent at the lower right
@@ -267,7 +267,7 @@ function art(kind,day,mode,px){
   }
   function drop(ux,uy,uh){
     const h=Math.max(4.6,uh*px),k=h/14.8,x=ux*px,y=uy*px,p=(a,b)=>f(a*k)+','+f(b*k),tr=`translate(${f(x)} ${f(y)}) rotate(13)`;
-    path(`M0,0 C${p(1.6,4.4)} ${p(4.6,7)} ${p(4.6,10.2)} A${f(4.6*k)},${f(4.6*k)} 0 0 1 ${p(-4.6,10.2)} C${p(-4.6,7)} ${p(-1.6,4.4)} 0,0 Z`,L?lin([[0,'#5AA0E4'],[1,'#1C5A9C']]):lin([[0,'#D3EAFF'],[.5,'#82BCF5'],[1,'#4A90DE']]),undefined,tr);
+    path(`M0,0 C${p(1.6,4.4)} ${p(4.6,7)} ${p(4.6,10.2)} A${f(4.6*k)},${f(4.6*k)} 0 0 1 ${p(-4.6,10.2)} C${p(-4.6,7)} ${p(-1.6,4.4)} 0,0 Z`,L?lin([[0,'#3E85CE'],[1,'#1C5A9C']]):lin([[0,'#D3EAFF'],[.5,'#82BCF5'],[1,'#4A90DE']]),undefined,tr);
     if(h>=9)path(oval(-1.7*k,9.6*k,1.1*k,2.3*k),'#FFFFFF',L?.55:.75,tr);
   }
   function flake(ux,uy,ur){
@@ -279,7 +279,7 @@ function art(kind,day,mode,px){
   function bolt(ux,uy,uh){
     const k=uh*px/40,x=ux*px,y=uy*px,p=(a,b)=>f(x+a*k)+','+f(y+b*k);
     if(px>=36)glow(x-1*k,y+20*k,24*k,L?'#E59A10':'#FFD65A',L?.22:.34);
-    path(`M${p(3,0)} L${p(-14,21)} H${f(x-2*k)} L${p(-9,40)} L${p(15,15)} H${f(x+2.5*k)} L${p(11,0)} Z`,L?lin([[0,'#E39A12'],[1,'#9A5F06']]):lin([[0,'#FFF3B0'],[.5,'#FFD552'],[1,'#F5A21E']]));
+    path(`M${p(3,0)} L${p(-14,21)} H${f(x-2*k)} L${p(-9,40)} L${p(15,15)} H${f(x+2.5*k)} L${p(11,0)} Z`,L?lin([[0,'#C07A0A'],[1,'#9A5F06']]):lin([[0,'#FFF3B0'],[.5,'#FFD552'],[1,'#F5A21E']]));
     if(k>=.33)path(`M${p(3,0)} L${p(-14,21)} H${f(x-8*k)} L${p(7,0)} Z`,'#FFFFFF',L?.35:.6);
   }
   const back=(y=.6)=>cloud(.34,y,.64,'back');
