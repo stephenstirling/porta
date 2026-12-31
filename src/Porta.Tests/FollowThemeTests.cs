@@ -65,7 +65,7 @@ public sealed class FollowThemeTests
     public void Changes_apply_live_and_the_glass_keeps_its_tint_and_opacity()
     {
         var code = Source("MenuWindow.xaml.cs");
-        Assert.Contains("_uiSettings.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(FollowWindowsTheme);", code);
+        Assert.Contains("_uiSettings.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(() => { FollowWindowsTheme(); ApplyAccent(); });", code);
         Assert.Contains("if (Root.RequestedTheme != theme) Root.RequestedTheme = theme;", code);
         // Dialogs open in the menu's own theme.
         Assert.Equal(Regex.Matches(code, "new ContentDialog").Count, Regex.Matches(code, "RequestedTheme = Root.ActualTheme").Count);

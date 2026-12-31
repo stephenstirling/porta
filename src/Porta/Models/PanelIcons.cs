@@ -176,9 +176,9 @@ public static class PanelIcons
 
     private static double Luminance(Rgb c) => Readability.Luminance([c.R / 255.0, c.G / 255.0, c.B / 255.0]);
 
-    internal static Rgb From(int hex) => new((byte)(hex >> 16), (byte)(hex >> 8), (byte)hex);
+    public static Rgb From(int hex) => new((byte)(hex >> 16), (byte)(hex >> 8), (byte)hex);
 
-    internal static Rgb Mix(Rgb a, Rgb b, double share)
+    public static Rgb Mix(Rgb a, Rgb b, double share)
     {
         byte mix(byte x, byte y) => (byte)Math.Round(x + (y - x) * share);
         return new(mix(a.R, b.R), mix(a.G, b.G), mix(a.B, b.B));

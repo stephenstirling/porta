@@ -52,6 +52,7 @@ public sealed partial class MenuWindow
         {
             // Appearance
             case nameof(PortaSettings.Theme): FollowWindowsTheme(); break;
+            case nameof(PortaSettings.AccentColor): ApplyAccent(); break;
             case nameof(PortaSettings.GlassTint):
             case nameof(PortaSettings.GlassOpacity):
             case nameof(PortaSettings.GlassBlur): ApplyGlassSettings(); break;
@@ -101,7 +102,7 @@ public sealed partial class MenuWindow
                 if (s.SearchRecentFiles) RecentItems.Enable(); else StopRecentFiles();
                 RefreshQuickRows(); // also re-lays out the "nothing matches" message
                 break;
-            case SettingsList.ExcludeFolders: RefreshPathRows(); break;
+            case SettingsList.ExcludeFolders: RefreshRecent(); RefreshPathRows(); break;
             case nameof(PortaSettings.SearchArchiveContents): RefreshArchiveRows(); break;
             case nameof(PortaSettings.SearchEpicLibrary): break; // read by the next search
             case nameof(PortaSettings.SearchBattleNetGames):
