@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml;
 
 namespace Porta.Models;
 
-public enum WeatherKind { Clear, PartlyCloudy, Cloudy, Fog, Drizzle, Rain, Snow, Storm }
+public enum WeatherKind { Clear, MostlySunny, PartlyCloudy, Cloudy, Fog, Drizzle, Showers, Rain, HeavyRain, SnowShowers, Snow, HeavySnow, Storm }
 
 public enum TemperatureUnit { Fahrenheit, Celsius }
 
@@ -41,11 +41,16 @@ public static class WeatherText
     public static WeatherKind KindFor(int code) => code switch
     {
         0 => WeatherKind.Clear,
-        1 or 2 => WeatherKind.PartlyCloudy,
+        1 => WeatherKind.MostlySunny,
+        2 => WeatherKind.PartlyCloudy,
         45 or 48 => WeatherKind.Fog,
         >= 51 and <= 57 => WeatherKind.Drizzle,
-        (>= 61 and <= 67) or (>= 80 and <= 82) => WeatherKind.Rain,
-        (>= 71 and <= 77) or 85 or 86 => WeatherKind.Snow,
+        65 or 67 or 82 => WeatherKind.HeavyRain,
+        >= 61 and <= 66 => WeatherKind.Rain,
+        80 or 81 => WeatherKind.Showers,
+        75 or 86 => WeatherKind.HeavySnow,
+        >= 71 and <= 77 => WeatherKind.Snow,
+        85 => WeatherKind.SnowShowers,
         >= 95 and <= 99 => WeatherKind.Storm,
         _ => WeatherKind.Cloudy, // 3 (overcast) and anything new
     };
@@ -54,7 +59,7 @@ public static class WeatherText
     public static string Words(int code, bool isDay) => code switch
     {
         0 => isDay ? "Sunny" : "Clear",
-        1 => "Mostly clear",
+        1 => isDay ? "Mostly sunny" : "Mostly clear",
         2 => "Partly cloudy",
         3 => "Cloudy",
         45 or 48 => "Fog",
@@ -64,18 +69,20 @@ public static class WeatherText
         63 => "Rain",
         65 => "Heavy rain",
         66 or 67 => "Freezing rain",
-        >= 80 and <= 82 => "Showers",
+        80 or 81 => "Showers",
+        82 => "Heavy showers",
         71 => "Light snow",
         73 => "Snow",
         75 => "Heavy snow",
         77 => "Snow grains",
-        85 or 86 => "Snow showers",
+        85 => "Snow showers",
+        86 => "Heavy snow showers",
         95 => "Thunderstorm",
         96 or 99 => "Thunderstorm, hail",
         _ => "Cloudy",
     };
 
-    /// <summary>The symbols for an 18 px icon box; at night, clear and partly cloudy use the moon.</summary>
+    /// <summary>The plain symbols ("Colored icons" off) for an 18 px icon box; at night, clear and partly cloudy use the moon.</summary>
     public static IReadOnlyList<IconLayer> Icon(WeatherKind kind, bool isDay)
     {
         var (light, lightTint) = isDay ? (Sun, WeatherTint.Sun) : (Moon, WeatherTint.Moon);
@@ -85,12 +92,12 @@ public static class WeatherText
         return kind switch
         {
             WeatherKind.Clear => [new(light, 18, Centre, Middle, lightTint)],
-            WeatherKind.PartlyCloudy => [new(light, isDay ? 11 : 10, Right, Top, lightTint), new(Cloud, 14, Left, Bottom, C)],
+            WeatherKind.MostlySunny or WeatherKind.PartlyCloudy => [new(light, isDay ? 11 : 10, Right, Top, lightTint), new(Cloud, 14, Left, Bottom, C)],
             WeatherKind.Fog => [new(Waves, 15, Centre, Middle, WeatherTint.Fog)],
             WeatherKind.Drizzle => [new(Cloud, 15, Centre, Top, C), new(Drop, 5, Centre, Bottom, WeatherTint.Rain)],
-            WeatherKind.Rain => [new(Cloud, 15, Centre, Top, C), new(Drop, 5, Centre, Bottom, WeatherTint.Rain, -2.5),
+            WeatherKind.Rain or WeatherKind.HeavyRain or WeatherKind.Showers => [new(Cloud, 15, Centre, Top, C), new(Drop, 5, Centre, Bottom, WeatherTint.Rain, -2.5),
                                  new(Drop, 5, Centre, Bottom, WeatherTint.Rain, 2.5)],
-            WeatherKind.Snow => [new(Cloud, 15, Centre, Top, C), new(Flake, 6, Centre, Bottom, WeatherTint.Snow)],
+            WeatherKind.Snow or WeatherKind.HeavySnow or WeatherKind.SnowShowers => [new(Cloud, 15, Centre, Top, C), new(Flake, 6, Centre, Bottom, WeatherTint.Snow)],
             WeatherKind.Storm => [new(Cloud, 15, Centre, Top, C), new(Bolt, 7, Centre, Bottom, WeatherTint.Bolt)],
             _ => [new(Cloud, 18, Centre, Middle, C)],
         };

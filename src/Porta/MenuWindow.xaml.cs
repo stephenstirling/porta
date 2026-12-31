@@ -1911,14 +1911,12 @@ public sealed partial class MenuWindow : Window
         var now = App.Settings.Current.ShowWeather ? WeatherService.Current : null;
         bool askForPlace = App.Settings.Current.ShowWeather && WeatherService.NeedsPlace;
         WeatherRow.Visibility = now is null && !askForPlace ? Visibility.Collapsed : Visibility.Visible;
-        WeatherIcon.Children.Clear();
         if (now is null)
         {
             RefreshOpenWeatherCard(); // nothing left to show in it
             if (!askForPlace) return;
             // Location off or refused and no ZIP code or city: the row asks for one.
-            WeatherIcon.Children.Add(_coloredIcons ? ColoredIcon(PanelIcons.Cloud) : WeatherIconPart(
-                new IconLayer(WeatherText.Cloud, 18, HorizontalAlignment.Center, VerticalAlignment.Center, WeatherTint.Cloud)));
+            ApplyWeatherIcon(WeatherKind.Cloudy, isDay: true);
             WeatherHeadline.Text = WeatherText.NoPlaceHeadline;
             WeatherDetails.Text = WeatherText.NoPlaceDetails;
             WeatherHighLow.Text = "";
@@ -1927,16 +1925,7 @@ public sealed partial class MenuWindow : Window
             return;
         }
 
-        var kind = WeatherText.KindFor(now.Report.Code);
-        if (_coloredIcons) WeatherIcon.Children.Add(ColoredIcon(PanelIcons.Weather(kind, now.Report.IsDay)));
-        else if (_highContrast)
-        {
-            // The same drawings as on the card, in the contrast theme's own colour.
-            var plain = CardIcon(PanelIcons.Weather(kind, now.Report.IsDay), PanelIcons.Box);
-            plain.Margin = new Thickness((PanelIcons.Slot - PanelIcons.Box) / 2);
-            WeatherIcon.Children.Add(plain);
-        }
-        else foreach (var layer in WeatherText.Icon(kind, now.Report.IsDay)) WeatherIcon.Children.Add(WeatherIconPart(layer));
+        ApplyWeatherIcon(WeatherText.KindFor(now.Report.Code), now.Report.IsDay);
         WeatherHeadline.Text = WeatherText.Headline(now.Report);
         var extra = ForecastText.Extra(now.Report, now.PlaceTime(DateTime.UtcNow), System.Globalization.CultureInfo.CurrentCulture);
         WeatherDetails.Text = extra?.Short ?? now.Place.Name;
@@ -1945,6 +1934,38 @@ public sealed partial class MenuWindow : Window
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WeatherRow,
             (alert is null ? "" : alert + ". ") + WeatherText.Spoken(now.Place.Name, now.Report) + (extra is null ? "" : ". " + extra.Spoken));
         RefreshOpenWeatherCard();
+    }
+
+    private (WeatherKind Kind, bool IsDay, bool Light, bool Colored, bool HighContrast, (Rgb, Rgb) Panel, double Scale)? _weatherIcon; // what is drawn now
+
+    /// <summary>
+    /// The row's picture: 34 px, centred under the icons above it or slightly further left, so it stays clear of the text. With
+    /// "Colored icons" off the plain one at its usual 18 px. Both hang over the same 18 px slot, so the text never moves.
+    /// </summary>
+    private void ApplyWeatherIcon(WeatherKind kind, bool isDay)
+    {
+        bool colored = App.Settings.Current.ColoredIcons;
+        var wanted = (kind, isDay, IsLight, colored, _highContrast, _panelColours, IconScale);
+        if (_weatherIcon == wanted) return; // the menu opened again and nothing changed
+        _weatherIcon = wanted;
+        WeatherIcon.Children.Clear();
+        if (!colored)
+        {
+            foreach (var layer in WeatherText.Icon(kind, isDay)) WeatherIcon.Children.Add(WeatherIconPart(layer));
+            return;
+        }
+        FrameworkElement icon;
+        double left = (PanelIcons.Slot - WeatherArt.RowSize) / 2, top = left, size = WeatherArt.RowSize;
+        if (_highContrast) icon = SimpleWeather(kind, isDay, size); // one colour, the contrast theme's own
+        else
+        {
+            int pixels = WeatherArt.Pixels(size, IconScale);
+            var picture = WeatherArt.For(kind, isDay, IsLight, _panelColours, pixels);
+            icon = DrawWeather(picture, pixels, IconScale);
+            (left, top, size) = (WeatherArt.RowLeft(picture, pixels, IconScale) / IconScale, WeatherArt.Centred(pixels, IconScale) / IconScale, pixels / IconScale);
+        }
+        icon.Margin = new Thickness(left, top, PanelIcons.Slot - size - left, PanelIcons.Slot - size - top);
+        WeatherIcon.Children.Add(icon);
     }
 
     /// <summary>

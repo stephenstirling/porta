@@ -111,7 +111,7 @@ public sealed class ForecastTests
         Assert.Equal("", ForecastText.Chance(5));
         Assert.Equal("", ForecastText.Chance(null));
         Assert.Equal("6 PM, Rain, 60°, 90% chance of rain or snow", ForecastText.SpokenHour(At(18, 63), Us));
-        Assert.Equal("Tomorrow, Cloudy, high 71°, low 51°, 20% chance of rain or snow", ForecastText.SpokenDay(forecast.Days[1], Now, Us));
+        Assert.Equal("Tomorrow, Cloudy, high 71°, low 51°, 20% chance of rain or snow", ForecastText.SpokenDay(forecast.Days[1], null, Now, Us));
     }
 
     [Fact]
@@ -132,18 +132,108 @@ public sealed class ForecastTests
     [InlineData(63, 30, 100, 63)]    // likely enough: rain
     [InlineData(63, 29, 100, 3)]     // cloud
     [InlineData(53, 22, 60, 2)]      // sun and cloud
+    [InlineData(53, 22, 30, 1)]      // mostly sunny
     [InlineData(73, 10, 10, 0)]      // sun
     [InlineData(95, 24, 85, 3)]
     [InlineData(95, 24, null, 3)]    // cloud cover not known
     [InlineData(63, null, 10, 63)]   // chance not known: nothing hidden
     [InlineData(2, 5, 100, 2)]       // not rain: as forecast
-    public void The_lists_draw_rain_snow_and_storms_only_from_30_percent(int code, int? chance, int? clouds, int shown)
+    public void The_hours_draw_rain_snow_and_storms_only_from_30_percent(int code, int? chance, int? clouds, int shown)
     {
         Assert.Equal(shown, ForecastText.Shown(code, chance, clouds));
-        var day = new DayForecast(Now.Date.AddDays(1), 70, 50, code, chance, clouds);
-        var forecast = Report(3, 60).Forecast! with { Days = [day], Hours = [new(Now.Date.AddHours(17), 60, code, true, chance, clouds)] };
-        Assert.Equal(day with { Code = shown }, ForecastText.NextDays(forecast, Now).Single()); // the percentage stays
-        Assert.Equal((shown, chance), (ForecastText.NextHours(forecast, Now, 3).Single().Code, ForecastText.NextHours(forecast, Now, 3).Single().Chance));
+        var forecast = Report(3, 60).Forecast! with { Hours = [new(Now.Date.AddHours(17), 60, code, true, chance, clouds)] };
+        Assert.Equal((shown, chance), (ForecastText.NextHours(forecast, Now, 3).Single().Code, ForecastText.NextHours(forecast, Now, 3).Single().Chance)); // the percentage stays
+    }
+
+    // ---------- Days ----------
+
+    private static readonly DateTime Tomorrow = Now.Date.AddDays(1);
+
+    /// <summary>Tomorrow hour by hour: light from 6 to 20, with the clouds given for the day and for the night.</summary>
+    private static HourForecast[] Hourly(int byDay, int byNight, Func<int, (int Code, int Chance)>? weather = null) =>
+        Enumerable.Range(0, 24).Select(h => new HourForecast(Tomorrow.AddHours(h), 60, weather?.Invoke(h).Code ?? 3, h is >= 6 and <= 20, weather?.Invoke(h).Chance ?? 0, h is >= 6 and <= 20 ? byDay : byNight)).ToArray();
+
+    private static DayForecast ShownDay(int code, int? chance, HourForecast[] hours) =>
+        ForecastText.NextDays(Report(3, 60).Forecast! with { Days = [new(Tomorrow, 70, 50, code, chance)], Hours = hours }, Now).Single();
+
+    [Theory]
+    [InlineData(12, 0)]
+    [InlineData(13, 1)]
+    [InlineData(37, 1)]
+    [InlineData(38, 2)]
+    [InlineData(74, 2)]
+    [InlineData(75, 3)]
+    public void A_dry_day_goes_by_its_clouds_between_sunrise_and_sunset(int clouds, int shown)
+    {
+        foreach (int night in new[] { 0, 100 }) // clouds at night don't count
+        {
+            Assert.Equal(shown, ShownDay(3, 5, Hourly(clouds, night)).Code);      // "cloudy" is only the day's cloudiest hour
+            Assert.Equal(shown, ShownDay(63, 29, Hourly(clouds, night)).Code);    // rain is unlikely
+            Assert.Equal(63, ShownDay(63, 30, Hourly(clouds, night)).Code);
+            Assert.Equal(63, ShownDay(63, null, Hourly(clouds, night)).Code);
+        }
+        Assert.Equal(2, ShownDay(2, 5, []).Code);  // no hours: as forecast
+        Assert.Equal(3, ShownDay(63, 10, []).Code);
+    }
+
+    [Fact]
+    public void Fog_is_drawn_only_for_a_day_that_is_mostly_foggy()
+    {
+        Assert.Equal(0, ShownDay(45, 0, Hourly(10, 10, h => (h < 9 ? 45 : 0, 0))).Code);
+        Assert.Equal(45, ShownDay(45, 0, Hourly(100, 10, h => (h < 18 ? 45 : 0, 0))).Code);
+    }
+
+    [Theory]
+    [InlineData(80, 90, 7, 11, "Morning", "Showers in the morning")]
+    [InlineData(95, 90, 12, 17, "Afternoon", "Thunderstorms in the afternoon")]
+    [InlineData(99, 90, 13, 14, "Afternoon", "Thunderstorms in the afternoon")]
+    [InlineData(73, 90, 18, 23, "Evening", "Snow in the evening")]
+    [InlineData(63, 90, 0, 5, "Before 6 AM", "Rain before 6 AM")]
+    [InlineData(63, 90, 2, 9, "Until noon", "Rain until noon")]
+    [InlineData(63, 90, 8, 15, "Until 6 PM", "Rain in the morning and afternoon")]
+    [InlineData(65, 90, 14, 20, "From noon", "Heavy rain in the afternoon and evening")]
+    [InlineData(80, 49, 19, 21, "Evening", "Possible showers in the evening")]
+    [InlineData(63, 90, 8, 20, null, null)]  // three quarters: most of the day
+    [InlineData(3, 90, 8, 9, null, null)]    // dry
+    public void A_day_says_when_its_rain_is_likely(int code, int chance, int from, int to, string? line, string? spoken)
+    {
+        var hours = Hourly(90, 90, h => h >= from && h <= to ? (code, chance) : (63, 20)); // the rest is too unlikely to count
+        Assert.Equal(line is null ? null : new DayTimes(line, spoken!), ForecastText.Times(new(Tomorrow, 70, 50, code, chance), hours, Us));
+    }
+
+    [Fact]
+    public void Times_with_a_gap_a_24_hour_clock_and_a_storm_within_rain()
+    {
+        DayTimes? times(int code, Func<int, (int, int)> hour, CultureInfo culture) => ForecastText.Times(new(Tomorrow, 70, 50, code, 80), Hourly(90, 90, hour), culture);
+        Assert.Equal(new DayTimes("On and off", "Rain in the morning and evening"), times(63, h => (h is 8 or 20 ? 63 : 3, 80), Us));
+        Assert.Equal("Before 06:00", times(63, h => (h < 5 ? 63 : 3, 80), German)!.Short);
+        Assert.Equal(new DayTimes("Afternoon", "Thunderstorms in the afternoon"), times(95, h => (h == 11 ? 63 : h == 13 ? 95 : 3, 80), Us)); // the storm's own time
+        Assert.Null(times(95, h => (h == 13 ? 95 : 63, 80), Us)); // wet nearly all day: "Afternoon" would read as dry before
+        var day = new DayForecast(Tomorrow, 70, 50, 80, 60);
+        Assert.Equal("Tomorrow, Showers in the morning, high 70°, low 50°, 60% chance of rain or snow", ForecastText.SpokenDay(day, new("Morning", "Showers in the morning"), Now, Us));
+        Assert.Contains("ToolTipService.SetToolTip(row, times.Spoken)", Source("MenuWindow.WeatherCard.cs"));
+    }
+
+    [Fact]
+    public void The_row_the_card_and_the_day_list_use_the_same_words_and_pictures()
+    {
+        var row = Source("MenuWindow.xaml.cs");
+        var card = Source("MenuWindow.WeatherCard.cs");
+        Assert.Contains("ApplyWeatherIcon(WeatherText.KindFor(now.Report.Code), now.Report.IsDay);", row);
+        Assert.Contains("CardIcon(kind, report.IsDay,", card);
+        Assert.Contains("CardIcon(WeatherText.KindFor(hour.Code), hour.IsDay, WeatherArt.ListSize)", card);
+        Assert.Contains("CardIcon(WeatherText.KindFor(day.Code), true, WeatherArt.ListSize)", card);
+        int[] codes = [0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99]; // all of Open-Meteo's
+        foreach (int code in codes) // each picture's word is in what is said for it
+        {
+            string? word = WeatherText.KindFor(code) switch
+            {
+                WeatherKind.Showers or WeatherKind.SnowShowers => "showers", WeatherKind.Rain or WeatherKind.HeavyRain => code == 82 ? "showers" : "rain",
+                WeatherKind.Snow or WeatherKind.HeavySnow => "snow", WeatherKind.Storm => "thunderstorm", WeatherKind.Fog => "fog", WeatherKind.Drizzle => "drizzle",
+                WeatherKind.MostlySunny => "mostly", WeatherKind.PartlyCloudy => "partly", WeatherKind.Clear => "sunny", _ => "cloudy",
+            };
+            Assert.Contains(word, WeatherText.Words(code, true), StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     [Fact]
@@ -190,28 +280,6 @@ public sealed class ForecastTests
         Assert.Same(fresh, WeatherService.Next(last, new(fresh, false), false, at.AddHours(1)));
     }
 
-    // ---------- The large pictures ----------
-
-    [Fact]
-    public void Every_picture_has_day_and_night_and_light_and_dark_versions_inside_its_box()
-    {
-        foreach (var kind in Enum.GetValues<WeatherKind>())
-        foreach (var light in new[] { false, true })
-        {
-            var day = WeatherPicture.For(kind, true, light);
-            var night = WeatherPicture.For(kind, false, light);
-            Assert.False(day.SequenceEqual(night), $"{kind} looks the same at night");
-            Assert.NotEqual(day[0].Fill.Colours, WeatherPicture.For(kind, true, !light)[0].Fill.Colours);
-            foreach (var part in day.Concat(night))
-            {
-                Assert.InRange(part.X, 0, 96);
-                Assert.InRange(part.Y, 0, 96);
-                Assert.Contains(part.Fill.Colours.Length, part.Fill.Round ? new[] { 3 } : [1, 2]);
-                Assert.Matches(new Regex(@"^F1( [MLHVACQZ][-\d., ]*)+$", RegexOptions.None), part.Data);
-            }
-        }
-    }
-
     // ---------- The card in the menu ----------
 
     [Fact]
@@ -230,7 +298,8 @@ public sealed class ForecastTests
         Assert.Contains("WeatherFlyout.Hide();", code); // the menu takes its card along
         Assert.Contains("Launcher.Open(WeatherService.ClickUrl(now.Place, App.Settings.Current.WebSearchEngine));", card);
         Assert.DoesNotContain("RefreshIfStaleAsync", card); // it opens with what is known and fetches nothing
-        Assert.Contains("_highContrast ? WeatherRow.Foreground", card);
+        Assert.Contains("if (_highContrast) return SimpleWeather(", card);
+        Assert.DoesNotContain("CardTemperature.Foreground", card + Source("MenuWindow.WeatherAlerts.cs")); // out of date until the card opens
     }
 
     [Fact]
