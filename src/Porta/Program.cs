@@ -34,7 +34,8 @@ public static class Program
             }
             catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or FileNotFoundException)
             {
-                Services.Log.Write("couldn't open Explorer search activation: " + ex.Message);
+                // Not the message: it repeats the path.
+                Services.Log.Write($"couldn't open Explorer search activation: error 0x{ex.HResult:X8}");
                 return 1;
             }
         }

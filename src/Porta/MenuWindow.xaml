@@ -322,7 +322,7 @@
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" ToolTipService.ToolTip="{x:Bind FullPath}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="Open" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,4,0"
+                        <TextBlock Text="{x:Bind ActionText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,4,0"
                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                         <Grid>
                             <HyperlinkButton Content="Show in folder" FontSize="12" Padding="6,2" Click="ShowInFolder_Click" />
@@ -333,6 +333,37 @@
                 </Grid>
             </DataTemplate>
 
+            <!-- The file or folder whose path was typed: its actions are below it, so that a long path has the whole width -->
+            <DataTemplate x:Key="TypedPathTemplate" x:DataType="m:PathEntry">
+                <Grid ColumnSpacing="12" Padding="0,8,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="32" Height="32" VerticalAlignment="Top" Margin="0,2,0,0">
+                        <Border CornerRadius="8" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
+                            <TextBlock Text="{x:Bind Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Image Source="{x:Bind Icon, Mode=OneWay}" Width="28" Height="28" />
+                    </Grid>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind FullPath}" FontSize="12" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <StackPanel Orientation="Horizontal" Spacing="4" Margin="-6,2,0,0">
+                            <Grid Visibility="{x:Bind FolderVisibility}">
+                                <HyperlinkButton Content="Show in folder" FontSize="12" Padding="6,2" Click="ShowInFolder_Click" ToolTipService.ToolTip="Ctrl+Enter" />
+                                <Border CornerRadius="4" BorderThickness="2" BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                                        IsHitTestVisible="False" Visibility="{x:Bind SecondaryVisibility, Mode=OneWay}" />
+                            </Grid>
+                            <HyperlinkButton Content="Copy path" FontSize="12" Padding="6,2" Click="CopyPath_Click" ToolTipService.ToolTip="Ctrl+Shift+C" />
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{x:Bind ActionText}" FontWeight="SemiBold" VerticalAlignment="Top" Margin="0,8,4,0"
+                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                </Grid>
+            </DataTemplate>
 
             <!-- One Windows tool, Settings page or power action in search -->
             <DataTemplate x:Key="SystemRowTemplate" x:DataType="m:SystemEntry">
@@ -649,6 +680,20 @@
                                 <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="Transparent" />
                                 <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="Transparent" />
                             </StackPanel.Resources>
+                            <!-- A typed file or folder path: these are then the only rows (MenuWindow.TypedPath.cs) -->
+                            <StackPanel x:Name="TypedSection" Visibility="Collapsed" Spacing="4">
+                                <TextBlock x:Name="TypedStatus" Margin="6,4,6,2" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="TypedList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Path_ItemClick"
+                                          ItemTemplate="{StaticResource TypedPathTemplate}" ContainerContentChanging="SearchRow_ContainerContentChanging"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                                <TextBlock x:Name="InsideHeader" FontSize="11" Margin="6,4,0,0" TextWrapping="Wrap"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ListView x:Name="InsideList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Path_ItemClick"
+                                          ItemTemplate="{StaticResource PathRowTemplate}" ContainerContentChanging="SearchRow_ContainerContentChanging"
+                                          ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+                            </StackPanel>
+
                             <!-- A calculation or conversion: one row, always on top ("Quick answers" turns it off) -->
                             <ListView x:Name="QuickList" Visibility="Collapsed" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Quick_ItemClick"
                                       ItemTemplate="{StaticResource QuickRowTemplate}"

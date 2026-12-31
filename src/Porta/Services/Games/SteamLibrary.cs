@@ -113,8 +113,9 @@ public static partial class SteamLibrary
 
     public static async Task<List<GameEntry>> SearchStoreAsync(string term, ISet<string> installedIds, CancellationToken ct)
     {
+        if (!SearchText.MayGoOnline(term)) return [];
         var cc = RegionInfo.CurrentRegion.TwoLetterISORegionName;
-        var url = $"https://store.steampowered.com/api/storesearch/?term={Uri.EscapeDataString(term)}&l=english&cc={cc}";
+        var url = $"https://store.steampowered.com/api/storesearch/?term={SearchText.ForWeb(term)}&l=english&cc={cc}";
         var result = await Http.GetFromJsonAsync<StoreSearch>(url, ct).ConfigureAwait(false);
         // Steam's search is loose ("red dead" also returns unrelated games); keep names containing the whole phrase.
         var phrase = Simplify(term);

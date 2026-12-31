@@ -135,6 +135,8 @@ public sealed partial class MenuWindow : Window
         ApplyLayoutSettings();
         ShowForumLabels();
         PathsList.ItemsSource = _paths;
+        TypedList.ItemsSource = _typed;
+        InsideList.ItemsSource = _inside;
         ArchiveList.ItemsSource = _archives;
         if (App.Settings.Current.SearchRecentFiles) RecentItems.Enable();
         RecentItems.Loaded += () => DispatcherQueue.TryEnqueue(RefreshPathRows); // the list was rebuilt: show new matches
@@ -1085,6 +1087,8 @@ public sealed partial class MenuWindow : Window
         _web.Clear();
         QuickList.Visibility = Visibility.Collapsed;
         WebList.Visibility = Visibility.Collapsed;
+        var kind = SearchText.KindOf(query);
+        if (kind != SearchKind.Path) ForgetTypedPath();
         if (query.Length == 0)
         {
             ShowPanel(_showingAllApps ? AllAppsZoom : PinnedPanel);
@@ -1111,6 +1115,18 @@ public sealed partial class MenuWindow : Window
             return;
         }
 
+        // A path goes nowhere but this PC, and neither does one that "?" may take to the web until its row is used.
+        if (kind is SearchKind.Path or SearchKind.WebOnly)
+        {
+            _games.Clear();
+            _results.Clear();
+            _system.Clear();
+            if (kind == SearchKind.Path) _ = ShowTypedPathAsync(query);
+            else AddAskedWebRow(SearchText.WebTerm(query));
+            UpdateSearchSections(query);
+            return;
+        }
+
         // Games first: installed games from every launcher.
         _games.Clear();
         var games = query.Length >= 2 ? App.Games.Search(query) : [];
@@ -1133,7 +1149,7 @@ public sealed partial class MenuWindow : Window
         }
 
         // Epic covers: only for the results on screen.
-        foreach (var g in _games) EpicCoverCache.Request(g);
+        if (kind == SearchKind.Normal) foreach (var g in _games) EpicCoverCache.Request(g);
 
         // App results, minus the shortcuts for games already shown above.
         _results.Clear();
@@ -1159,12 +1175,17 @@ public sealed partial class MenuWindow : Window
         if (query.Length >= 2 && App.Settings.Current.SearchBattleNetGames)
             foreach (var g in BattleNetCatalog.Search(query, App.Games.Games, _games)) _battleNet.Add(g);
 
-        AddQuickAnswer(query);
-        AddWebRow(query);
-        AddSiteSearchRows(query);
+        bool online = kind == SearchKind.Normal; // not with a path among the words
+        if (online)
+        {
+            AddQuickAnswer(query);
+            AddWebRow(query);
+            AddSiteSearchRows(query);
+        }
 
         UpdateSearchSections(query); // also puts the highlight on the top row
         _ = AddArchiveRowsAsync(query);
+        if (!online) return;
         _ = LoadBattleNetPicturesAsync(); // after the text is up
 
         if (query.Length >= 3)
@@ -1194,7 +1215,7 @@ public sealed partial class MenuWindow : Window
         BattleNetSection.Visibility = _battleNet.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         WikiSection.Visibility = _wiki.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        bool showForum = Forum is not null && query.Length >= 3;
+        bool showForum = Forum is not null && query.Length >= 3 && SearchText.MayGoOnline(query);
         ForumSection.Visibility = _forum.Count > 0 || showForum ? Visibility.Visible : Visibility.Collapsed;
         ForumEmptyText.Visibility = _forum.Count == 0 && showForum ? Visibility.Visible : Visibility.Collapsed;
         MoviesSection.Visibility = _movies.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -1202,8 +1223,11 @@ public sealed partial class MenuWindow : Window
         EbaySection.Visibility = _ebay.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // "Nothing matches" only when every section is empty.
-        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _forum.Count == 0 && _movies.Count == 0 && _youtube.Count == 0 && _ebay.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0 && _archives.Count == 0;
-        NoResultsText.Text = $"Nothing matches “{query}”";
+        bool none = _results.Count == 0 && _games.Count == 0 && _system.Count == 0 && _store.Count == 0 && _wiki.Count == 0 && _forum.Count == 0 && _movies.Count == 0 && _youtube.Count == 0 && _ebay.Count == 0 && _quick.Count == 0 && _battleNet.Count == 0 && _paths.Count == 0 && _archives.Count == 0 && TypedSection.Visibility == Visibility.Collapsed;
+        if (_web.Any(r => r.Asked)) none = false;
+        NoResultsText.Text = SearchText.KindOf(query) == SearchKind.LocalOnly
+            ? "Nothing on this PC matches. There is a file path in it, so Porta didn't search online. To search the web for it, put ? in front."
+            : $"Nothing matches “{query}”";
         // The quick answer and web rows sit at the top when nothing else matched; keep the message below them.
         NoResultsText.Margin = new Thickness(0, 40 + 56 * (_quick.Count + _web.Count), 0, 0);
         NoResultsText.Visibility = none ? Visibility.Visible : Visibility.Collapsed;
@@ -1442,7 +1466,7 @@ public sealed partial class MenuWindow : Window
     private void OpenForumSearch_Click(object sender, RoutedEventArgs e)
     {
         var query = SearchBox.Text.Trim();
-        if (query.Length < 3 || Forum is not { } site) return;
+        if (query.Length < 3 || !SearchText.MayGoOnline(query) || Forum is not { } site) return;
         HideMenu();
         Launcher.Open(site.SearchUrl(query));
     }
@@ -1501,7 +1525,7 @@ public sealed partial class MenuWindow : Window
     private void RefreshPathRows()
     {
         var query = SearchBox.Text.Trim();
-        if (SearchPanel.Visibility != Visibility.Visible || query.Length == 0 || CommandRunner.IsCommand(query)) return;
+        if (SearchPanel.Visibility != Visibility.Visible || query.Length == 0 || SearchText.KindOf(query) is SearchKind.Command or SearchKind.Path or SearchKind.WebOnly) return;
         var before = _paths.Select(p => p.FullPath).ToList();
         _paths.Clear();
         AddPathRows(query);
@@ -1542,7 +1566,7 @@ public sealed partial class MenuWindow : Window
         _archiveSearch?.Cancel();
         _archives.Clear();
         var query = SearchBox.Text.Trim();
-        if (SearchPanel.Visibility == Visibility.Visible && query.Length >= 2 &&
+        if (SearchPanel.Visibility == Visibility.Visible && query.Length >= 2 && SearchText.KindOf(query) is SearchKind.Normal or SearchKind.LocalOnly &&
             App.Settings.Current.SearchArchiveContents)
             _ = AddArchiveRowsAsync(query);
         else if (SearchPanel.Visibility == Visibility.Visible)
@@ -1578,6 +1602,7 @@ public sealed partial class MenuWindow : Window
 
     private void OpenPath(PathEntry entry)
     {
+        if (entry.Typed) { OpenTyped(entry); return; }
         HideMenu();
         try
         {
@@ -1596,6 +1621,7 @@ public sealed partial class MenuWindow : Window
 
     private void ShowInFolder(PathEntry entry)
     {
+        if (!entry.HasFolder) return;
         HideMenu();
         try
         {
@@ -1604,7 +1630,7 @@ public sealed partial class MenuWindow : Window
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            Log.Write("couldn't show " + entry.FullPath + ": " + ex.Message);
+            Log.Write(entry.Typed ? $"couldn't show a typed path: error 0x{ex.HResult:X8}" : "couldn't show " + entry.FullPath + ": " + ex.Message);
         }
     }
 
@@ -1780,23 +1806,28 @@ public sealed partial class MenuWindow : Window
     private void RefreshQuickRows()
     {
         var query = SearchBox.Text.Trim();
-        if (SearchPanel.Visibility != Visibility.Visible || query.Length == 0 || CommandRunner.IsCommand(query)) return;
+        if (SearchPanel.Visibility != Visibility.Visible || query.Length == 0 || SearchText.KindOf(query) is SearchKind.Command or SearchKind.Path or SearchKind.WebOnly) return;
         _currencySearch?.Cancel();
         _quick.Clear();
         _web.Clear();
-        AddQuickAnswer(query);
-        AddWebRow(query);
-        AddSiteSearchRows(query);
+        if (SearchText.MayGoOnline(query))
+        {
+            AddQuickAnswer(query);
+            AddWebRow(query);
+            AddSiteSearchRows(query);
+        }
         UpdateSearchSections(query);
     }
 
-    private void CopyAnswer(QuickRow row)
+    private void CopyAnswer(QuickRow row) => Copy(row.CopyText);
+
+    private void Copy(string? text)
     {
-        if (row.CopyText is null) return;
+        if (text is null) return;
         try
         {
             var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
-            package.SetText(row.CopyText);
+            package.SetText(text);
             Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
             Windows.ApplicationModel.DataTransfer.Clipboard.Flush(); // still there after Porta closes
         }
@@ -1811,7 +1842,7 @@ public sealed partial class MenuWindow : Window
     private void OpenWeb(QuickRow row)
     {
         if (row.WebUrl is null && row.WebQuery is null) return;
-        var url = row.WebUrl ?? WebSearch.UrlFor(App.Settings.Current.WebSearchEngine, row.WebQuery!);
+        var url = row.WebUrl ?? WebSearch.UrlFor(App.Settings.Current.WebSearchEngine, row.WebQuery!, row.Asked);
         HideMenu();
         try
         {
@@ -1819,7 +1850,7 @@ public sealed partial class MenuWindow : Window
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            Log.Write("couldn't open the browser: " + ex.Message);
+            Log.Write($"couldn't open the browser: error 0x{ex.HResult:X8}"); // not the message: it repeats the address, with the search
         }
     }
 
@@ -2377,6 +2408,21 @@ public sealed partial class MenuWindow : Window
                 break;
             }
 
+            case VirtualKey.C when searching && IsKeyDown(VirtualKey.Control) && IsKeyDown(VirtualKey.Shift) && _selectedItem is PathEntry copied:
+                Copy(copied.FullPath);
+                e.Handled = true;
+                break;
+
+            // Enter straight after pasting a path: it opens as soon as it has been looked up.
+            case VirtualKey.Enter when searching && OpenTypedWhenKnown():
+                e.Handled = true;
+                break;
+
+            // Tab completes a typed path, until the arrow keys or the mouse have gone to a row.
+            case VirtualKey.Tab when searching && !_navigated && ReferenceEquals(FocusManager.GetFocusedElement(Root.XamlRoot), SearchBox) && CompleteTypedPath(back: IsKeyDown(VirtualKey.Shift)):
+                e.Handled = true;
+                break;
+
             // Ctrl+Shift+Enter runs the highlighted app as administrator; Ctrl+Enter opens its (or a file's) location.
             case VirtualKey.Enter when searching && IsKeyDown(VirtualKey.Control):
                 ActivateSelected(IsKeyDown(VirtualKey.Control), IsKeyDown(VirtualKey.Shift));
@@ -2440,7 +2486,7 @@ public sealed partial class MenuWindow : Window
     private bool _navigated; // the arrow keys or the mouse chose a row since the last typing
 
     private IEnumerable<ListView> SearchLists =>
-        [QuickList, GamesList, ResultsList, SystemList, PathsList, ArchiveList, StoreList, BattleNetList, WikiList, WebList];
+        [TypedList, InsideList, QuickList, GamesList, ResultsList, SystemList, PathsList, ArchiveList, StoreList, BattleNetList, WikiList, WebList];
 
     /// <summary>Every row the keyboard can reach, top to bottom as they appear. Rows that only show a message are left out.</summary>
     private List<(ListView List, object Item)> NavRows()
@@ -2452,6 +2498,8 @@ public sealed partial class MenuWindow : Window
                 if (usable is null || usable(item)) rows.Add((list, item));
         }
 
+        Add(TypedList, _typed);
+        Add(InsideList, _inside);
         Add(QuickList, _quick, r => r is QuickRow { CopyText: not null } or QuickRow { WebQuery: not null });
         Add(GamesList, _games);
         Add(ResultsList, _results);
@@ -2577,6 +2625,8 @@ public sealed partial class MenuWindow : Window
             _ => null,
         };
         if (tip is not null) ToolTipService.SetToolTip(args.ItemContainer, tip);
+        if (args.Item is PathEntry { Typed: true } typed)
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(args.ItemContainer, $"{typed.ActionText} {typed.Name}, {(typed.IsFolder ? "folder" : "file")}");
     }
 
     /// <summary>What Enter does on a row: the same as clicking it, or its second action after Tab.</summary>

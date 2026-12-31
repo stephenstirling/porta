@@ -9,7 +9,7 @@ namespace Porta;
 /// The query uses Porta's normal search pipeline: apps, games, tools, recent files, Wikipedia
 /// and the configured web-search row.
 /// </summary>
-internal static class PortaSearchProtocol
+public static class PortaSearchProtocol
 {
     public const string Scheme = "stirling-porta";
 
@@ -48,7 +48,7 @@ internal static class PortaSearchProtocol
         return Uri.TryCreate(value, UriKind.Absolute, out var uri) ? QueryFromUri(uri) : null;
     }
 
-    private static string? QueryFromUri(Uri uri)
+    public static string? QueryFromUri(Uri uri)
     {
         if (!uri.Scheme.Equals(Scheme, StringComparison.OrdinalIgnoreCase)
             || !uri.Host.Equals("search", StringComparison.OrdinalIgnoreCase)) return null;
@@ -59,7 +59,7 @@ internal static class PortaSearchProtocol
             if (parts.Length == 2 && Uri.UnescapeDataString(parts[0]).Equals("q", StringComparison.OrdinalIgnoreCase))
             {
                 var query = Uri.UnescapeDataString(parts[1]).Trim();
-                return query.Length is > 0 and <= 256 ? query : null;
+                return query.Length is > 0 and <= 2048 ? query : null;
             }
         }
         return null;

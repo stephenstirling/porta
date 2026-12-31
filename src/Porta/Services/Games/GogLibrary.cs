@@ -13,7 +13,7 @@ public static class GogLibrary
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(4) };
 
-    public static string StoreSearchUrl(string term) => $"https://www.gog.com/en/games?query={Uri.EscapeDataString(term)}";
+    public static string StoreSearchUrl(string term) => $"https://www.gog.com/en/games?query={SearchText.ForWeb(term)}";
 
     /// <summary>GOG Galaxy's own exe, or null when Galaxy isn't installed (games installed from GOG's offline installers still are found).</summary>
     public static string? GalaxyPath()
@@ -71,8 +71,9 @@ public static class GogLibrary
 
     public static async Task<List<GameEntry>> SearchStoreAsync(string term, ISet<string> installedIds, CancellationToken ct)
     {
+        if (!SearchText.MayGoOnline(term)) return [];
         var url = "https://catalog.gog.com/v1/catalog?limit=6&order=desc:score&productType=in:game,pack" +
-                  "&locale=en-US&query=like:" + Uri.EscapeDataString(term);
+                  "&locale=en-US&query=like:" + SearchText.ForWeb(term);
         using var response = await Http.GetAsync(url, ct).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false));

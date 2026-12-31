@@ -11,7 +11,20 @@ public sealed class PathEntry : IconItem
     public int Order { get; init; }
 
     /// <summary>The folder the file is in; for a folder, the folder's own path.</summary>
-    public string Subtitle => IsFolder ? FullPath : System.IO.Path.GetDirectoryName(FullPath) ?? FullPath;
+    public string Subtitle => Note ?? (IsFolder ? FullPath : System.IO.Path.GetDirectoryName(FullPath) ?? FullPath);
+
+    /// <summary>Shown in place of the path, below a folder whose path is on screen already.</summary>
+    public string? Note { get; init; }
+
+    /// <summary>What Enter and a click do, in a word: "Run" for a program or script.</summary>
+    public string ActionText => !IsFolder && Services.TypedPath.IsProgram(FullPath) ? "Run" : "Open";
+
+    /// <summary>False for a drive or a computer, which are in no folder.</summary>
+    public bool HasFolder { get; init; } = true;
+    public Microsoft.UI.Xaml.Visibility FolderVisibility => HasFolder ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
+
+    /// <summary>From a typed path: opened in the background, and never named in the log.</summary>
+    public bool Typed { get; init; }
 
     public string Initial => Name.Length > 0 ? char.ToUpperInvariant(Name[0]).ToString() : "?";
 

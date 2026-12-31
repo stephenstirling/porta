@@ -165,7 +165,7 @@ public static class SettingsList
                 Switch(nameof(PortaSettings.OpenFromStartButton), "Open Porta from the Start button", s => s.OpenFromStartButton, (s, on) => s.OpenFromStartButton = on),
                 Switch(nameof(PortaSettings.CloseWhenClickedElsewhere), "Close when I click elsewhere", s => s.CloseWhenClickedElsewhere, (s, on) => s.CloseWhenClickedElsewhere = on),
                 Switch(nameof(PortaSettings.SearchExplorerContextMenu), "Search with Porta in File Explorer", s => s.SearchExplorerContextMenu, (s, on) => s.SearchExplorerContextMenu = on,
-                    "Right-clicking a file or folder searches for its name, and the name goes to any online search you have turned on under Search online."),
+                    "Right-clicking a file or folder finds it in Porta. Its path stays on this PC and goes to no online search."),
             ]),
         ]),
         new("About", "\uE946", "Version and updates.",

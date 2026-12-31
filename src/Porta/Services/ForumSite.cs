@@ -45,12 +45,12 @@ public sealed record ForumSite(string Root, string Host, int? Section, string Di
     /// results page, newest first (o=date), in the chosen section when there is one. Used for the browser button too.
     /// </summary>
     public string SearchUrl(string query) =>
-        $"{Root}/search/search?keywords={Uri.EscapeDataString(query.Trim())}&o=date" +
+        $"{Root}/search/search?keywords={SearchText.ForWeb(query)}&o=date" +
         (Section is { } s ? $"&nodes%5B%5D={s}" : "");
 
     /// <summary>The forum's threads through Google limited to the forum, for a row that opens in the browser.</summary>
     public string GoogleUrl(string query) =>
-        "https://www.google.com/search?q=" + Uri.EscapeDataString($"site:{Root["https://".Length..]}/threads {query.Trim()}");
+        "https://www.google.com/search?q=" + Uri.EscapeDataString($"site:{Root["https://".Length..]}/threads ") + SearchText.ForWeb(query);
 
     /// <summary>Base for the relative links on the forum's pages ("posts/301/").</summary>
     public Uri BaseUri => new(Root + "/");

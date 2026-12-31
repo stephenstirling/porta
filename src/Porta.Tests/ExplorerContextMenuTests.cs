@@ -6,10 +6,10 @@ namespace Porta.Tests;
 public sealed class ExplorerContextMenuTests
 {
     [Theory]
-    [InlineData(@"C:\Users\Stephen\Documents\Budget 2026.xlsx", "Budget 2026.xlsx")]
-    [InlineData(@"D:\Projects\Café\", "Café")]
-    [InlineData(@"C:\Users\Stephen\file & notes (final).txt", "file & notes (final).txt")]
-    public void QueryFromPath_uses_the_selected_item_name(string path, string expected)
+    [InlineData(@"C:\Users\Sample\Documents\Budget 2026.xlsx", @"C:\Users\Sample\Documents\Budget 2026.xlsx")]
+    [InlineData(@"D:\Projects\Café\", @"D:\Projects\Café")]
+    [InlineData("\"C:\\\"", @"C:\")]
+    public void QueryFromPath_gives_the_whole_path_which_stays_on_the_PC(string path, string expected)
     {
         Assert.Equal(expected, ExplorerContextMenuRegistration.QueryFromPath(path));
     }
