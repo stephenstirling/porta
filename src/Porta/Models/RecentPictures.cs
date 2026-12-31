@@ -5,7 +5,8 @@ public static class RecentPictures
 {
     public const int Columns = 4, MaxRows = 2, MaxTiles = Columns * MaxRows;
 
-    /// <summary>Three or more pictures from one folder, each opened within five minutes of the one before, share a tile.</summary>
+    /// <summary>Three or more pictures from one folder, each opened within five minutes of the one before, share a tile.
+    /// Fewer, or from several folders, do when they were opened together and look alike.</summary>
     public const int SessionSize = 3;
     public static readonly TimeSpan SessionGap = TimeSpan.FromMinutes(5);
 
@@ -22,7 +23,32 @@ public static class RecentPictures
         && (Pictures.Contains(Path.GetExtension(item.TargetPath)) || IsVideo(item.TargetPath));
 
     /// <summary>The tiles for these pictures, newest first: one for each, or one for a whole session.</summary>
-    public static List<RecentItem> Tiles(IEnumerable<RecentItem> newestFirst)
+    /// <param name="alike">Whether two pictures are known to look the same; without it, only whole sessions share a tile.</param>
+    public static List<RecentItem> Tiles(IEnumerable<RecentItem> newestFirst, Func<RecentItem, RecentItem, bool>? alike = null)
+    {
+        var sessions = Sessions(newestFirst);
+        var groups = new List<List<RecentItem>>();
+        foreach (var item in Singles(sessions))
+        {
+            var same = alike is null ? null : groups.Find(g => g[^1].OpenedAt - item.OpenedAt <= SessionGap && alike(g[0], item));
+            if (same is not null) same.Add(item);
+            else groups.Add([item]);
+        }
+        return sessions.Where(s => s.Count >= SessionSize).Concat(groups).Select(g => g.Count > 1 ? g[0].AsSession(g) : g[0]).OrderByDescending(t => t.OpenedAt).ToList();
+    }
+
+    /// <summary>Pictures not in a session, opened within five minutes of another: the ones worth comparing.</summary>
+    public static List<RecentItem> Together(IEnumerable<RecentItem> newestFirst)
+    {
+        var singles = Singles(Sessions(newestFirst));
+        return singles.Where((x, i) => (i > 0 && singles[i - 1].OpenedAt - x.OpenedAt <= SessionGap)
+                                       || (i + 1 < singles.Count && x.OpenedAt - singles[i + 1].OpenedAt <= SessionGap)).ToList();
+    }
+
+    private static List<RecentItem> Singles(List<List<RecentItem>> sessions) =>
+        sessions.Where(s => s.Count < SessionSize).SelectMany(s => s).OrderByDescending(x => x.OpenedAt).ToList();
+
+    private static List<List<RecentItem>> Sessions(IEnumerable<RecentItem> newestFirst)
     {
         var sessions = new List<List<RecentItem>>();
         var latest = new Dictionary<string, List<RecentItem>>(StringComparer.OrdinalIgnoreCase); // by folder
@@ -36,10 +62,7 @@ public static class RecentPictures
             latest[item.Folder] = session = [item];
             sessions.Add(session);
         }
-        return sessions
-            .SelectMany(s => s.Count >= SessionSize ? [s[0].AsSession(s)] : (IEnumerable<RecentItem>)s)
-            .OrderByDescending(t => t.OpenedAt)
-            .ToList();
+        return sessions;
     }
 
     public enum Arrow { Left, Right, Up, Down }

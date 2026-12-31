@@ -31,12 +31,14 @@ public sealed partial class MenuWindow
 
         // Every tile has its place and size from the start; the pictures follow.
         RecentTiles.Visibility = tiles.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        RecentTiles.Height = MenuLayout.TilesHeight((tiles.Count + RecentPictures.Columns - 1) / RecentPictures.Columns);
+        int tileRowsShown = (tiles.Count + RecentPictures.Columns - 1) / RecentPictures.Columns;
+        RecentTiles.Height = Math.Max(0, MenuLayout.TilesHeight(tileRowsShown) - MenuLayout.UnderTiles); // the space under them is its margin, so no more than whole rows can show
+        FitTiles();
         RecentHeader.Visibility = RecentList.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         _recentTiles.Clear();
         foreach (var item in tiles)
         {
-            App.Icons.RequestPreview(item, item.TargetPath, MenuLayout.TileWidth, MenuLayout.TileHeight - (item.IsSession ? MenuLayout.SessionEdge : 0));
+            App.Icons.RequestPreview(item, item.TargetPath, TileCell - MenuLayout.TileGapX, MenuLayout.TileHeight - (item.IsSession ? MenuLayout.SessionEdge : 0));
             _recentTiles.Add(item);
         }
         _recent.Clear();
@@ -51,6 +53,43 @@ public sealed partial class MenuWindow
         ClearRecentButton.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private double TileCell => MenuLayout.TileCellWidth(PinnedPanel.ActualWidth, Root.XamlRoot?.RasterizationScale ?? 1);
+
+    private void RecentTiles_SizeChanged(object sender, SizeChangedEventArgs e) => FitTiles();
+
+    private void FitTiles()
+    {
+        if (PinnedPanel.ActualWidth > 0 && RecentTiles.ItemsPanelRoot is ItemsWrapGrid panel) panel.ItemWidth = TileCell;
+    }
+
+    /// <summary>
+    /// Looks at Recent again while the menu is closed, a moment after a file was opened, so that pictures that belong together
+    /// are already on one tile when the menu opens.
+    /// </summary>
+    internal async void WatchRecent(Task read)
+    {
+        if (!Directory.Exists(RecentFiles.Folder)) return;
+        var soon = DispatcherQueue.CreateTimer();
+        (soon.Interval, soon.IsRepeating) = (TimeSpan.FromSeconds(2), false);
+        soon.Tick += (_, _) => PrepareRecent();
+        _recentWatcher = new FileSystemWatcher(RecentFiles.Folder, "*.lnk") { NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite };
+        FileSystemEventHandler changed = (_, _) => DispatcherQueue.TryEnqueue(soon.Start);
+        _recentWatcher.Created += changed;
+        _recentWatcher.Changed += changed;
+        _recentWatcher.EnableRaisingEvents = true;
+        await Task.WhenAny(read); // the shortcuts are being read in the background
+        PrepareRecent();
+    }
+
+    private FileSystemWatcher? _recentWatcher;
+
+    private void PrepareRecent()
+    {
+        var s = App.Settings.Current;
+        if (!IsOpen && s is { ShowRecent: true, ShowRecentPreviews: true, RecentPictureGrid: true })
+            _ = RecentFiles.LoadWithPictures(_recentRows, s.ExcludedFolders, RecentHidden.Current);
+    }
+
     /// <summary>The picture fades in, unless Windows' "Animation effects" is off.</summary>
     private void TilePicture_Loaded(object sender, RoutedEventArgs e) =>
         ((UIElement)sender).OpacityTransition = _uiSettings.AnimationsEnabled ? new ScalarTransition { Duration = TimeSpan.FromMilliseconds(150) } : null;
@@ -63,13 +102,13 @@ public sealed partial class MenuWindow
     private void OpenRecent(RecentItem item)
     {
         HideMenu();
-        Launcher.Open(item.IsSession ? item.Folder : item.LinkPath);
+        Launcher.Open(item.OpensFolder ? item.Folder : item.LinkPath);
     }
 
     private void ShowRecentInFolder(RecentItem item)
     {
         HideMenu();
-        if (item.IsSession) Launcher.Open(item.Folder);
+        if (item.OpensFolder) Launcher.Open(item.Folder);
         else Launcher.ShowInFolder(item.TargetPath);
     }
 
@@ -106,7 +145,7 @@ public sealed partial class MenuWindow
             line.Click += (_, _) => act();
             menu.Items.Add(line);
         }
-        if (item.IsSession)
+        if (item.OpensFolder)
         {
             Add("Open folder", "\uE8B7", "Enter", () => OpenRecent(item));
             Add("Copy folder path", "\uE8C8", "Ctrl+Shift+C", () => CopyRecent(item));
@@ -125,7 +164,7 @@ public sealed partial class MenuWindow
         return menu;
     }
 
-    private void CopyRecent(RecentItem item) => Copy(item.IsSession ? item.Folder : item.TargetPath);
+    private void CopyRecent(RecentItem item) => Copy(item.OpensFolder ? item.Folder : item.TargetPath);
 
     private static void ExcludeFolder(string folder)
     {

@@ -25,23 +25,32 @@ public class SettingsLayoutTests
         Assert.True(problems.Length == 0, problems);
     }
 
-    private static List<string> Measure(double textSize, double scale)
+    /// <summary>The real menu window, with the frame Windows puts around it: <see cref="MenuGridCheck"/>.</summary>
+    [Fact]
+    public async Task Recent_pictures_are_four_across_and_show_whole_rows_only()
+    {
+        var reports = await Task.WhenAll(new[] { 1, 1.25, 1.5 }.Select(scale => Task.Run(() => Measure(1, scale, MenuGridCheck.Done))));
+        var problems = string.Join("\n", reports.SelectMany(r => r));
+        Assert.True(problems.Length == 0, problems);
+    }
+
+    private static List<string> Measure(double textSize, double scale, string? menu = null)
     {
         var folder = Path.Combine(Path.GetTempPath(), $"porta-layout-{Guid.NewGuid():N}");
         Directory.CreateDirectory(folder);
         try
         {
-            var end = Run(folder, textSize, scale);
+            var end = Run(folder, textSize, scale, menu is not null);
             var file = Path.Combine(folder, "report.txt");
             var lines = File.Exists(file) ? File.ReadAllLines(file).ToList() : [];
-            if (!lines.Remove($"measured {LayoutCheck.Pages} pages")) lines.Add("it didn't get to the end: " + end);
+            if (!lines.Remove(menu ?? $"measured {LayoutCheck.Pages} pages")) lines.Add("it didn't get to the end: " + end);
             return lines.ConvertAll(l => $"screen {scale * 100}%, text {textSize * 100}%: {l}");
         }
         finally { Directory.Delete(folder, recursive: true); }
     }
 
     /// <summary>Returns how it ended, for when it stopped early.</summary>
-    private static string Run(string report, double textSize, double scale)
+    private static string Run(string report, double textSize, double scale, bool menu)
     {
         var name = "PortaLayout" + Guid.NewGuid().ToString("N");
         var desktop = CreateDesktop(name, 0, 0, 0, 0x10000000 /* GENERIC_ALL */, 0);
@@ -52,6 +61,7 @@ public class SettingsLayoutTests
                 .ToDictionary(e => (string)e.Key, e => (string?)e.Value, StringComparer.OrdinalIgnoreCase);
             variables["DOTNET_STARTUP_HOOKS"] = typeof(SettingsLayoutTests).Assembly.Location; // runs StartupHook, below, before Porta's Main
             variables[LayoutCheck.ReportFolder] = report;
+            if (menu) variables[MenuGridCheck.Mode] = "1";
             variables[LayoutCheck.TextSize] = textSize.ToString(CultureInfo.InvariantCulture);
             variables[LayoutCheck.ScreenScale] = scale.ToString(CultureInfo.InvariantCulture);
             var block = string.Concat(variables.OrderBy(v => v.Key, StringComparer.OrdinalIgnoreCase).Select(v => $"{v.Key}={v.Value}\0")) + "\0";

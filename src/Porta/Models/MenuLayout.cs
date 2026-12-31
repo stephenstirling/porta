@@ -84,8 +84,16 @@ public static class MenuLayout
     public const int RecentRowHeight = 40;
     public const int RecentMinRows = 3;
 
-    /// <summary>A tile in Recent's picture grid, the space between tiles, and the space under the grid. Four fill the panel's width.</summary>
-    public const int TileWidth = 90, TileHeight = 68, TileGapX = 8, TileGapY = 6, UnderTiles = 8;
+    /// <summary>A tile in Recent's picture grid, the space between tiles, and the space under the grid.</summary>
+    public const int TileHeight = 68, TileGapX = 8, TileGapY = 6, UnderTiles = 8;
+    /// <summary>
+    /// The width of a tile with the gap after it, so that four always fit whatever width the panel really has. Windows keeps an
+    /// invisible frame around the menu, so there is less than <see cref="MenuWidth"/> inside it. A whole number of the screen's pixels.
+    /// </summary>
+    /// <param name="panel">The panel's inner width; the gap after the last tile reaches past it.</param>
+    public static double TileCellWidth(double panel, double scale) =>
+        Math.Max(1, Math.Floor((panel + TileGapX) / RecentPictures.Columns * scale + 0.001)) / scale;
+
     /// <summary>The top of a session's tile, where the edges of the pictures behind it show.</summary>
     public const int SessionEdge = 5;
 

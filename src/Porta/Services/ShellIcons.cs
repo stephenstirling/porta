@@ -48,6 +48,9 @@ public static class ShellIcons
     /// </summary>
     internal static Pixels? GetThumbnailPixels(string path, int size) => GetPixels(path, size, SIIGBF_THUMBNAILONLY | SIIGBF_CROPTOSQUARE);
 
+    /// <summary>The whole picture, at most this many pixels across.</summary>
+    internal static Pixels? GetWholeThumbnail(string path, int size) => GetPixels(path, size, SIIGBF_THUMBNAILONLY);
+
     /// <summary>
     /// The same for a tile that isn't square: the whole picture just large enough to fill it, cut to its shape. The first,
     /// small answer gives the picture's proportions. Call only on the shared shell thread.

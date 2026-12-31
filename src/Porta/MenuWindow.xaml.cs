@@ -92,7 +92,9 @@ public sealed partial class MenuWindow : Window
         presenter.IsAlwaysOnTop = true;
         presenter.SetBorderAndTitleBar(hasBorder: true, hasTitleBar: false);
         AppWindow.SetPresenter(presenter);
-        AppWindow.IsShownInSwitchers = false; // keep it out of Alt+Tab and the taskbar
+        // Keep it out of Alt+Tab and the taskbar. Windows can refuse while there is no taskbar; being a tool window (below) does the same.
+        try { AppWindow.IsShownInSwitchers = false; }
+        catch (NotImplementedException) { Log.Write("Windows couldn't be told to keep the menu out of Alt+Tab yet"); }
 
         // Windows draws the frame: smooth rounded corners, its thin border and its shadow.
         int frame = Native.UseWindowsFrame(_hwnd);

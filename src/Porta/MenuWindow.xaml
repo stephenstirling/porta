@@ -614,15 +614,16 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <!-- Recent pictures and videos: four across, up to two rows. Each cell holds a 90 x 68 tile and the gap after it;
-                         the last gap reaches into the panel's right padding. -->
-                    <GridView x:Name="RecentTiles" Visibility="Collapsed" Margin="0,0,-8,0" Padding="0" VerticalAlignment="Top"
+                    <!-- Recent pictures and videos: four across, up to two rows. Each cell holds a tile and the gap after it; the last
+                         gap reaches into the panel's right padding. FitTiles sets ItemWidth from the panel's real width; 94 is the
+                         value at the normal size. -->
+                    <GridView x:Name="RecentTiles" Visibility="Collapsed" Margin="0,0,-8,8" Padding="0" VerticalAlignment="Top" SizeChanged="RecentTiles_SizeChanged"
                               SelectionMode="None" IsItemClickEnabled="True" ItemClick="Recent_ItemClick" AutomationProperties.Name="Recent pictures"
                               ContextRequested="Recent_ContextRequested" ContainerContentChanging="Recent_ContainerContentChanging"
                               ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
                         <GridView.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="4" ItemWidth="98" ItemHeight="74" />
+                                <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="4" ItemWidth="94" ItemHeight="74" />
                             </ItemsPanelTemplate>
                         </GridView.ItemsPanel>
                         <GridView.ItemContainerTransitions>
@@ -631,6 +632,7 @@
                         <GridView.ItemContainerStyle>
                             <Style TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
                                 <Setter Property="Margin" Value="0,0,8,6" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                 <Setter Property="MinWidth" Value="0" />
                                 <Setter Property="MinHeight" Value="0" />
                                 <Setter Property="CornerRadius" Value="6" />
@@ -638,7 +640,7 @@
                         </GridView.ItemContainerStyle>
                         <GridView.ItemTemplate>
                             <DataTemplate x:DataType="m:RecentItem">
-                                <Grid Width="90" Height="68">
+                                <Grid Height="68">
                                     <!-- A session: the edges of two more pictures behind the first -->
                                     <Border Margin="10,0,10,0" Height="20" VerticalAlignment="Top" CornerRadius="5" Opacity="0.6"
                                             Background="{ThemeResource TextFillColorTertiaryBrush}" Visibility="{x:Bind SessionVisibility}" />

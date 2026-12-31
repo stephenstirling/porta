@@ -42,7 +42,8 @@ public static class RecentFiles
             }
             else if (!full && KindOf(target) is { } folder) others.Add(folder ? Item(link, target, true) : item);
         }
-        return (RecentPictures.Tiles(pictures), others);
+        PictureLooks.Learn(RecentPictures.Together(pictures).Take(2 * RecentPictures.MaxTiles));
+        return (RecentPictures.Tiles(pictures, PictureLooks.Alike), others);
     }
 
     /// <summary>Reads the newest shortcuts in the background, so the first opening of the menu finds them read.</summary>
@@ -56,11 +57,13 @@ public static class RecentFiles
     /// <summary>The shortcuts are read, so the same pictures are found each time, however busy the PC is.</summary>
     private static volatile bool _warmed;
 
+    /// <summary>Windows' Recent folder; a test uses one of its own.</summary>
+    public static string Folder { get; set; } = Environment.GetFolderPath(Environment.SpecialFolder.Recent);
+
     private static IEnumerable<FileInfo> Links()
     {
-        var folder = Environment.GetFolderPath(Environment.SpecialFolder.Recent);
-        if (!Directory.Exists(folder)) return [];
-        return new DirectoryInfo(folder).EnumerateFiles("*.lnk").OrderByDescending(f => f.LastWriteTimeUtc);
+        if (!Directory.Exists(Folder)) return [];
+        return new DirectoryInfo(Folder).EnumerateFiles("*.lnk").OrderByDescending(f => f.LastWriteTimeUtc);
     }
 
     /// <summary>Newest first, read one by one as they are asked for. Whether the target still exists isn't checked yet.</summary>

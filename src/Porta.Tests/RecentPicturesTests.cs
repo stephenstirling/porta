@@ -96,14 +96,72 @@ public sealed class RecentPicturesTests
     }
 
     [Fact]
-    public void Four_tiles_fill_the_left_panel_and_the_XAML_uses_the_same_sizes()
+    public void Four_tiles_fit_whatever_width_the_panel_has()
     {
-        Assert.Equal(MenuLayout.MenuWidth - MenuLayout.RightPaneWidth - 2 * MenuLayout.LeftPanelSidePadding,
-            4 * MenuLayout.TileWidth + 3 * MenuLayout.TileGapX);
-        var xaml = Source("MenuWindow.xaml");
-        Assert.Contains($"MaximumRowsOrColumns=\"{RecentPictures.Columns}\" ItemWidth=\"{MenuLayout.TileWidth + MenuLayout.TileGapX}\" ItemHeight=\"{MenuLayout.TileHeight + MenuLayout.TileGapY}\"", xaml);
-        Assert.Contains($"<Setter Property=\"Margin\" Value=\"0,0,{MenuLayout.TileGapX},{MenuLayout.TileGapY}\" />", xaml);
-        Assert.Contains($"<Grid Width=\"{MenuLayout.TileWidth}\" Height=\"{MenuLayout.TileHeight}\">", xaml);
+        foreach (double scale in new[] { 1, 1.25, 1.5, 1.75, 2, 2.25 })
+            for (double panel = 300; panel < 460; panel += 0.25)
+            {
+                double cell = MenuLayout.TileCellWidth(panel, scale);
+                Assert.True(4 * cell <= panel + MenuLayout.TileGapX + 0.01);       // the fourth is never pushed to the next row
+                Assert.True(panel + MenuLayout.TileGapX - 4 * cell < 4 / scale + 0.01); // and no strip is left
+                Assert.Equal(Math.Round(cell * scale), cell * scale, 6);           // sharp edges
+            }
+        Assert.Contains("SizeChanged=\"RecentTiles_SizeChanged\"", Source("MenuWindow.xaml"));
+    }
+
+    // ---------- Two alike ----------
+
+    [Fact]
+    public void Two_opened_together_share_a_tile_when_they_look_alike()
+    {
+        RecentItem[] two = [File(@"C:\A\1.jpg", 1), File(@"C:\A\2.jpg", 2)];
+        var tile = Assert.Single(RecentPictures.Tiles(two, (_, _) => true));
+        Assert.Equal(("2 pictures", "+1"), (tile.TileTitle, tile.More));
+        Assert.Equal(2, RecentPictures.Tiles(two, (_, _) => false).Count);
+        Assert.Equal(2, RecentPictures.Tiles([two[0], File(@"C:\A\2.jpg", 30)], (_, _) => true).Count); // not opened together
+        Assert.Equal(2, RecentPictures.Together(two).Count);
+        Assert.Empty(RecentPictures.Together([two[0], File(@"C:\A\2.jpg", 30)]));
+    }
+
+    [Fact]
+    public void The_same_shot_from_two_folders_shares_a_tile_that_opens_the_newest()
+    {
+        // The one in between, from the first folder, is another picture and keeps its tile.
+        RecentItem[] three = [File(@"C:\A\other.jpg", 1), File(@"C:\A\shot.jpg", 1.2), File(@"C:\B\copy.jpg", 4)];
+        bool Alike(RecentItem a, RecentItem b) => a.Name != "other.jpg" && b.Name != "other.jpg";
+        var tiles = RecentPictures.Tiles(three, Alike);
+        Assert.Equal(["other.jpg", "shot.jpg"], tiles.Select(t => t.Name));
+        Assert.Equal([0, 2], tiles.Select(t => t.Session.Count));
+        Assert.False(tiles[1].OpensFolder);
+        Assert.Equal("2 pictures that look alike, opened 1.2m ago. Opens the newest", tiles[1].TileSpoken);
+        Assert.True(RecentPictures.Tiles([File(@"C:\A\1.jpg", 1), File(@"C:\A\2.jpg", 2)], (_, _) => true)[0].OpensFolder);
+    }
+
+    /// <summary>A made-up scene: sky, a hill and a sun.</summary>
+    private static PictureLook Scene(int width, int height, double sun, double light, double hill)
+    {
+        var bgra = new byte[width * height * 4];
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                double u = (double)x / width, v = (double)y / height;
+                bool isSun = Math.Pow((u - sun) * width / height, 2) + Math.Pow(v - 0.25, 2) < 0.02, isHill = v > hill + 0.2 * Math.Sin(u * 5);
+                var (r, g, b) = isSun ? (250, 220, 90) : isHill ? (60 + 40 * u, 120, 50) : (110 + 60 * v, 160 + 30 * u, 220.0);
+                int at = (y * width + x) * 4;
+                (bgra[at], bgra[at + 1], bgra[at + 2], bgra[at + 3]) = ((byte)Math.Min(255, b * light), (byte)Math.Min(255, g * light), (byte)Math.Min(255, r * light), 255);
+            }
+        return PictureLook.Of(bgra, width, height);
+    }
+
+    [Fact]
+    public void Nearly_the_same_shot_is_recognized_and_another_picture_is_not()
+    {
+        var shot = Scene(96, 72, 0.3, 1, 0.6);
+        Assert.True(shot.IsLike(Scene(96, 72, 0.31, 1.03, 0.61))); // a moment later
+        Assert.True(shot.IsLike(Scene(64, 48, 0.3, 1, 0.6)));      // the same, smaller
+        Assert.False(shot.IsLike(Scene(96, 72, 0.8, 1, 0.35)));    // another scene
+        Assert.False(shot.IsLike(Scene(96, 72, 0.3, 0.6, 0.6)));   // at dusk
+        Assert.False(shot.IsLike(Scene(72, 96, 0.3, 1, 0.6)));     // upright
     }
 
     [Theory]
@@ -132,7 +190,7 @@ public sealed class RecentPicturesTests
     [InlineData(40, 30, 0, 0, 40, 30)]            // smaller than the tile
     public void A_tile_shows_the_upper_part_of_tall_pictures_and_the_middle_of_wide_ones(int width, int height, int x, int y, int w, int h)
     {
-        var crop = RecentPictures.Crop(width, height, MenuLayout.TileWidth, MenuLayout.TileHeight);
+        var crop = RecentPictures.Crop(width, height, 90, 68);
         Assert.InRange(crop.X, x - 1, x + 1);
         Assert.InRange(crop.Y, y - 1, y + 1);
         Assert.InRange(crop.Width, w - 1, w + 1);

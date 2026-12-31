@@ -28,6 +28,8 @@ public sealed class RecentItem : IconItem
     /// <summary>All the pictures a tile stands for when it is a whole session, newest first; empty for a single picture.</summary>
     public IReadOnlyList<RecentItem> Session { get; private init; } = [];
     public bool IsSession => Session.Count > 0;
+    /// <summary>All of them are in one folder, so the tile opens that. Pictures that look alike can come from several; then it opens the newest.</summary>
+    public bool OpensFolder => IsSession && Session.All(s => string.Equals(s.Folder, Folder, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The newest picture, standing for all of them.</summary>
     public RecentItem AsSession(IReadOnlyList<RecentItem> session) => new()
@@ -48,7 +50,9 @@ public sealed class RecentItem : IconItem
     }
 
     public string TileTitle => IsSession ? SessionName : Name;
-    public string TileSpoken => IsSession
+    public string TileSpoken => IsSession && !OpensFolder
+        ? $"{SessionName} that look alike, opened {When}. Opens the newest"
+        : IsSession
         ? $"{SessionName} in {FolderName(Folder)}, opened {When}. Opens the folder"
         : $"{(IsVideo ? "Video" : "Picture")}, {Name}, opened {When}";
 
