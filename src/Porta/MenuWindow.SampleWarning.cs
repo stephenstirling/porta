@@ -30,7 +30,7 @@ public sealed partial class MenuWindow
                 1 => new([Sample("Tornado Warning", 1)], now, now),
                 2 => new([Sample("Severe Storm Warning", 1), Sample("Flood Watch", 14)], now, now),
                 3 => new([Sample("Winter Weather Advisory", 5)], now, now),
-                4 => new([], null, now),
+                4 => new([], null, now, FailingFor: AlertText.RowSaysFailedAfter * 2), // long enough for the row to say it too
                 _ => null,
             };
             ApplyWeatherRow();

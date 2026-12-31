@@ -31,11 +31,12 @@ public sealed partial class MenuWindow
         return "";
     }
 
-    private async Task RefreshWeatherWarningsAsync()
+    /// <summary>The row and card follow every answer and failure (<see cref="NationalWeatherService.Changed"/>), also of a later retry.</summary>
+    private static async Task RefreshWeatherWarningsAsync()
     {
         if (!App.Settings.Current.WeatherWarnings || WeatherService.Current is not { } now) return;
-        await NationalWeatherService.RefreshIfStaleAsync(now.Place);
-        ApplyWeatherRow();
+        await NationalWeatherService.RefreshIfStaleAsync(now.Place, () =>
+            App.Settings.Current is { ShowWeather: true, WeatherWarnings: true } && WeatherService.Current?.Place == now.Place);
     }
 
     /// <summary>Puts a warning in place of the row's second line, or the usual line back. Returns what to say for it.</summary>
@@ -84,8 +85,8 @@ public sealed partial class MenuWindow
             var utcNow = DateTime.UtcNow;
             foreach (var alert in AlertText.Active(check, utcNow))
                 CardAlerts.Children.Add(AlertBox(now.Place, alert.Level, alert.Event, AlertText.Detail(alert, check, utcNow, CultureInfo.CurrentCulture)));
-            if (AlertText.Line(check, utcNow) is { Level: null } unknown)
-                CardAlerts.Children.Add(AlertBox(now.Place, null, SampleMark(null) + unknown.Text, AlertText.FailedDetail(check, utcNow)));
+            if (AlertText.CardSaysFailed(check, utcNow))
+                CardAlerts.Children.Add(AlertBox(now.Place, null, SampleMark(null) + AlertText.Unknown, AlertText.FailedDetail(check, utcNow)));
         }
         CardAlerts.Visibility = CardAlerts.Children.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
     }

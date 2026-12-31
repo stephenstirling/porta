@@ -9,12 +9,14 @@ public enum AlertLevel { Warning, Watch, Advisory, Statement }
 public sealed record WeatherAlert(string Event, AlertLevel Level, int Severity, DateTimeOffset? Ends, DateTimeOffset? Expires);
 
 /// <summary>What is known about alerts: the last answer, when it was read (null: never), and when Porta last asked.</summary>
-public sealed record AlertCheck(IReadOnlyList<WeatherAlert> Alerts, DateTime? ReadAt, DateTime TriedAt)
+/// <param name="FailingSince">The first failure in a row, on the clock that only runs while the PC is awake and online.</param>
+/// <param name="FailingFor">From that failure to the latest one, on the same clock: time asleep or offline doesn't count.</param>
+public sealed record AlertCheck(IReadOnlyList<WeatherAlert> Alerts, DateTime? ReadAt, DateTime TriedAt, TimeSpan FailingSince = default, TimeSpan FailingFor = default)
 {
     public bool Failed => ReadAt != TriedAt;
 }
 
-/// <summary>The row's second line while there is something to say about alerts. Level null: the check failed.</summary>
+/// <summary>The row's second line while there is something to say about alerts. Level null: checks keep failing.</summary>
 public sealed record AlertLine(AlertLevel? Level, string Text, int More)
 {
     /// <summary>What a screen reader says for it.</summary>
@@ -54,14 +56,23 @@ public static class AlertText
             .OrderBy(a => a.Level).ThenBy(a => a.Severity).ThenBy(a => a.Ends ?? DateTimeOffset.MaxValue)
             .DistinctBy(a => (a.Event, a.Ends)).ToArray();
 
-    /// <summary>The row's second line, or null for the usual one: the most serious alert, or that Porta couldn't check.</summary>
+    /// <summary>How long checks must have kept failing before the row says so. The card says it at the first failure.</summary>
+    public static readonly TimeSpan RowSaysFailedAfter = TimeSpan.FromHours(1);
+
+    /// <summary>The row's second line, or null for the usual one: the most serious alert, or that checks have kept failing for over an hour.</summary>
     public static AlertLine? Line(AlertCheck? check, DateTime utcNow)
     {
         if (check is null) return null;
-        var shown = Active(check, utcNow).Where(a => a.Level != AlertLevel.Statement).ToArray();
+        var shown = ForRow(check, utcNow);
         if (shown.Length > 0) return new(shown[0].Level, shown[0].Event, shown.Length - 1);
-        return check.Failed ? new(null, Unknown, 0) : null;
+        return check.Failed && check.FailingFor > RowSaysFailedAfter ? new(null, Unknown, 0) : null;
     }
+
+    /// <summary>The card says that Porta couldn't check, from the first failure on; a known alert says how old it is instead.</summary>
+    public static bool CardSaysFailed(AlertCheck check, DateTime utcNow) => check.Failed && ForRow(check, utcNow).Length == 0;
+
+    private static WeatherAlert[] ForRow(AlertCheck check, DateTime utcNow) =>
+        Active(check, utcNow).Where(a => a.Level != AlertLevel.Statement).ToArray();
 
     /// <summary>"Until 5:45 PM today", in the place's time, which the alert's own times carry.</summary>
     public static string Until(WeatherAlert alert, DateTime utcNow, CultureInfo culture)

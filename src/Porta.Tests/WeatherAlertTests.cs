@@ -69,22 +69,25 @@ public sealed class WeatherAlertTests
     {
         var never = NationalWeatherService.Next(null, null, Now);
         Assert.True(never.Failed);
-        Assert.Equal(new AlertLine(null, "Couldn’t check for warnings", 0), AlertText.Line(never, Now));
+        Assert.True(AlertText.CardSaysFailed(never, Now)); // the card says it straight away
+        Assert.Null(AlertText.Line(never, Now));           // the row only after an hour of failures, see WeatherAlertRetryTests
         Assert.Equal("There may be some. Last tried 10 min ago.", AlertText.FailedDetail(never, Now.AddMinutes(10)));
 
         // The last answer was "none": that isn't known any more either.
         Assert.Null(AlertText.Line(NationalWeatherService.Next(null, [], Now), Now));
-        Assert.Equal(AlertText.Unknown, AlertText.Line(NationalWeatherService.Next(Good(), null, Now.AddMinutes(30)), Now.AddMinutes(30))!.Text);
+        Assert.True(AlertText.CardSaysFailed(NationalWeatherService.Next(Good(), null, Now.AddMinutes(30)), Now.AddMinutes(30)));
+        Assert.False(AlertText.CardSaysFailed(Good(), Now));
 
         // A known warning stays until it ends, with the time of the last check; after that it's unknown again.
         var known = Good(Alert("Tornado Warning", At(15, 17, 45)));
         var failed = NationalWeatherService.Next(known, null, Now.AddMinutes(40));
         Assert.Equal("Tornado Warning", AlertText.Line(failed, Now.AddMinutes(40))!.Text);
         Assert.Equal("Until 5:45 PM today · last checked 40 min ago", AlertText.Detail(failed.Alerts[0], failed, Now.AddMinutes(40), Us));
-        Assert.Equal(AlertText.Unknown, AlertText.Line(failed, Now.AddHours(3))!.Text);
+        Assert.False(AlertText.CardSaysFailed(failed, Now.AddMinutes(40))); // the warning itself says how old it is
+        Assert.True(AlertText.CardSaysFailed(failed, Now.AddHours(3)));
 
-        // With only a statement known, the row still says that it couldn't check.
-        Assert.Equal(AlertText.Unknown, AlertText.Line(NationalWeatherService.Next(Good(Alert("Rip Current Statement")), null, Now.AddMinutes(30)), Now.AddMinutes(30))!.Text);
+        // With only a statement known, the card still says that it couldn't check.
+        Assert.True(AlertText.CardSaysFailed(NationalWeatherService.Next(Good(Alert("Rip Current Statement")), null, Now.AddMinutes(30)), Now.AddMinutes(30)));
     }
 
     [Theory]
