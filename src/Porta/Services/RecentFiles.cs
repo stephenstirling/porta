@@ -22,8 +22,8 @@ public static class RecentFiles
 
     /// <summary>
     /// The same items for the picture grid: tiles for the pictures and videos, and up to <paramref name="files"/> other files.
-    /// Once the list is full, looking further back for pictures stops after <paramref name="budgetMs"/>, so opening the
-    /// menu never waits for shortcuts that haven't been read yet (<see cref="Warm"/> reads them ahead).
+    /// Once the list is full, looking further back for pictures stops after <paramref name="budgetMs"/> until
+    /// <see cref="Warm"/> has read the shortcuts, so opening the menu never waits for that.
     /// </summary>
     public static (List<RecentItem> Tiles, List<RecentItem> Files) LoadWithPictures(int files, IEnumerable<string> excludedFolders, RecentHidden hidden, int budgetMs = 20)
     {
@@ -34,11 +34,11 @@ public static class RecentFiles
         foreach (var (link, target) in Shown(excludedFolders, hidden))
         {
             bool full = others.Count >= files;
-            if (full && (++seen > PictureScan || watch.ElapsedMilliseconds > budgetMs)) break;
+            if (full && (++seen > PictureScan || (!_warmed && watch.ElapsedMilliseconds > budgetMs))) break;
             var item = Item(link, target, isFolder: false);
             if (RecentPictures.Belongs(item))
             {
-                if (File.Exists(target)) pictures.Add(item);
+                if (KindOf(target) == false) pictures.Add(item);
             }
             else if (!full && KindOf(target) is { } folder) others.Add(folder ? Item(link, target, true) : item);
         }
@@ -50,8 +50,11 @@ public static class RecentFiles
     {
         foreach (var link in Links().Take(PictureScan))
             if (KnownTarget(link) is { } target) KindOf(target);
-        return true;
+        return _warmed = true;
     });
+
+    /// <summary>The shortcuts are read, so the same pictures are found each time, however busy the PC is.</summary>
+    private static volatile bool _warmed;
 
     private static IEnumerable<FileInfo> Links()
     {
@@ -97,12 +100,8 @@ public static class RecentFiles
         return target.EndsWith(".url", StringComparison.OrdinalIgnoreCase) ? null : target;
     }
 
-    /// <summary>True for a folder, false for a file, null when it no longer exists.</summary>
-    private static bool? KindOf(string target)
-    {
-        if (target.StartsWith(@"\\")) return false; // network: don't wait on a NAS that's asleep
-        return File.Exists(target) ? false : Directory.Exists(target) ? true : null;
-    }
+    /// <summary>True for a folder, false for a file, null when it no longer exists. Never waits for a network drive.</summary>
+    private static bool? KindOf(string target) => FileChecks.Current.KindOf(target);
 
     private static readonly Dictionary<string, (DateTime Written, string? Target)> Targets = new(StringComparer.OrdinalIgnoreCase);
 
