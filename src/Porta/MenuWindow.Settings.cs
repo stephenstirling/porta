@@ -47,6 +47,7 @@ public sealed partial class MenuWindow
     {
         var s = App.Settings.Current;
         var typed = SearchBox.Text.Trim();
+        if (!SearchText.MayGoOnline(typed)) typed = ""; // it is only used for the online searches below
         switch (key)
         {
             // Appearance

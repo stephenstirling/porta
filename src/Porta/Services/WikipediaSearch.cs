@@ -47,6 +47,7 @@ public static class WikipediaSearch
     /// <summary>Up to 3 articles. Empty on no network, timeouts or errors. Throws only when cancelled.</summary>
     public static async Task<List<WikiResult>> SearchAsync(string query, CancellationToken ct, bool pictures = false)
     {
+        if (!SearchText.MayGoOnline(query)) return [];
         var lang = Language;
         var results = await SearchSiteAsync(lang, query, pictures, ct).ConfigureAwait(false);
         if ((results is null || results.Count == 0) && lang != "en")
@@ -66,7 +67,7 @@ public static class WikipediaSearch
         {
             // Title search matches the start of article titles, so "wardogs" finds nothing for "War Dogs (2016 film)".
             // When it comes back empty, Wikipedia's full-text search (spelling, spacing and word order forgiven) is asked.
-            var q = Uri.EscapeDataString(query);
+            var q = SearchText.ForWeb(query);
             var response = await Http.GetFromJsonAsync<SearchResponse>($"https://{lang}.wikipedia.org/w/rest.php/v1/search/title?q={q}&limit=3", ct).ConfigureAwait(false);
             if (response?.Pages is not { Count: > 0 })
                 response = await Http.GetFromJsonAsync<SearchResponse>($"https://{lang}.wikipedia.org/w/rest.php/v1/search/page?q={q}&limit=3", ct).ConfigureAwait(false);

@@ -118,13 +118,12 @@ which Windows may handle before Porta sees them.
 ## File Explorer integration
 
 When **Search with Porta in File Explorer** is on (in Porta's settings, under Opening), right-click a file or folder and choose
-**Search with Porta**. Porta searches for the selected item's name, including a file's extension. The command is registered
+**Search with Porta**. Porta shows that item, with **Open** (or **Run**), **Show in folder** and **Copy path**. The command is registered
 for the current Windows account only and does not require administrator rights. Turn the switch off to remove both entries.
 
 Windows 11 may place this standard shell command under **Show more options**. It uses the existing
-`stirling-porta://search` activation, so it opens the current Porta instance when one is already running. No file contents
-or full paths are sent online; the search term is the item's name and follows the privacy behavior of the search providers
-you have enabled.
+`stirling-porta://search` activation, so it opens the current Porta instance when one is already running. The item's path
+stays on this PC: neither the path nor the name in it goes to an online search.
 
 ## Search integration
 
@@ -207,6 +206,11 @@ The app icon is the Keyhole (`Assets/Porta.ico`, with the source in `Assets/Port
   Appearance) sets how frosted the menu is.
 - **Run commands from search:** type `>` then a command, like `> ping 1.1.1.1` or `> notepad notes.txt`.
   Enter runs it; Ctrl+Shift+Enter runs it as administrator.
+- **Open files and folders by path:** type or paste a path, with or without quotes: `C:\...`, `\\server\share`,
+  `%APPDATA%\...`, `~\...` or a `shell:` name such as `shell:startup`. Enter opens it (a program or script says **Run**),
+  Ctrl+Enter shows it in its folder and Ctrl+Shift+C copies the path. A folder lists what is inside, and Tab completes
+  names. If the path doesn't exist, Porta offers the nearest folder that does. Network places are contacted only when you
+  press Enter. A path is never sent online; to search the web for one, put `?` in front.
 - **Shorthand names:** "rdp" finds Remote Desktop, "cmd" Command Prompt, "regedit" Registry Editor, and so on
   (`SearchService.Synonyms`).
 - **Hide apps from All apps** (right-click). Hidden apps still show in search, where right-click shows them again.
@@ -217,7 +221,11 @@ The app icon is the Keyhole (`Assets/Porta.ico`, with the source in `Assets/Port
 
 ## Privacy
 
-Porta has no telemetry. These search features go online, and only while they're switched on:
+Porta has no telemetry. **File and folder paths you type or paste are never sent to an online search**, also not while you
+are typing them, and Porta doesn't write them to its log. Text with a path in it, such as an error message, isn't sent either.
+The one exception is a path you put `?` in front of: choosing the row that appears then opens a web search for it.
+
+These search features go online, and only while they're switched on:
 
 - **Wikipedia** (`SearchWikipedia`, on by default): what you type in search (3 or more characters) is sent to
   Wikipedia (`<language>.wikipedia.org`) to find articles.

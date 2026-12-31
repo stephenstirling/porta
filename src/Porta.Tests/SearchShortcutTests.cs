@@ -42,7 +42,7 @@ public sealed class SearchShortcutTests
         int plain = code.IndexOf("case VirtualKey.Enter when searching:", StringComparison.Ordinal);
         Assert.True(command > 0 && command < ctrl && ctrl < plain); // "> command" lines keep their own Ctrl+Shift+Enter
         Assert.Contains("switch (SearchShortcut.For(item, ctrl, shift))", code);
-        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(Source("MenuWindow.xaml"),
+        Assert.Equal(4, System.Text.RegularExpressions.Regex.Matches(Source("MenuWindow.xaml"),
             "ContainerContentChanging=\"SearchRow_ContainerContentChanging\"").Count);
     }
 

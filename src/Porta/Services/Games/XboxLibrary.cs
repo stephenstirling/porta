@@ -31,7 +31,7 @@ public static class XboxLibrary
     }
 
     /// <summary>Microsoft Store search, which covers Xbox PC and Game Pass games.</summary>
-    public static string StoreSearchUrl(string term) => $"ms-windows-store://search/?query={Uri.EscapeDataString(term)}";
+    public static string StoreSearchUrl(string term) => $"ms-windows-store://search/?query={SearchText.ForWeb(term)}";
 
     private static void ScanRegisteredPackages(
         IReadOnlyList<AppEntry> apps,

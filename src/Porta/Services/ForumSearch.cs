@@ -43,7 +43,7 @@ public static class ForumSearch
     public static async Task<List<ForumPost>> SearchAsync(ForumSite site, string query, CancellationToken ct)
     {
         query = query.Trim();
-        if (query.Length < 3) return [];
+        if (query.Length < 3 || !SearchText.MayGoOnline(query)) return [];
         var key = site.SearchUrl(query);
 
         lock (Cache)

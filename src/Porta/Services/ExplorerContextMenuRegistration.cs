@@ -38,16 +38,14 @@ public static class ExplorerContextMenuRegistration
         }
     }
 
-    /// <summary>Gets a useful search term from the selected path, preserving the extension for file searches.</summary>
+    /// <summary>
+    /// The selected item's whole path, so that search shows the item itself. As a path it goes to no online search;
+    /// its name alone would.
+    /// </summary>
     public static string? QueryFromPath(string? selectedPath)
     {
-        if (string.IsNullOrWhiteSpace(selectedPath)) return null;
-        var path = selectedPath.Trim().Trim('"');
-        if (path.Length == 0) return null;
-
-        var normalized = Path.TrimEndingDirectorySeparator(path);
-        var name = Path.GetFileName(normalized);
-        return string.IsNullOrWhiteSpace(name) ? normalized : name;
+        var path = selectedPath?.Trim().Trim('"');
+        return string.IsNullOrWhiteSpace(path) ? null : Path.TrimEndingDirectorySeparator(path);
     }
 
     private static void RegisterVerb(string verbPath, string exe)

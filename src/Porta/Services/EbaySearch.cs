@@ -34,11 +34,11 @@ public static class EbaySearch
     public static async Task<List<MediaSearchResult>> SearchAsync(string query, CancellationToken ct)
     {
         query = query.Trim();
-        if (query.Length < 3) return [];
+        if (query.Length < 3 || !SearchText.MayGoOnline(query)) return [];
         var token = await TokenAsync(ct).ConfigureAwait(false);
         if (token is null) return [];
 
-        var url = "https://api.ebay.com/buy/browse/v1/item_summary/search?limit=4&q=" + Uri.EscapeDataString(query);
+        var url = "https://api.ebay.com/buy/browse/v1/item_summary/search?limit=4&q=" + SearchText.ForWeb(query);
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Headers.Add("X-EBAY-C-MARKETPLACE-ID", Marketplace);

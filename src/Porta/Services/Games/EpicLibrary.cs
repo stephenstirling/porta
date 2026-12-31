@@ -59,7 +59,7 @@ public static class EpicLibrary
     public static bool IsInstalled() => Directory.Exists(ManifestFolder);
 
     /// <summary>Epic has no simple public search API, so Porta offers a link to the store's search page.</summary>
-    public static string StoreSearchUrl(string term) => $"https://store.epicgames.com/browse?q={Uri.EscapeDataString(term)}";
+    public static string StoreSearchUrl(string term) => $"https://store.epicgames.com/browse?q={SearchText.ForWeb(term)}";
 
     private static string? Str(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;

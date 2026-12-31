@@ -8,11 +8,11 @@ namespace Porta.Services;
 
 public static class Launcher
 {
-    public static void Open(string target, string? verb = null)
+    public static void Open(string target, string? verb = null, string? folder = null)
     {
         try
         {
-            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true, Verb = verb ?? "" });
+            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true, Verb = verb ?? "", WorkingDirectory = folder ?? "" });
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {

@@ -15,6 +15,8 @@ public sealed class QuickRow
     public string? CopyText { get; init; }
     /// <summary>The query a web search row opens; null for other rows.</summary>
     public string? WebQuery { get; init; }
+    /// <summary>"?" was typed in front of a path: this row may take it to the web.</summary>
+    public bool Asked { get; init; }
     /// <summary>A fully formed provider URL; when set it takes precedence over the default web engine.</summary>
     public string? WebUrl { get; init; }
 

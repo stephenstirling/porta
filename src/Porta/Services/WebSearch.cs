@@ -15,9 +15,10 @@ public static class WebSearch
     public static string Normalize(string? engine) =>
         Engines.FirstOrDefault(e => e.Equals(engine, StringComparison.OrdinalIgnoreCase)) ?? Default;
 
-    public static string UrlFor(string? engine, string query)
+    /// <param name="asked">The person typed "?" in front, so a path may be searched for too.</param>
+    public static string UrlFor(string? engine, string query, bool asked = false)
     {
-        var q = Uri.EscapeDataString(query.Trim());
+        var q = SearchText.ForWeb(query, asked);
         return Normalize(engine) switch
         {
             "Google" => $"https://www.google.com/search?q={q}",

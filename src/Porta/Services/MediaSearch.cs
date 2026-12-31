@@ -39,7 +39,7 @@ public static class MediaSearch
     public static async Task<List<MediaSearchResult>> SearchAsync(string query, MediaSearchProvider provider, CancellationToken ct)
     {
         query = query.Trim();
-        if (query.Length < 3) return [];
+        if (query.Length < 3 || !SearchText.MayGoOnline(query)) return [];
         var cacheKey = provider + "|" + query.ToLowerInvariant();
         if (Cache.TryGetValue(cacheKey, out var cached) && DateTime.UtcNow - cached.At < CacheDuration)
             return cached.Results;
@@ -56,7 +56,7 @@ public static class MediaSearch
 
     private static async Task<List<MediaSearchResult>> ImdbAsync(string query, CancellationToken ct)
     {
-        var url = "https://v3.sg.media-imdb.com/suggestion/x/" + Uri.EscapeDataString(query.ToLowerInvariant()) + ".json";
+        var url = "https://v3.sg.media-imdb.com/suggestion/x/" + SearchText.ForWeb(query.ToLowerInvariant()) + ".json";
         using var response = await Http.GetAsync(url, ct).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
@@ -104,7 +104,7 @@ public static class MediaSearch
 
     private static async Task<List<MediaSearchResult>> YouTubeAsync(string query, CancellationToken ct)
     {
-        var searchUrl = "https://www.bing.com/search?format=rss&q=" + Uri.EscapeDataString(query + " site:youtube.com/watch");
+        var searchUrl = "https://www.bing.com/search?format=rss&q=" + SearchText.ForWeb(query) + Uri.EscapeDataString(" site:youtube.com/watch");
         using var response = await Http.GetAsync(searchUrl, ct).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         var xml = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);

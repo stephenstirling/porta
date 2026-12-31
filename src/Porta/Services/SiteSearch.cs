@@ -35,15 +35,15 @@ public static class SiteSearch
     public static string LinkedInPeople(string query) => LinkedInCategory("people", query);
     public static string LinkedInCompanies(string query) => LinkedInCategory("companies", query);
     public static string LinkedInJobs(string query) =>
-        "https://www.linkedin.com/jobs/search/?keywords=" + Uri.EscapeDataString(query.Trim());
+        "https://www.linkedin.com/jobs/search/?keywords=" + SearchText.ForWeb(query);
     public static string LinkedInPosts(string query) => LinkedInCategory("content", query);
 
     private static string LinkedInCategory(string category, string query) =>
-        $"https://www.linkedin.com/search/results/{category}/?keywords={Uri.EscapeDataString(query.Trim())}";
+        $"https://www.linkedin.com/search/results/{category}/?keywords={SearchText.ForWeb(query)}";
 
     public static string Amazon(string query) =>
-        "https://www.amazon.com/s?k=" + Uri.EscapeDataString(query.Trim());
+        "https://www.amazon.com/s?k=" + SearchText.ForWeb(query);
 
     public static string Ebay(string query) =>
-        "https://www.ebay.com/sch/i.html?_nkw=" + Uri.EscapeDataString(query.Trim());
+        "https://www.ebay.com/sch/i.html?_nkw=" + SearchText.ForWeb(query);
 }
