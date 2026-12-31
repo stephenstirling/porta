@@ -44,13 +44,13 @@ public sealed class IconQualityTests
         Assert.Contains($"<Image Source=\"{{x:Bind App.Icon, Mode=OneWay}}\" Width=\"{MenuLayout.PinnedIconSize}\" Height=\"{MenuLayout.PinnedIconSize}\" />", xaml);
         Assert.Contains($"<Image Source=\"{{x:Bind SmallIcon, Mode=OneWay}}\" Width=\"{MenuLayout.RowIconSize}\" Height=\"{MenuLayout.RowIconSize}\" />", xaml);
         // Recent and files in search: hidden while a real preview shows in the icon's place
-        Assert.Contains($"<Image Source=\"{{x:Bind Icon, Mode=OneWay}}\" Width=\"{MenuLayout.RowIconSize}\" Height=\"{MenuLayout.RowIconSize}\" Visibility=\"{{x:Bind NoPreviewVisibility, Mode=OneWay}}\" />", xaml);
-        Assert.Contains($"<Image Source=\"{{x:Bind Icon, Mode=OneWay}}\" Width=\"{MenuLayout.PathRowIconSize}\" Height=\"{MenuLayout.PathRowIconSize}\" Visibility=\"{{x:Bind NoPreviewVisibility, Mode=OneWay}}\" />", xaml);
+        Assert.Equal(MenuLayout.PathRowIconSize, MenuLayout.RecentIconSize);
+        Assert.True(xaml.Split($"<Image Source=\"{{x:Bind Icon, Mode=OneWay}}\" Width=\"{MenuLayout.PathRowIconSize}\" Height=\"{MenuLayout.PathRowIconSize}\" Visibility=\"{{x:Bind NoPreviewVisibility, Mode=OneWay}}\" />").Length >= 3);
 
         var catalog = Source(Path.Combine("Services", "AppCatalog.cs"));
         Assert.Contains("RequestDrawnAt(app, app.ShellPath, MenuLayout.PinnedIconSize)", catalog);           // pinned
         Assert.Contains("RequestDrawnAt(app, app.ShellPath, MenuLayout.RowIconSize, small: true)", catalog); // All apps, search
-        Assert.Contains("RequestDrawnAt(item, item.LinkPath, MenuLayout.RowIconSize)", Source("MenuWindow.xaml.cs"));                  // Recent
+        Assert.Contains("RequestDrawnAt(item, item.LinkPath, MenuLayout.RecentIconSize)", Source("MenuWindow.Recent.cs"));             // Recent
         Assert.Contains("RequestDrawnAt(entry, entry.FullPath, MenuLayout.PathRowIconSize)", Source(Path.Combine("Services", "RecentItems.cs"))); // files in search
 
         // A screen with another scale remakes them.

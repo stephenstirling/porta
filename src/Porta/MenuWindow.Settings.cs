@@ -52,6 +52,7 @@ public sealed partial class MenuWindow
         {
             // Appearance
             case nameof(PortaSettings.Theme): FollowWindowsTheme(); break;
+            case nameof(PortaSettings.AccentColor): ApplyAccent(); break;
             case nameof(PortaSettings.GlassTint):
             case nameof(PortaSettings.GlassOpacity):
             case nameof(PortaSettings.GlassBlur): ApplyGlassSettings(); break;

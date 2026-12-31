@@ -65,8 +65,8 @@ public sealed class RecentPreviewTests
     [Fact]
     public void Both_lists_draw_previews()
     {
-        var code = Source("MenuWindow.xaml.cs");
-        Assert.Contains("App.Icons.RequestPreview(item, item.TargetPath, MenuLayout.RowIconSize);", code);
+        var code = Source("MenuWindow.Recent.cs");
+        Assert.Contains("App.Icons.RequestPreview(item, item.TargetPath, MenuLayout.RecentIconSize);", code);
         Assert.Contains("App.Icons.RequestPreview(entry, entry.IsFolder ? null : entry.FullPath, MenuLayout.PathRowIconSize);",
             Source(@"Services\RecentItems.cs"));
 

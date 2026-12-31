@@ -481,6 +481,10 @@
                                     <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#0F1428" Opacity="0.60" />
                                     <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#0F1428" Opacity="0.45" />
                                 </ResourceDictionary>
+                                <ResourceDictionary x:Key="HighContrast">
+                                    <SolidColorBrush x:Key="TextControlElevationBorderFocusedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                                    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{ThemeResource SystemColorHighlightColor}" />
+                                </ResourceDictionary>
                             </ResourceDictionary.ThemeDictionaries>
                             <!-- Same 1 px all round when focused: a ring, not a thicker bottom line -->
                             <Thickness x:Key="TextControlBorderThemeThickness">1</Thickness>
@@ -596,9 +600,17 @@
                         </Border>
                     </Grid>
 
-                    <TextBlock x:Name="RecentHeader" Grid.Row="1" Text="Recent" FontWeight="SemiBold" Margin="4,2,0,0" />
+                    <Grid x:Name="RecentHeader" Grid.Row="1" Height="22">
+                        <TextBlock Text="Recent" FontWeight="SemiBold" Margin="4,2,0,0" />
+                        <Button x:Name="ClearRecentButton" Content="Clear Recent…" Click="ClearRecent_Click" HorizontalAlignment="Right"
+                                Height="22" MinHeight="0" Padding="8,0" Margin="0,0,4,0" FontSize="12" CornerRadius="4"
+                                Background="Transparent" BorderThickness="0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </Grid>
+                    <TextBlock x:Name="RecentEmpty" Grid.Row="2" Text="Files and folders you open will show here." Margin="4,8,4,0" TextWrapping="Wrap"
+                               Visibility="Collapsed" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
 
-                    <ListView x:Name="RecentList" Grid.Row="2" SelectionMode="None" IsItemClickEnabled="True" ItemClick="Recent_ItemClick">
+                    <ListView x:Name="RecentList" Grid.Row="2" SelectionMode="None" IsItemClickEnabled="True" ItemClick="Recent_ItemClick"
+                              ContextRequested="Recent_ContextRequested" ContainerContentChanging="Recent_ContainerContentChanging">
                         <ListView.ItemTemplate>
                             <DataTemplate x:DataType="m:RecentItem">
                                 <Grid ColumnSpacing="12" Height="40">
@@ -608,9 +620,9 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <!-- The file's real preview (a photo, a video frame) in a small rounded tile, else its icon -->
-                                    <Grid Width="24" Height="24">
-                                        <Image Source="{x:Bind Icon, Mode=OneWay}" Width="24" Height="24" Visibility="{x:Bind NoPreviewVisibility, Mode=OneWay}" />
-                                        <Border CornerRadius="4" Visibility="{x:Bind PreviewVisibility, Mode=OneWay}">
+                                    <Grid Width="28" Height="28">
+                                        <Image Source="{x:Bind Icon, Mode=OneWay}" Width="28" Height="28" Visibility="{x:Bind NoPreviewVisibility, Mode=OneWay}" />
+                                        <Border CornerRadius="5" Visibility="{x:Bind PreviewVisibility, Mode=OneWay}">
                                             <Border.Background>
                                                 <ImageBrush ImageSource="{x:Bind Preview, Mode=OneWay}" Stretch="UniformToFill" />
                                             </Border.Background>
@@ -669,16 +681,33 @@
 
                     <!-- Installed games, then apps, then store results, each directly below the last; scrolls as one -->
                     <ScrollViewer x:Name="ResultsScroller" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Spacing="6" Margin="0,0,14,0" PointerMoved="Results_PointerMoved">
+                        <StackPanel x:Name="ResultsStack" Spacing="6" Margin="0,0,14,0" PointerMoved="Results_PointerMoved">
                             <StackPanel.Resources>
+                              <ResourceDictionary>
                                 <!-- Keyboard and mouse share one highlight (the selected row, in the accent colour). The plain
                                      hover and press shades are off here so the highlight never shows on two rows at once;
                                      hovering a row selects it instead (Results_PointerMoved). -->
-                                <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="{ThemeResource SystemAccentColor}" Opacity="0.30" />
-                                <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="{ThemeResource SystemAccentColor}" Opacity="0.30" />
-                                <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="{ThemeResource SystemAccentColor}" Opacity="0.40" />
                                 <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="Transparent" />
                                 <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="Transparent" />
+                                <!-- ApplyAccent puts the accent color in the first two; at 20% the links on the row stay readable -->
+                                <ResourceDictionary.ThemeDictionaries>
+                                    <ResourceDictionary x:Key="Default">
+                                        <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#8AA8FF" Opacity="0.20" />
+                                        <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#8AA8FF" Opacity="0.20" />
+                                        <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="#8AA8FF" Opacity="0.28" />
+                                    </ResourceDictionary>
+                                    <ResourceDictionary x:Key="Light">
+                                        <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#4A66C4" Opacity="0.20" />
+                                        <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#4A66C4" Opacity="0.20" />
+                                        <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="#4A66C4" Opacity="0.28" />
+                                    </ResourceDictionary>
+                                    <ResourceDictionary x:Key="HighContrast">
+                                        <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="{ThemeResource SystemColorHighlightColor}" Opacity="0.30" />
+                                        <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="{ThemeResource SystemColorHighlightColor}" Opacity="0.30" />
+                                        <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="{ThemeResource SystemColorHighlightColor}" Opacity="0.40" />
+                                    </ResourceDictionary>
+                                </ResourceDictionary.ThemeDictionaries>
+                              </ResourceDictionary>
                             </StackPanel.Resources>
                             <!-- A typed file or folder path: these are then the only rows (MenuWindow.TypedPath.cs) -->
                             <StackPanel x:Name="TypedSection" Visibility="Collapsed" Spacing="4">

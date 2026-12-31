@@ -15,17 +15,23 @@ public static class RecentFiles
         if (!Directory.Exists(folder)) return [];
 
         var excluded = excludedFolders.Select(RecentItems.NormalizeFolder).OfType<string>().ToList();
+        var cleared = hidden.ClearedUtc;
         return Directory.EnumerateFiles(folder, "*.lnk")
             .Select(path => new FileInfo(path))
-            .OrderByDescending(f => f.LastWriteTime)
-            .Select(f => (Link: f, Target: RealFileOrFolder(f)))
+            .OrderByDescending(f => f.LastWriteTimeUtc)
+            .TakeWhile(f => f.LastWriteTimeUtc > cleared) // the shortcuts of a cleared list aren't read
+            .Select(f => (Link: f, Target: KnownTarget(f)))
             .Where(x => x.Target is not null && !hidden.Hides(x.Target, x.Link.LastWriteTimeUtc) && !RecentItems.IsExcluded(x.Target, excluded))
+            .Select(x => (x.Link, Target: x.Target!, Kind: KindOf(x.Target!)))
+            .Where(x => x.Kind is not null)
             .Take(count)
             .Select(x => new RecentItem
             {
                 Name = Path.GetFileNameWithoutExtension(x.Link.Name),
                 LinkPath = x.Link.FullName,
                 TargetPath = x.Target,
+                IsFolder = x.Kind == true,
+                OpenedAt = x.Link.LastWriteTime,
                 When = Ago(x.Link.LastWriteTime),
             })
             .ToList();
@@ -33,10 +39,9 @@ public static class RecentFiles
 
     /// <summary>
     /// Skips app and web links that Windows also drops in Recent (ms-gamingoverlay, ms-screenclip,
-    /// .url files, other protocol shortcuts): only shortcuts to files and folders that exist are kept. Returns the
-    /// file or folder the shortcut opens, or null to skip it.
+    /// .url files, other protocol shortcuts). Returns the file or folder the shortcut opens, or null to skip it.
     /// </summary>
-    private static string? RealFileOrFolder(FileInfo link)
+    private static string? FileOrFolder(FileInfo link)
     {
         var name = Path.GetFileNameWithoutExtension(link.Name);
         if (name.StartsWith("ms-", StringComparison.OrdinalIgnoreCase)) return null;
@@ -44,9 +49,25 @@ public static class RecentFiles
 
         var target = TargetPath(link.FullName);
         if (string.IsNullOrEmpty(target)) return null; // protocol shortcuts have no file path
-        if (target.EndsWith(".url", StringComparison.OrdinalIgnoreCase)) return null;
-        if (target.StartsWith(@"\\")) return target;   // network: don't wait on a NAS that's asleep
-        return File.Exists(target) || Directory.Exists(target) ? target : null;
+        return target.EndsWith(".url", StringComparison.OrdinalIgnoreCase) ? null : target;
+    }
+
+    /// <summary>True for a folder, false for a file, null when it no longer exists.</summary>
+    private static bool? KindOf(string target)
+    {
+        if (target.StartsWith(@"\\")) return false; // network: don't wait on a NAS that's asleep
+        return File.Exists(target) ? false : Directory.Exists(target) ? true : null;
+    }
+
+    private static readonly Dictionary<string, (DateTime Written, string? Target)> Targets = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Remembered until the shortcut changes, so passing over many hidden items stays quick. Used on the UI thread only.</summary>
+    private static string? KnownTarget(FileInfo link)
+    {
+        if (Targets.TryGetValue(link.FullName, out var known) && known.Written == link.LastWriteTimeUtc) return known.Target;
+        var target = FileOrFolder(link);
+        Targets[link.FullName] = (link.LastWriteTimeUtc, target);
+        return target;
     }
 
     internal static string? TargetPath(string linkPath)

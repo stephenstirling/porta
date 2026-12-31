@@ -104,7 +104,8 @@ public sealed partial class MenuWindow : Window
         // Dark or light follows Windows as it changes, with no restart. The glass and border redo their colours on
         // ActualThemeChanged, keeping the chosen tint and opacity.
         FollowWindowsTheme();
-        _uiSettings.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(FollowWindowsTheme);
+        ApplyAccent();
+        _uiSettings.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(() => { FollowWindowsTheme(); ApplyAccent(); });
         // A plain tool window, so title-bar add-ons (e.g. DisplayFusion's buttons) don't draw over the menu.
         Native.MakeToolWindow(_hwnd);
 
@@ -160,7 +161,9 @@ public sealed partial class MenuWindow : Window
             ShowForumLabels();
             var restored = App.Settings.Current;
             if (restored.SearchRecentFiles) RecentItems.Enable(); else StopRecentFiles();
-            RefreshPathRows(); // exclusions may have changed
+            ApplyAccent();
+            RefreshRecent(); // exclusions may have changed
+            RefreshPathRows();
             // What a restored "off" must stop or forget, as when it's switched off by hand.
             if (!restored.SearchBattleNetGames) { _battleNet.Clear(); BattleNetSection.Visibility = Visibility.Collapsed; }
             if (!restored.EpicCoverImages) EpicCoverCache.ForgetCovers(App.Games.Games.Concat(EpicCatalogCache.Games));
@@ -1032,23 +1035,6 @@ public sealed partial class MenuWindow : Window
         }
     }
 
-    private void RefreshRecent()
-    {
-        _recent.Clear();
-        bool show = App.Settings.Current.ShowRecent;
-        RecentHeader.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        RecentList.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        if (!show) return;
-
-        foreach (var item in RecentFiles.Load(_recentRows, App.Settings.Current.ExcludedFolders, RecentHidden.Current))
-        {
-            _recent.Add(item);
-            App.Icons.RequestDrawnAt(item, item.LinkPath, MenuLayout.RowIconSize);
-            App.Icons.RequestPreview(item, item.TargetPath, MenuLayout.RowIconSize);
-        }
-        if (_recent.Count == 0) RecentHeader.Visibility = Visibility.Collapsed;
-    }
-
     // ---------- Search ----------
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -1610,7 +1596,7 @@ public sealed partial class MenuWindow : Window
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            Log.Write("couldn't open " + entry.FullPath + ": " + ex.Message);
+            Log.Write($"couldn't open a file or folder: error 0x{ex.HResult:X8}"); // without its name
         }
     }
 
@@ -1630,7 +1616,7 @@ public sealed partial class MenuWindow : Window
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            Log.Write(entry.Typed ? $"couldn't show a typed path: error 0x{ex.HResult:X8}" : "couldn't show " + entry.FullPath + ": " + ex.Message);
+            Log.Write($"couldn't show a path in its folder: error 0x{ex.HResult:X8}");
         }
     }
 
@@ -2396,6 +2382,10 @@ public sealed partial class MenuWindow : Window
                 e.Handled = true;
                 break;
 
+            case VirtualKey.Enter or VirtualKey.C when !searching && RecentShortcut(e.Key):
+                e.Handled = true;
+                break;
+
             case VirtualKey.Enter when searching && CommandRunner.IsCommand(SearchBox.Text):
             {
                 var ctrl = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control)
@@ -2710,13 +2700,6 @@ public sealed partial class MenuWindow : Window
     private void App_ItemClick(object sender, ItemClickEventArgs e)
     {
         if (e.ClickedItem is AppEntry app) Launch(app);
-    }
-
-    private void Recent_ItemClick(object sender, ItemClickEventArgs e)
-    {
-        if (e.ClickedItem is not RecentItem item) return;
-        HideMenu();
-        Launcher.Open(item.LinkPath);
     }
 
     private void Item_RightTapped(object sender, RightTappedRoutedEventArgs e)

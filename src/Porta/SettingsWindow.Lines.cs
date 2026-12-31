@@ -95,7 +95,21 @@ public sealed partial class SettingsWindow
                 clear.VerticalAlignment = frosted.VerticalAlignment = VerticalAlignment.Center;
                 return (Side(clear, slider, frosted), slider, () => slider.Value = Saved<int>());
             case SettingKind.Choice when setting.Key == nameof(PortaSettings.Theme):
-                return ModeStrip(setting);
+                string[] glyphs = ["\uE708", "\uE706", "\uE770"];
+                return Strip(setting, i => new FontIcon { Glyph = glyphs[i], FontSize = 13 });
+            case SettingKind.Choice when setting.Key == nameof(PortaSettings.AccentColor):
+                SolidColorBrush[] dots = [new(), new()];
+                void Paint()
+                {
+                    var (blue, windows) = (Accent.PortaBlue, MenuWindow.WindowsAccent);
+                    dots[0].Color = Windows.UI.Color.FromArgb(255, blue.R, blue.G, blue.B);
+                    dots[1].Color = Windows.UI.Color.FromArgb(255, windows.R, windows.G, windows.B);
+                }
+                return Strip(setting, i => new Microsoft.UI.Xaml.Shapes.Ellipse
+                {
+                    Width = 12, Height = 12, Fill = dots[i], VerticalAlignment = VerticalAlignment.Center,
+                    Stroke = new SolidColorBrush(Microsoft.UI.Colors.White), StrokeThickness = 1,
+                }, Paint);
             case SettingKind.Choice:
                 var list = new ComboBox { MinWidth = 150, ItemsSource = setting.Choices, SelectedIndex = Saved<int>() };
                 list.SelectionChanged += (_, _) => { if (list.SelectedIndex >= 0) Change(setting, list.SelectedIndex); };
@@ -116,16 +130,15 @@ public sealed partial class SettingsWindow
         }
     }
 
-    private (FrameworkElement, Control, Action?) ModeStrip(Setting setting)
+    private (FrameworkElement, Control, Action?) Strip(Setting setting, Func<int, UIElement> picture, Action? repaint = null)
     {
         var strip = new WrapRow(2) { Margin = new Thickness(2) };
-        string[] glyphs = ["\uE708", "\uE706", "\uE770"];
         var buttons = setting.Choices.Select((choice, i) =>
         {
             var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
-            content.Children.Add(new FontIcon { Glyph = glyphs[i], FontSize = 13 });
+            content.Children.Add(picture(i));
             content.Children.Add(new TextBlock { Text = choice });
-            var button = new RadioButton { Style = (Style)Root.Resources["SettingsSegment"], GroupName = "Mode", Content = content };
+            var button = new RadioButton { Style = (Style)Root.Resources["SettingsSegment"], GroupName = setting.Key, Content = content };
             AutomationProperties.SetName(button, choice);
             button.Checked += (_, _) => Change(setting, i);
             strip.Children.Add(button);
@@ -136,7 +149,11 @@ public sealed partial class SettingsWindow
             IsTabStop = false,
             Content = new Border { Style = (Style)Root.Resources["SettingsStrip"], Child = strip },
         };
-        return (frame, frame, () => buttons[(int)setting.Get!(App.Settings.Current)].IsChecked = true);
+        return (frame, frame, () =>
+        {
+            repaint?.Invoke();
+            buttons[(int)setting.Get!(App.Settings.Current)].IsChecked = true;
+        });
     }
 
     // ---------- Settings with notes or buttons of their own ----------
@@ -401,9 +418,9 @@ public sealed partial class SettingsWindow
         void TryAdd()
         {
             var path = RecentItems.NormalizeFolder(input.Text);
-            if (path is null || !Path.IsPathRooted(path) || path.StartsWith(@"\\"))
+            if (path is null || !Path.IsPathRooted(path))
             {
-                message.Text = @"Enter a full folder path, such as D:\Private (network shares aren't searched anyway).";
+                message.Text = @"Enter a full folder path, such as D:\Private.";
                 return;
             }
             message.Text = "";

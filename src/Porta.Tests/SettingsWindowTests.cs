@@ -23,10 +23,10 @@ public class SettingsWindowTests
     public static TheoryData<string> Saved => new(SettingsList.All.Where(s => s.Set is not null).Select(s => s.Key));
 
     [Fact]
-    public void All_45_settings_of_the_pop_up_and_Mode_are_in_the_window_once()
+    public void All_45_settings_of_the_pop_up_and_Mode_and_Accent_color_are_in_the_window_once()
     {
         Assert.Equal(46, FromThePopUp.Length);
-        Assert.Equal(FromThePopUp.Order(), SettingsList.All.Where(s => s.Kind != SettingKind.Part).Select(s => s.Key).Order());
+        Assert.Equal(FromThePopUp.Append("AccentColor").Order(), SettingsList.All.Where(s => s.Kind != SettingKind.Part).Select(s => s.Key).Order());
         Assert.Equal(["Appearance", "Menu", "Search this PC", "Search online", "Opening", "About"], SettingsList.Sections.Select(s => s.Name));
         foreach (var button in new[] { SettingsList.ResetAppearance, SettingsList.ExcludeFolders, SettingsList.EbayKeys, SettingsList.ForumButtons, SettingsList.Version, SettingsList.Updates })
             Assert.Single(SettingsList.All, s => s.Key == button);
@@ -76,14 +76,14 @@ public class SettingsWindowTests
     [Fact]
     public void Reset_appearance_resets_the_Appearance_page_and_nothing_else()
     {
-        Assert.Equal(["Theme", "GlassTint", "GlassOpacity", "GlassBlur", "KeepTextReadable", "ColoredIcons"], SettingsList.ResetKeys);
+        Assert.Equal(["Theme", "AccentColor", "GlassTint", "GlassOpacity", "GlassBlur", "KeepTextReadable", "ColoredIcons"], SettingsList.ResetKeys);
         static PortaSettings Others() => new()
         {
             ShowSleepButton = false, ShowRecentPreviews = false, ShowWindowsUpdateStatus = false, ShowWeather = false, WeatherWarnings = false,
             WeatherCelsius = true, WeatherPlace = "Springfield", ShowClockCard = true, SearchTheWeb = false,
         };
         var settings = Others();
-        (settings.Theme, settings.GlassOpacity, settings.GlassTint, settings.GlassBlur, settings.KeepTextReadable, settings.ColoredIcons) = ("Dark", 90, "Plum", false, false, false);
+        (settings.Theme, settings.GlassOpacity, settings.GlassTint, settings.GlassBlur, settings.KeepTextReadable, settings.ColoredIcons, settings.AccentColor) = ("Dark", 90, "Plum", false, false, false, "Windows");
         Assert.Equal(SettingsList.ResetKeys, SettingsList.Reset(settings));
         Assert.Equal(JsonSerializer.Serialize(Others()), JsonSerializer.Serialize(settings));
         Assert.Empty(SettingsList.Reset(settings));

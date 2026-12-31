@@ -166,6 +166,7 @@ public sealed class PortaSettings
 
     // Appearance (used from milestone 2)
     public string Theme { get; set; } = "System";
+    /// <summary>"Windows" for Windows' accent color; null for Porta blue.</summary>
     public string? AccentColor { get; set; }
 
     /// <summary>

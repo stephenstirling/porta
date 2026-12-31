@@ -169,7 +169,11 @@ The app icon is the Keyhole (`Assets/Porta.ico`, with the source in `Assets/Port
 - Search that forgives: initials ("vsc"), letters in order ("phts"), words in any order ("code visual"), letters without
   their accents ("pokemon" finds Pokémon) and one typo all match. Apps you open often from Porta rank higher (counted in
   `%LOCALAPPDATA%\Porta\usage.json`, on this PC only). Arrow keys and Enter work.
-- Recent files, folder shortcuts, Windows Settings, Run, Lock, and a power menu (Sleep, Sign out, Restart, Shut down).
+- **Recent**: right-click an item (or press Shift+F10) to open it, show it in its folder, copy its path, remove it from Recent, or hide
+  its folder. "Clear Recent…" empties the list. This only hides items in Porta, in Recent and in search: your files and Windows' own
+  recent list stay as they are, and an item comes back when you open it again. What is hidden is kept in
+  `%LOCALAPPDATA%\Porta\recent-hidden.json` on this PC only, and isn't part of settings backups.
+- Folder shortcuts, Windows Settings, Run, Lock, and a power menu (Sleep, Sign out, Restart, Shut down).
 - **Update and restart / Update and shut down** (`ShowUpdateOptions`, on by default, "Show update options in the power
   menu" switch in Porta's settings, saved and included in settings backups): while Windows has updates waiting, the
   power button gets a small orange dot and the power menu offers "Update and restart" and "Update and shut down", with
@@ -257,6 +261,10 @@ These search features go online, and only while they're switched on:
 - **Colored icons** (`ColoredIcons`, **on** by default; "Colored icons" switch in Porta's settings, saved and included in
   settings backups, turned back on by Reset appearance): Porta's own colored drawings in the right panel. Their colors are
   fitted to the glass so they stay visible on every tint. Off, or in Windows' high contrast mode, the plain icons are used.
+
+- **Accent color** (`AccentColor`; "Accent color" in Porta's settings, included in settings backups): Porta blue (the default) or
+  Windows' accent color, for the search outline, selection, switches and links. Porta makes it lighter or darker where it would be
+  hard to read. Windows' high contrast mode keeps its own colors.
 
 - **Weather** (`ShowWeather`, **on** by default, also for settings from earlier versions; "Show weather" switch in the
   Porta's settings, saved and included in settings backups): the weather row under

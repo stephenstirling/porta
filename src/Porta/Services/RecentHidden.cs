@@ -26,12 +26,16 @@ public sealed class RecentHidden(string filePath)
     {
         lock (_gate)
         {
+            path = path.TrimEnd('\\');
             var record = Read();
             return openedUtc <= record.ClearedUtc || (record.Items.TryGetValue(path, out var at) && openedUtc <= at);
         }
     }
 
-    public void Remove(string path, DateTime nowUtc) => Change(r => r.Items[path] = nowUtc);
+    /// <summary>Everything opened up to then is hidden.</summary>
+    public DateTime ClearedUtc { get { lock (_gate) return Read().ClearedUtc; } }
+
+    public void Remove(string path, DateTime nowUtc) => Change(r => r.Items[path.TrimEnd('\\')] = nowUtc);
 
     /// <summary>Hides everything opened until now. Only the time is kept, so the list of single items is emptied.</summary>
     public void Clear(DateTime nowUtc) => Change(r => { r.ClearedUtc = nowUtc; r.Items.Clear(); });

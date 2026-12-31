@@ -31,16 +31,17 @@ public class SettingsLayoutTests
         Directory.CreateDirectory(folder);
         try
         {
-            Run(folder, textSize, scale);
+            var end = Run(folder, textSize, scale);
             var file = Path.Combine(folder, "report.txt");
             var lines = File.Exists(file) ? File.ReadAllLines(file).ToList() : [];
-            if (!lines.Remove($"measured {LayoutCheck.Pages} pages")) lines.Add("it didn't get to the end");
+            if (!lines.Remove($"measured {LayoutCheck.Pages} pages")) lines.Add("it didn't get to the end: " + end);
             return lines.ConvertAll(l => $"screen {scale * 100}%, text {textSize * 100}%: {l}");
         }
         finally { Directory.Delete(folder, recursive: true); }
     }
 
-    private static void Run(string report, double textSize, double scale)
+    /// <summary>Returns how it ended, for when it stopped early.</summary>
+    private static string Run(string report, double textSize, double scale)
     {
         var name = "PortaLayout" + Guid.NewGuid().ToString("N");
         var desktop = CreateDesktop(name, 0, 0, 0, 0x10000000 /* GENERIC_ALL */, 0);
@@ -57,10 +58,17 @@ public class SettingsLayoutTests
             var start = new StartupInfo { Size = Marshal.SizeOf<StartupInfo>(), Desktop = @"WinSta0\" + name };
             Assert.True(CreateProcess(Path.Combine(AppContext.BaseDirectory, "Porta.exe"), 0, 0, 0, false, 0x400 /* the variables are Unicode */,
                 block, AppContext.BaseDirectory, ref start, out var started), "couldn't start: error " + Marshal.GetLastWin32Error());
+            string end;
             using (var process = Process.GetProcessById(started.Id))
-                if (!process.WaitForExit(90_000)) process.Kill(); // the one started here
+            {
+                _ = process.SafeHandle; // held, so the exit code can be read once it has ended
+                bool ended = process.WaitForExit(90_000);
+                if (!ended) process.Kill(); // the one started here
+                end = ended ? $"exit code 0x{process.ExitCode:X8} after {(process.ExitTime - process.StartTime).TotalSeconds:0.0} s" : "still running after 90 s";
+            }
             CloseHandle(started.Thread);
             CloseHandle(started.Process);
+            return end;
         }
         finally { CloseDesktop(desktop); }
     }

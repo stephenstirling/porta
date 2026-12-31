@@ -46,6 +46,9 @@ public static class SettingsList
                 Part(Sample, ""),
                 Choice(nameof(PortaSettings.Theme), "Mode", ["Dark", "Light", "Follow Windows"],
                     s => ThemeChoice.ToPicker(s.Theme), (s, i) => s.Theme = ThemeChoice.FromPicker(i)) with { Words = "theme" },
+                Choice(nameof(PortaSettings.AccentColor), "Accent color", ["Porta blue", "Windows accent"],
+                    s => s.AccentColor == Accent.Windows ? 1 : 0, (s, i) => s.AccentColor = i == 1 ? Accent.Windows : null) with
+                    { Words = "colour highlight", Note = "For the search outline, selection, switches and links. Made lighter or darker where it would be hard to read." },
                 Choice(nameof(PortaSettings.GlassTint), "Tint color", Tints,
                     s => Math.Max(0, Array.IndexOf(Tints, s.GlassTint)), (s, i) => s.GlassTint = Tints[i]) with { Words = "colour glass" },
                 new(nameof(PortaSettings.GlassOpacity), "Glass opacity", SettingKind.Slider)
