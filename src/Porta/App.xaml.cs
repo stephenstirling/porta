@@ -100,8 +100,7 @@ public partial class App : Application
         // The app list is read on its own thread, so it starts now and the rest is done meanwhile.
         var apps = Catalog.LoadAsync();
         LaterStep("tray icon", CreateTrayIcon);
-        LaterStep("search link", PortaSearchProtocol.Register);
-        LaterStep("Explorer search entry", ApplyExplorerContextMenuSetting);
+        LaterStep("search link and Explorer search entry", ApplyExplorerContextMenuSetting);
         LaterStep("sign-in entry", ApplyStartAtSignIn);
         _ = SyncSignInTaskAsync(askedByUser: false);
 
@@ -229,9 +228,8 @@ public partial class App : Application
         if (Settings.Current.OpenFromStartButton) hook.Start(); else hook.Stop();
     }
 
-    /// <summary>Registers or removes the per-user File Explorer search commands.</summary>
-    public static void ApplyExplorerContextMenuSetting() =>
-        ExplorerContextMenuRegistration.Apply(Settings.Current.SearchExplorerContextMenu);
+    /// <summary>The search link, and the File Explorer search commands or their removal. Only the installed copy changes them.</summary>
+    public static void ApplyExplorerContextMenuSetting() => WindowsLinks.Apply(Settings.Current.SearchExplorerContextMenu);
 
     /// <summary>Called when the user starts Porta again while it is already running.</summary>
     public static void ShowMenuFromAnotherLaunch(AppActivationArguments activation)

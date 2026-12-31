@@ -102,7 +102,7 @@ entry stays as a backup, and the second start simply exits. The task follows "St
 Startup switch: with either off, Porta closes at once if the task starts it, and removes the task the next time it runs.
 Only the installed Porta creates, changes or removes the task. Each start points it at the current version and renews it for
 30 days; when Porta is gone, nothing renews it and Windows deletes it. `Porta.exe --uninstall-cleanup` removes the task and
-the `Run` entry at once.
+the `Run` entry at once, and the search link and File Explorer entries below; Integra runs it when you uninstall Porta.
 
 Both the Win key and the Start button work through a Windows "hook" that only exists while Porta runs. **If Porta exits or
 crashes (even if you end it in Task Manager), Windows removes the hook by itself and the normal Start menu is back.**
@@ -125,9 +125,13 @@ Windows 11 may place this standard shell command under **Show more options**. It
 `stirling-porta://search` activation, so it opens the current Porta instance when one is already running. The item's path
 stays on this PC: neither the path nor the name in it goes to an online search.
 
+Both this command and the search link below always open the installed Porta. Integra runs `Porta.exe --register` after installing,
+updating or going back a version, which points them at that version without starting Porta; the installed Porta also does so at
+each start. An older version Integra keeps, or a test build, leaves them alone (versions before 0.6.2 still take them when started).
+
 ## Search integration
 
-Porta registers the per-user `stirling-porta://search?q=...` URI when it starts. Other Stirling apps can open this
+Porta registers the per-user `stirling-porta://search?q=...` URI. Other Stirling apps can open this
 URI to bring up Porta with a pre-filled query. Porta routes that query through its regular search pipeline, preserving
 the user's existing settings for app, game, Windows tool, recent-file, archive, Wikipedia and web results.
 
@@ -286,10 +290,12 @@ These search features go online, and only while they're switched on:
 - **Weather warnings** (`WeatherWarnings`, **on** by default, also for settings from earlier versions; "Weather warnings (US)"
   switch under "Show weather", saved and included in settings backups): for places in the
   US and its territories, Porta asks the US National Weather Service (`api.weather.gov`, official, free, no account) for active
-  warnings, watches and advisories, only when the menu opens and at most every 30 minutes. **It is sent the same rounded
+  warnings, watches and advisories when the menu opens, at most every 30 minutes. Only if a check fails does Porta try again by
+  itself: up to three times, after about 10 seconds, 1 minute and 5 minutes, and never without an internet connection. **It is sent the same rounded
   coordinates (about 1 km) and the `Porta/<version>` User-Agent, and nothing else**; like any website, it sees your internet address.
   For a place anywhere else it is never contacted. **Details** on the card opens the National Weather Service's page for the
-  place in your browser. If a check fails, Porta says that it couldn't check. Because Porta only looks when the menu opens,
+  place in your browser. If a check fails, the card says so straight away, and the row once checks have kept failing for over an hour while the PC was
+  awake and online. Because Porta only looks when the menu opens,
   **don't rely on it for urgent warnings**. With this switch, or **Show weather**, off, nothing is sent there.
 
 Everything else, including your apps, games and files, stays on your PC. `>` commands are never sent anywhere.

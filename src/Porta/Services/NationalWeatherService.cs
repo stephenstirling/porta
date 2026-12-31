@@ -6,7 +6,8 @@ namespace Porta.Services;
 
 /// <summary>
 /// Weather warnings for places in the US from the National Weather Service (api.weather.gov): official, free, no key, no
-/// account. Only the rough coordinates are sent. Asked at most every 30 minutes, and only when the menu opens.
+/// account. Only the rough coordinates are sent. Asked when the menu opens, at most every 30 minutes; a check that failed
+/// is tried again up to three times in the next minutes (see <see cref="AlertChecker"/>).
 /// </summary>
 public static class NationalWeatherService
 {
@@ -15,9 +16,14 @@ public static class NationalWeatherService
     // The US and its territories, as country codes.
     private static readonly HashSet<string> Covered = new(StringComparer.OrdinalIgnoreCase) { "US", "PR", "VI", "GU", "AS", "MP" };
 
-    private static Task? _running;
-    private static WeatherPlace? _place;
-    private static AlertCheck? _check;
+    private static readonly Lazy<AlertChecker> Checker = new(() => new(AskAsync, OnlineTime.Current, Task.Delay, () => DateTime.UtcNow));
+
+    /// <summary>There is an answer, or a check failed. On the UI thread.</summary>
+    public static event Action? Changed
+    {
+        add => Checker.Value.Changed += value;
+        remove => Checker.Value.Changed -= value;
+    }
 
     /// <summary>Whether the service covers the place. Elsewhere, or when the country isn't known, it is never contacted.</summary>
     public static bool Covers(WeatherPlace place) => place.Country is { } country && Covered.Contains(country);
@@ -32,40 +38,41 @@ public static class NationalWeatherService
         OpenMeteo.Rough(place.Longitude).ToString("0.##", CultureInfo.InvariantCulture);
 
     /// <summary>What is known for the place, or null when nothing has been asked for it.</summary>
-    public static AlertCheck? For(WeatherPlace place) => SamePlace(_place, place) ? _check : null;
+    public static AlertCheck? For(WeatherPlace place) => Checker.Value.For(place);
 
-    /// <summary>Asks again if the last try for this place is 30 minutes old; otherwise returns at once. UI thread. Never throws.</summary>
-    public static async Task RefreshIfStaleAsync(WeatherPlace place)
+    /// <summary>Asks again if the last try for this place is 30 minutes old, and retries after a failure. UI thread. Never throws.</summary>
+    /// <param name="wanted">Asked before every request, also the later ones.</param>
+    public static async Task RefreshIfStaleAsync(WeatherPlace place, Func<bool> wanted)
     {
         if (!Covers(place)) return;
-        if (_running is { IsCompleted: false }) await _running;
-        var now = DateTime.UtcNow;
-        if (!IsStale(For(place), now)) return;
-        await (_running = ReadAsync(place, now));
+        await Checker.Value.RefreshIfStaleAsync(place, wanted);
     }
 
     public static bool IsStale(AlertCheck? check, DateTime now) => check is null || now - check.TriedAt >= WeatherService.RefreshAfter;
 
-    private static async Task ReadAsync(WeatherPlace place, DateTime now)
+    private static async Task<IReadOnlyList<WeatherAlert>?> AskAsync(WeatherPlace place)
     {
-        IReadOnlyList<WeatherAlert>? alerts = null;
         try
         {
-            alerts = Parse(await Http.GetStringAsync(AlertsUrl(place)));
+            var alerts = Parse(await Http.GetStringAsync(AlertsUrl(place)));
             if (alerts is null) Log.Write("weather warnings: the National Weather Service's answer was missing something");
+            return alerts;
         }
         catch (Exception ex)
         {
             Log.Write("weather warnings: couldn't read them: " + ex.Message);
+            return null;
         }
-        (_check, _place) = (Next(For(place), alerts, now), place);
     }
 
     /// <summary>After a failure (no alerts list) the last answer stays, marked as failed: never as "no warnings".</summary>
-    public static AlertCheck Next(AlertCheck? last, IReadOnlyList<WeatherAlert>? alerts, DateTime now) =>
-        alerts is not null ? new(alerts, now, now) : new(last?.Alerts ?? [], last?.ReadAt, now);
-
-    private static bool SamePlace(WeatherPlace? a, WeatherPlace b) => a is not null && Point(a, ",") == Point(b, ",");
+    /// <param name="awakeOnline">How long the PC has been awake and online so far.</param>
+    public static AlertCheck Next(AlertCheck? last, IReadOnlyList<WeatherAlert>? alerts, DateTime now, TimeSpan awakeOnline = default)
+    {
+        if (alerts is not null) return new(alerts, now, now);
+        var since = last is { Failed: true } ? last.FailingSince : awakeOnline;
+        return new(last?.Alerts ?? [], last?.ReadAt, now, since, awakeOnline - since);
+    }
 
     /// <summary>The real alerts in the answer (no tests or cancellations), or null when it isn't a complete answer.</summary>
     public static IReadOnlyList<WeatherAlert>? Parse(string json)

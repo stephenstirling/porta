@@ -100,6 +100,7 @@ public sealed partial class MenuWindow : Window
         ApplyBorderColour();
         Root.ActualThemeChanged += (_, _) => ApplyBorderColour();
         Root.ActualThemeChanged += (_, _) => ApplyReadableGlass(); // the text and tint colours change with the theme
+        NationalWeatherService.Changed += ApplyWeatherRow;
         Root.ActualThemeChanged += (_, _) => { ApplyWindowsUpdateRow(); ApplyWeatherRow(); ApplyUpdateOptions(); }; // icon colours
         // Dark or light follows Windows as it changes, with no restart. The glass and border redo their colours on
         // ActualThemeChanged, keeping the chosen tint and opacity.
