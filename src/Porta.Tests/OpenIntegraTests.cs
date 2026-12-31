@@ -8,15 +8,16 @@ namespace Porta.Tests;
 /// "Open Integra's updates": says "Opening Integra..." at once, passes a running Integra the right to come to the front,
 /// waits until Integra's window is really in front, and shows any failure in the settings window itself.
 /// </summary>
+[Trait(RecordingTestFramework.Timing, "")]
 public class OpenIntegraTests
 {
     [Fact]
     public async Task Waiting_for_Integra_in_front_stops_as_soon_as_it_is()
     {
-        Assert.True(await Integra.WaitUntilInFrontAsync(42, () => 42, TimeSpan.FromSeconds(30)));
+        Assert.True(await Integra.WaitUntilInFrontAsync(42, () => 42, TimeSpan.FromSeconds(3)));
 
         int checks = 0;
-        Assert.True(await Integra.WaitUntilInFrontAsync(42, () => ++checks < 3 ? 7 : 42, TimeSpan.FromSeconds(30)));
+        Assert.True(await Integra.WaitUntilInFrontAsync(42, () => ++checks < 3 ? 7 : 42, TimeSpan.FromSeconds(3)));
         Assert.Equal(3, checks);
     }
 
