@@ -13,18 +13,18 @@ public static class PortaSearchProtocol
 {
     public const string Scheme = "stirling-porta";
 
-    public static void Register()
+    /// <summary>Points the search link at <paramref name="exe"/>. Through <see cref="Services.WindowsLinks"/>, which knows who may.</summary>
+    /// <param name="classes">HKCU\Software\Classes.</param>
+    public static void Register(RegistryKey classes, string exe)
     {
-        var executable = Environment.ProcessPath;
-        if (string.IsNullOrWhiteSpace(executable)) return;
-
-        using var protocol = Registry.CurrentUser.CreateSubKey(@"Software\Classes\" + Scheme);
-        if (protocol is null) return;
+        using var protocol = classes.CreateSubKey(Scheme);
         protocol.SetValue("", "URL:Porta search protocol");
         protocol.SetValue("URL Protocol", "");
         using var command = protocol.CreateSubKey(@"shell\open\command");
-        command?.SetValue("", "\"" + executable + "\" \"%1\"");
+        command.SetValue("", "\"" + exe + "\" \"%1\"");
     }
+
+    public static void Unregister(RegistryKey classes) => classes.DeleteSubKeyTree(Scheme, throwOnMissingSubKey: false);
 
     public static string? QueryFromArguments(string[] args)
     {

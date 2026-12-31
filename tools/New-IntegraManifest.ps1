@@ -19,7 +19,7 @@ $ErrorActionPreference = 'Stop'
 function Fail($msg) { throw "integra-app.json: $msg" }
 
 $m = Get-Content $Manifest -Raw | ConvertFrom-Json
-foreach ($field in 'schema','id','name','publisher','repo','assetPattern','checksumAsset','signerThumbprint','exe','minWindows','arch','installDir','dataDir','stopCommand','uninstall') {
+foreach ($field in 'schema','id','name','publisher','repo','assetPattern','checksumAsset','signerThumbprint','exe','minWindows','arch','installDir','dataDir','stopCommand','registerCommand','uninstall') {
     if ($null -eq $m.$field -or "$($m.$field)" -eq '') { Fail "missing '$field'." }
 }
 if ($m.schema -ne 1) { Fail "schema is $($m.schema), this script knows 1." }
@@ -27,6 +27,10 @@ if ($m.PSObject.Properties.Name -contains 'version') { Fail "remove 'version' fr
 if ($m.repo -ne $Repo) { Fail "repo is '$($m.repo)' but this release is from '$Repo'." }
 if ($Tag -ne "v$Version") { Fail "tag '$Tag' does not match version '$Version'." }
 if ($m.arch -ne 'x64') { Fail "arch is '$($m.arch)', but the build is x64." }
+# Integra runs these: only the app's own program with plain switches.
+foreach ($field in 'stopCommand','registerCommand') {
+    if ($m.$field -cnotmatch "^$([regex]::Escape($m.exe))( --[a-z-]+)+$") { Fail "$field '$($m.$field)' is not '$($m.exe)' plus simple --switches." }
+}
 $min = [version]'0.0'
 if (-not [version]::TryParse($m.minWindows, [ref]$min)) { Fail "minWindows '$($m.minWindows)' is not a version number." }
 

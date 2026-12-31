@@ -59,8 +59,8 @@ public class EarlyStartTests
     public void Everything_the_first_menu_does_not_need_waits_until_the_menu_can_open()
     {
         var app = Source("App.xaml.cs");
-        InOrder(app, "try { BuildMenu(); }", "WinKey.MenuReady(", "Catalog.LoadAsync()", "CreateTrayIcon);", "PortaSearchProtocol.Register", "Games.RefreshIfStale(");
-        InOrder(app, "WinKey.MenuReady(", "\"Explorer search entry\", ApplyExplorerContextMenuSetting", "\"sign-in entry\", ApplyStartAtSignIn");
+        InOrder(app, "try { BuildMenu(); }", "WinKey.MenuReady(", "Catalog.LoadAsync()", "CreateTrayIcon);", "ApplyExplorerContextMenuSetting", "Games.RefreshIfStale(");
+        InOrder(app, "WinKey.MenuReady(", "\"search link and Explorer search entry\", ApplyExplorerContextMenuSetting", "\"sign-in entry\", ApplyStartAtSignIn");
         // A menu that can't be built gives the key back before Porta closes.
         InOrder(app, "couldn't build the menu window, Porta is closing", "WinKey.Release();", "Exit();");
     }

@@ -19,7 +19,7 @@ public static class SignInTask
     /// <summary>On the task's command line beside --startup, so Porta knows the task started it.</summary>
     public const string EarlySwitch = "--early";
 
-    /// <summary>For an uninstaller, after --quit: removes the task and the Run entry, and exits.</summary>
+    /// <summary>For an uninstaller, after --quit: removes the task, the Run entry, the search link and the Explorer entries, and exits.</summary>
     public const string CleanupSwitch = "--uninstall-cleanup";
 
     public static readonly TimeSpan ValidFor = TimeSpan.FromDays(30);
@@ -62,12 +62,13 @@ public static class SignInTask
         }
     }
 
-    /// <summary>Everything Porta added to start at sign-in, gone. The exit code for <see cref="CleanupSwitch"/>.</summary>
+    /// <summary>Everything Porta added to Windows, gone, the slowest last. The exit code for <see cref="CleanupSwitch"/>.</summary>
     public static int Cleanup()
     {
         if (!StartupRegistration.IsInstalledCopy) return 1;
+        bool links = WindowsLinks.Remove();
         StartupRegistration.Apply(false);
-        return Sync(() => false, askedByUser: true) is null ? 0 : 1;
+        return Sync(() => false, askedByUser: true) is null && links ? 0 : 1;
     }
 
     public static string Xml(string exe, string userSid, DateTime validUntilUtc)

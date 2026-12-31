@@ -13,6 +13,7 @@
   "installDir": "%LocalAppData%\\Programs\\Porta",
   "dataDir": "%LocalAppData%\\Porta",
   "stopCommand": "Porta.exe --quit",
+  "registerCommand": "Porta.exe --register",
   "uninstall": {
     "stop": true,
     "removeDirs": ["installDir"],

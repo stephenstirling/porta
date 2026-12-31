@@ -39,6 +39,17 @@ public sealed class SettingsStore
         if (ApplyForumImport(Current, _folder)) Save();
     }
 
+    /// <summary>The settings as saved, without changing anything on disk: the defaults when there are none yet, null when they can't be read.</summary>
+    public static PortaSettings? Peek()
+    {
+        try
+        {
+            var path = new SettingsStore().FilePath;
+            return File.Exists(path) ? JsonSerializer.Deserialize<PortaSettings>(File.ReadAllText(path), Json) : new();
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException) { return null; }
+    }
+
     /// <summary>The forum search settings handed to Porta once, in forum-import.json beside settings.json.</summary>
     public sealed record ForumImport(bool SearchForum, string ForumAddress, string ForumName);
 

@@ -54,6 +54,10 @@ public static class Program
         // --version, --status and --quit answer and exit before any UI or WinRT start-up.
         if (Cli.TryRun(args) is int exitCode) return exitCode;
 
+        // Integra runs this after installing, updating or going back a version. No window, and Porta doesn't start.
+        if (args.Any(a => a.Equals(Services.WindowsLinks.RegisterSwitch, StringComparison.OrdinalIgnoreCase)))
+            return Services.WindowsLinks.Apply(Services.SettingsStore.Peek()?.SearchExplorerContextMenu) ? 0 : 1;
+
         if (args.Any(a => a.Equals(Services.SignInTask.CleanupSwitch, StringComparison.OrdinalIgnoreCase))) return Services.SignInTask.Cleanup();
 
         // The sign-in task can't be seen in Windows' Startup settings, so Porta follows that switch for it.
