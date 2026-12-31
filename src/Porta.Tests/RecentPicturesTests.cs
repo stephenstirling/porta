@@ -140,6 +140,22 @@ public sealed class RecentPicturesTests
         Assert.True(crop.X >= 0 && crop.Y >= 0 && crop.X + crop.Width <= width && crop.Y + crop.Height <= height);
     }
 
+    [Fact]
+    public void A_shortcut_that_cannot_be_read_is_passed_over()
+    {
+        var folder = Directory.CreateTempSubdirectory("porta-link").FullName;
+        try
+        {
+            Assert.Null(RecentFiles.TargetPath(Path.Combine(folder, "gone.lnk")));
+            Assert.Null(RecentFiles.TargetPath(Path.Combine(folder, "no such folder", "gone.lnk")));
+            Assert.Null(RecentFiles.TargetPath(Path.Combine(folder, new string('a', 240), new string('b', 200) + ".lnk")));
+            var broken = Path.Combine(folder, "broken.lnk");
+            System.IO.File.WriteAllText(broken, "not a shortcut");
+            Assert.True(string.IsNullOrEmpty(RecentFiles.TargetPath(broken)));
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
     // ---------- The setting ----------
 
     [Fact]

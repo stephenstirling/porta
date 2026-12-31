@@ -116,7 +116,7 @@ public static class RecentFiles
         return target;
     }
 
-    internal static string? TargetPath(string linkPath)
+    public static string? TargetPath(string linkPath)
     {
         try
         {
@@ -127,7 +127,7 @@ public static class RecentFiles
             Marshal.ReleaseComObject(link);
             return sb.ToString();
         }
-        catch (Exception ex) when (ex is COMException or UnauthorizedAccessException or FileNotFoundException)
+        catch (Exception ex) when (ex is COMException or UnauthorizedAccessException or IOException or ArgumentException) // a shortcut Windows can't load is passed over
         {
             return null;
         }
