@@ -1040,7 +1040,7 @@ public sealed partial class MenuWindow : Window
         RecentList.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (!show) return;
 
-        foreach (var item in RecentFiles.Load(_recentRows))
+        foreach (var item in RecentFiles.Load(_recentRows, App.Settings.Current.ExcludedFolders, RecentHidden.Current))
         {
             _recent.Add(item);
             App.Icons.RequestDrawnAt(item, item.LinkPath, MenuLayout.RowIconSize);

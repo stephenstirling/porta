@@ -8,16 +8,18 @@ namespace Porta.Services;
 /// <summary>Recently opened files, from the same Recent folder Explorer's Quick access uses.</summary>
 public static class RecentFiles
 {
-    public static List<RecentItem> Load(int count)
+    /// <summary>The newest ones, without those removed or cleared in Porta and those in an excluded folder.</summary>
+    public static List<RecentItem> Load(int count, IEnumerable<string> excludedFolders, RecentHidden hidden)
     {
         var folder = Environment.GetFolderPath(Environment.SpecialFolder.Recent);
         if (!Directory.Exists(folder)) return [];
 
+        var excluded = excludedFolders.Select(RecentItems.NormalizeFolder).OfType<string>().ToList();
         return Directory.EnumerateFiles(folder, "*.lnk")
             .Select(path => new FileInfo(path))
             .OrderByDescending(f => f.LastWriteTime)
             .Select(f => (Link: f, Target: RealFileOrFolder(f)))
-            .Where(x => x.Target is not null)
+            .Where(x => x.Target is not null && !hidden.Hides(x.Target, x.Link.LastWriteTimeUtc) && !RecentItems.IsExcluded(x.Target, excluded))
             .Take(count)
             .Select(x => new RecentItem
             {

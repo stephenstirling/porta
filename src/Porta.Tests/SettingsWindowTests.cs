@@ -68,7 +68,7 @@ public class SettingsWindowTests
     {
         var off = new PortaSettings { ShowWeather = false, SearchTheWeb = false, SearchWikipedia = false, SearchLinkedIn = false, SearchRecentFiles = false, ShowQuickAnswers = false, StartAtSignIn = null };
         var on = new PortaSettings { SearchLinkedIn = true, SearchRecentFiles = true, StartAtSignIn = true };
-        string[] depend = ["WeatherPlace", "WeatherCelsius", "WeatherWarnings", "WebSearchEngine", "WikipediaPictures", "LinkedInSearchArea", SettingsList.ExcludeFolders, "OnlineCurrencyRates", "StartEarly"];
+        string[] depend = ["WeatherPlace", "WeatherCelsius", "WeatherWarnings", "WebSearchEngine", "WikipediaPictures", "LinkedInSearchArea", "OnlineCurrencyRates", "StartEarly"];
         Assert.Equal(depend.Order(), SettingsList.All.Where(s => s.EnabledWhen is not null).Select(s => s.Key).Order());
         Assert.All(SettingsList.All.Where(s => s.EnabledWhen is not null), s => Assert.True(!s.EnabledWhen!(off) && s.EnabledWhen(on)));
     }

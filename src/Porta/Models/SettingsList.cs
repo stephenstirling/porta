@@ -99,7 +99,7 @@ public static class SettingsList
             [
                 Switch(nameof(PortaSettings.ShowQuickAnswers), "Quick answers", s => s.ShowQuickAnswers, (s, on) => s.ShowQuickAnswers = on) with { Words = "math maths calculator units" },
                 Switch(nameof(PortaSettings.SearchRecentFiles), "Search recent files and folders", s => s.SearchRecentFiles, (s, on) => s.SearchRecentFiles = on),
-                Part(ExcludeFolders, "Excluded folders") with { EnabledWhen = s => s.SearchRecentFiles },
+                Part(ExcludeFolders, "Excluded folders", "These folders, and everything inside them, stay out of Recent and out of recent files in search."),
                 Switch(nameof(PortaSettings.SearchArchiveContents), "Search inside archives", s => s.SearchArchiveContents, (s, on) => s.SearchArchiveContents = on,
                     "Finds files inside archives in the folders chosen in Arca (Options › Search inside archives). Read from this PC only."),
                 Switch(nameof(PortaSettings.SearchEpicLibrary), "Epic library", s => s.SearchEpicLibrary, (s, on) => s.SearchEpicLibrary = on) with { Words = "games" },

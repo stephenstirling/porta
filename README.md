@@ -310,7 +310,7 @@ The list is kept in memory and rebuilt in the background shortly after the Recen
 stops watching and forgets it. Entries whose file or folder no longer exists are skipped, and so are network shares
 (`\\server\share`) and mapped drives that don't answer within a second, so search never waits on a sleeping NAS. Row icons
 are the file type's icon from Windows; for a program, Windows reads the icon stored in the program file, and no other part of any file is read. **Exclude folders…** (under the switch,
-saved in `ExcludedFolders` and included in backups) lists folders to hide, together with everything inside them.
+saved in `ExcludedFolders` and included in backups) lists folders to hide, together with everything inside them, from this search and from the Recent list.
 
 **Battle.net games** (`SearchBattleNetGames`, on by default, "Search Battle.net games" switch in Porta's
 settings, saved and included in settings backups): the games come from the list in `Assets\battlenet-games.json` and which

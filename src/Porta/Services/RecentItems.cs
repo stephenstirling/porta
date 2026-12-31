@@ -132,7 +132,7 @@ public static class RecentItems
                      .OrderByDescending(x => x.Score)
                      .ThenBy(x => x.Entry.Order))
         {
-            if (IsExcluded(entry.FullPath, excluded) || !StillThere(entry)) continue;
+            if (IsExcluded(entry.FullPath, excluded) || (entry.OpenedUtc is { } opened && RecentHidden.Current.Hides(entry.FullPath, opened)) || !StillThere(entry)) continue;
             results.Add(entry);
             if (entry.IconScale != App.Icons.Scale)
             {
@@ -231,8 +231,8 @@ public static class RecentItems
                 if (!DriveUsable(target, drives)) continue;
                 try
                 {
-                    if (Directory.Exists(target)) AddFolder(found, drives, Path.GetFileName(target.TrimEnd('\\')) is { Length: > 0 } n ? n : target, target, order++);
-                    else if (File.Exists(target)) found[target] = new PathEntry { Name = Path.GetFileName(target), FullPath = target, IsFolder = false, Order = order++ };
+                    if (Directory.Exists(target)) AddFolder(found, drives, Path.GetFileName(target.TrimEnd('\\')) is { Length: > 0 } n ? n : target, target, order++, link.LastWriteTimeUtc);
+                    else if (File.Exists(target)) found[target] = new PathEntry { Name = Path.GetFileName(target), FullPath = target, IsFolder = false, Order = order++, OpenedUtc = link.LastWriteTimeUtc };
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             }
@@ -258,14 +258,14 @@ public static class RecentItems
         return target;
     }
 
-    private static void AddFolder(Dictionary<string, PathEntry> found, Dictionary<string, bool> drives, string name, string path, int order)
+    private static void AddFolder(Dictionary<string, PathEntry> found, Dictionary<string, bool> drives, string name, string path, int order, DateTime? openedUtc = null)
     {
         try
         {
             if (string.IsNullOrWhiteSpace(path) || !Path.IsPathRooted(path) || path.StartsWith(@"\\")) return;
             var key = path.Length > 3 ? path.TrimEnd('\\') : path;
             if (found.ContainsKey(key) || !DriveUsable(key, drives) || !Directory.Exists(key)) return;
-            found[key] = new PathEntry { Name = name, FullPath = key, IsFolder = true, Order = order };
+            found[key] = new PathEntry { Name = name, FullPath = key, IsFolder = true, Order = order, OpenedUtc = openedUtc };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
     }

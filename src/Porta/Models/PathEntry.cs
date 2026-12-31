@@ -9,6 +9,8 @@ public sealed class PathEntry : IconItem
 
     /// <summary>Smaller comes first among equal matches: folders, then the most recently used files.</summary>
     public int Order { get; init; }
+    /// <summary>When Windows noted it as opened; null for standard and pinned folders.</summary>
+    public DateTime? OpenedUtc { get; init; }
 
     /// <summary>The folder the file is in; for a folder, the folder's own path.</summary>
     public string Subtitle => Note ?? (IsFolder ? FullPath : System.IO.Path.GetDirectoryName(FullPath) ?? FullPath);
