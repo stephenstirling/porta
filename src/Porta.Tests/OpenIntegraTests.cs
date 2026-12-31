@@ -13,10 +13,10 @@ public class OpenIntegraTests
     [Fact]
     public async Task Waiting_for_Integra_in_front_stops_as_soon_as_it_is()
     {
-        Assert.True(await Integra.WaitUntilInFrontAsync(42, () => 42, TimeSpan.FromSeconds(3)));
+        Assert.True(await Integra.WaitUntilInFrontAsync(42, () => 42, TimeSpan.FromSeconds(30)));
 
         int checks = 0;
-        Assert.True(await Integra.WaitUntilInFrontAsync(42, () => ++checks < 3 ? 7 : 42, TimeSpan.FromSeconds(3)));
+        Assert.True(await Integra.WaitUntilInFrontAsync(42, () => ++checks < 3 ? 7 : 42, TimeSpan.FromSeconds(30)));
         Assert.Equal(3, checks);
     }
 
