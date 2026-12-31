@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Porta.Tests;
 
+[Trait(RecordingTestFramework.Timing, "")]
 public sealed class IntegraReadinessClientTests
 {
     [Fact]

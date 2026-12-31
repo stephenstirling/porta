@@ -6,7 +6,10 @@ namespace Porta.Models;
 public sealed record HourForecast(DateTime Time, double Temperature, int Code, bool IsDay, int? Chance, int? Clouds = null);
 
 /// <summary>One day of the forecast.</summary>
-public sealed record DayForecast(DateTime Date, double High, double Low, int Code, int? Chance, int? Clouds = null);
+public sealed record DayForecast(DateTime Date, double High, double Low, int Code, int? Chance);
+
+/// <summary>When a day's rain, snow or storm is likely: "Morning" for the eye, "Showers in the morning" in full.</summary>
+public sealed record DayTimes(string Short, string Spoken);
 
 /// <summary>What the weather card shows beyond the row. Times are the place's own; UtcOffset turns the PC's clock into them.</summary>
 public sealed record WeatherForecast(TimeSpan UtcOffset, double FeelsLike, int Humidity, double Wind, int WindFrom,
@@ -25,11 +28,27 @@ public static class ForecastText
     public const int ShownPercent = 30;
 
     /// <summary>
-    /// The weather to draw and say for an hour or day in the lists: unlikely rain, snow or storms give way to the cloud
+    /// The weather to draw and say for an hour in the card's list: unlikely rain, snow or storms give way to the cloud
     /// cover. An unknown chance hides nothing.
     /// </summary>
     public static int Shown(int code, int? chance, int? clouds) =>
-        Falling(code) is null || chance is null or >= ShownPercent ? code : clouds switch { < 25 => 0, < 75 => 2, _ => 3 };
+        Falling(code) is null || chance is null or >= ShownPercent ? code : CodeFor(clouds);
+
+    /// <summary>The weather code for a cloud cover in percent: sunny, mostly sunny, partly cloudy or cloudy.</summary>
+    public static int CodeFor(int? clouds) => clouds switch { < 13 => 0, < 38 => 1, < 75 => 2, _ => 3 };
+
+    /// <summary>
+    /// The same for a day. The forecast's code is the day's most notable hour, so a dry day goes by its average cloud cover
+    /// between sunrise and sunset instead (fog stays when most of those hours have it).
+    /// </summary>
+    private static int ShownDay(DayForecast day, IReadOnlyList<HourForecast> hours)
+    {
+        bool falls = Falling(day.Code) is not null;
+        if (falls && day.Chance is null or >= ShownPercent) return day.Code;
+        var daylight = hours.Where(h => h.Time.Date == day.Date.Date && h.IsDay).ToArray();
+        if (daylight.Length > 0 && daylight.Count(h => WeatherText.KindFor(h.Code) == WeatherKind.Fog) * 2 > daylight.Length) return 45;
+        return daylight.Average(h => h.Clouds) is { } clouds ? CodeFor((int)Math.Round(clouds, MidpointRounding.AwayFromZero)) : falls ? 3 : day.Code;
+    }
 
     /// <summary>How far ahead the row looks.</summary>
     public static readonly TimeSpan Ahead = TimeSpan.FromHours(6);
@@ -42,8 +61,8 @@ public static class ForecastText
 
     private static string? Falling(int code) => WeatherText.KindFor(code) switch
     {
-        WeatherKind.Drizzle or WeatherKind.Rain => "Rain",
-        WeatherKind.Snow => "Snow",
+        WeatherKind.Drizzle or WeatherKind.Showers or WeatherKind.Rain or WeatherKind.HeavyRain => "Rain",
+        WeatherKind.SnowShowers or WeatherKind.Snow or WeatherKind.HeavySnow => "Snow",
         WeatherKind.Storm => "Storm",
         _ => null,
     };
@@ -91,7 +110,38 @@ public static class ForecastText
     /// <summary>The days after today, as the card shows them.</summary>
     public static IReadOnlyList<DayForecast> NextDays(WeatherForecast forecast, DateTime placeNow) =>
         forecast.Days.Where(d => d.Date.Date > placeNow.Date).OrderBy(d => d.Date).Take(Days)
-            .Select(d => d with { Code = Shown(d.Code, d.Chance, d.Clouds) }).ToArray();
+            .Select(d => d with { Code = ShownDay(d, forecast.Hours) }).ToArray();
+
+    /// <summary>
+    /// When the rain, snow or storm a day is drawn with is likely, from its hours. Null for a dry day, and for one that is wet
+    /// in three or four of its quarters: that is most of the day.
+    /// </summary>
+    public static DayTimes? Times(DayForecast day, IReadOnlyList<HourForecast> hours, CultureInfo culture)
+    {
+        if (Falling(day.Code) is not { } what) return null;
+        var wet = hours.Where(h => h.Time.Date == day.Date.Date && Falling(h.Code) is not null && h.Chance is null or >= ShownPercent).ToArray();
+        static int[] Quarters(IEnumerable<HourForecast> list) => list.Select(h => h.Time.Hour / 6).Distinct().Order().ToArray();
+        if (Quarters(wet).Length > 2) return null;
+        string six = Hour(day.Date.Date.AddHours(6), culture), evening = Hour(day.Date.Date.AddHours(18), culture);
+        // The times of what is drawn: a storm's own hours, not those of the rain around it.
+        (string Short, string When)? times = Quarters(wet.Where(h => Falling(h.Code) == what)) switch
+        {
+            [0] => ($"Before {six}", $"before {six}"),
+            [1] => ("Morning", "in the morning"),
+            [2] => ("Afternoon", "in the afternoon"),
+            [3] => ("Evening", "in the evening"),
+            [0, 1] => ("Until noon", "until noon"),
+            [1, 2] => ($"Until {evening}", "in the morning and afternoon"),
+            [2, 3] => ("From noon", "in the afternoon and evening"),
+            [0, 2] => ("On and off", $"before {six} and in the afternoon"),
+            [0, 3] => ("On and off", $"before {six} and in the evening"),
+            [1, 3] => ("On and off", "in the morning and evening"),
+            _ => null,
+        };
+        if (times is not { } t) return null;
+        var words = what == "Storm" ? "Thunderstorms" : WeatherText.Words(day.Code, true);
+        return new(t.Short, $"{(day.Chance < LikelyPercent ? "Possible " + words.ToLowerInvariant() : words)} {t.When}");
+    }
 
     public static string DayName(DateTime day, DateTime placeNow, CultureInfo culture) =>
         day.Date == placeNow.Date.AddDays(1) ? "Tomorrow" : culture.TextInfo.ToTitleCase(culture.DateTimeFormat.GetDayName(day.DayOfWeek));
@@ -122,8 +172,8 @@ public static class ForecastText
     public static string SpokenHour(HourForecast h, CultureInfo culture) =>
         $"{Hour(h.Time, culture)}, {WeatherText.Words(h.Code, h.IsDay)}, {WeatherText.Degrees(h.Temperature)}{SpokenChance(h.Chance)}";
 
-    public static string SpokenDay(DayForecast d, DateTime placeNow, CultureInfo culture) =>
-        $"{DayName(d.Date, placeNow, culture)}, {WeatherText.Words(d.Code, true)}, high {WeatherText.Degrees(d.High)}, low {WeatherText.Degrees(d.Low)}{SpokenChance(d.Chance)}";
+    public static string SpokenDay(DayForecast d, DayTimes? times, DateTime placeNow, CultureInfo culture) =>
+        $"{DayName(d.Date, placeNow, culture)}, {times?.Spoken ?? WeatherText.Words(d.Code, true)}, high {WeatherText.Degrees(d.High)}, low {WeatherText.Degrees(d.Low)}{SpokenChance(d.Chance)}";
 
     private static string SpokenChance(int? percent) => percent >= 10 ? $", {percent}% chance of rain or snow" : "";
 

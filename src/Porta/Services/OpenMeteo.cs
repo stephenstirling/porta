@@ -30,9 +30,9 @@ public static class OpenMeteo
             $"https://api.open-meteo.com/v1/forecast?latitude={Rough(latitude):0.##}&longitude={Rough(longitude):0.##}") +
         "&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m" +
         "&hourly=temperature_2m,weather_code,is_day,precipitation_probability,cloud_cover" +
-        "&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,cloud_cover_mean,sunrise,sunset" +
+        "&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,sunrise,sunset" +
         $"&temperature_unit={(unit == TemperatureUnit.Celsius ? "celsius" : "fahrenheit&wind_speed_unit=mph")}" +
-        "&timezone=auto&forecast_hours=24&forecast_days=7"; // more than the card shows, so an older answer still fills it
+        "&timezone=auto&forecast_hours=168&forecast_days=7"; // every hour of the days on the card, also for an older answer
 
     /// <summary>
     /// The search for a typed ZIP code or city. A ZIP code alone is looked up in the PC's own country; for "Town, State"
@@ -83,7 +83,7 @@ public static class OpenMeteo
                 hourly.GetProperty("is_day")[i].GetInt32() == 1, Percent(hourly.GetProperty("precipitation_probability")[i]), Clouds(hourly, "cloud_cover", i))).ToArray();
             var days = daily.GetProperty("time").EnumerateArray().Select((t, i) => new DayForecast(Time(t),
                 daily.GetProperty("temperature_2m_max")[i].GetDouble(), daily.GetProperty("temperature_2m_min")[i].GetDouble(),
-                daily.GetProperty("weather_code")[i].GetInt32(), Percent(daily.GetProperty("precipitation_probability_max")[i]), Clouds(daily, "cloud_cover_mean", i))).ToArray();
+                daily.GetProperty("weather_code")[i].GetInt32(), Percent(daily.GetProperty("precipitation_probability_max")[i]))).ToArray();
             return new WeatherForecast(TimeSpan.FromSeconds(root.GetProperty("utc_offset_seconds").GetInt32()),
                 now.GetProperty("apparent_temperature").GetDouble(), (int)Math.Round(now.GetProperty("relative_humidity_2m").GetDouble()),
                 now.GetProperty("wind_speed_10m").GetDouble(), (int)Math.Round(now.GetProperty("wind_direction_10m").GetDouble()),

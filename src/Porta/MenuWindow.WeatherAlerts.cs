@@ -92,8 +92,10 @@ public sealed partial class MenuWindow
 
     private Border AlertBox(WeatherPlace place, AlertLevel? level, string title, string detail)
     {
-        var brush = _highContrast || level is null ? CardTemperature.Foreground : AlertBrush(level.Value, onPanel: false);
-        var name = new TextBlock { Text = title, FontSize = 14, Foreground = brush, TextWrapping = TextWrapping.Wrap };
+        var brush = _highContrast || level is null ? WeatherRow.Foreground : AlertBrush(level.Value, onPanel: false);
+        var name = CardText(title, 14); // its style follows a change of mode, also while the card is closed
+        name.TextWrapping = TextWrapping.Wrap;
+        if (!_highContrast && level is not null) name.Foreground = brush;
         if (level is not null) name.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
         AutomationProperties.SetName(name, $"{title}. {detail}");
         var under = CardText(detail, 12, "CardSecondary");

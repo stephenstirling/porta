@@ -8,6 +8,7 @@ namespace Porta.Tests;
 /// "Open Integra's updates": says "Opening Integra..." at once, passes a running Integra the right to come to the front,
 /// waits until Integra's window is really in front, and shows any failure in the settings window itself.
 /// </summary>
+[Trait(RecordingTestFramework.Timing, "")]
 public class OpenIntegraTests
 {
     [Fact]

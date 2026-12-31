@@ -10,8 +10,9 @@ namespace Porta.Tests;
 /// Opens the real settings window and measures it (<see cref="LayoutCheck"/>): every section and a search, from the smallest
 /// size to maximized, with normal and larger text. Nothing may pass the window's edge or be cut off. It runs in a Porta.exe
 /// of its own that never gets as far as Porta's own code (no key hook, tray icon or settings file), on a desktop of its own,
-/// so nothing shows on the screen.
+/// so nothing shows on the screen. It runs after the other tests: each of its waits holds one of .NET's worker threads.
 /// </summary>
+[Collection(OnItsOwn.Name)]
 public class SettingsLayoutTests
 {
     [Fact]

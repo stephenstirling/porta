@@ -38,7 +38,7 @@ public sealed partial class MenuWindow
         var updated = ForecastText.Updated(DateTime.UtcNow - now.ReadAt);
 
         var kind = WeatherText.KindFor(report.Code);
-        CardPicture.Child = _highContrast ? CardIcon(PanelIcons.Weather(kind, report.IsDay), 80) : LargePicture(WeatherPicture.For(kind, report.IsDay, IsLight));
+        CardPicture.Child = CardIcon(kind, report.IsDay, _highContrast ? 80 : WeatherArt.LargeSize);
         CardTemperature.Text = WeatherText.Degrees(report.Temperature);
         CardCondition.Text = WeatherText.Words(report.Code, report.IsDay);
         CardFeelsLike.Text = forecast is null ? "" : ForecastText.FeelsLike(forecast);
@@ -61,7 +61,7 @@ public sealed partial class MenuWindow
             var time = CardText(ForecastText.Hour(hour.Time, culture), 11, "CardSecondary", ForecastText.SpokenHour(hour, culture));
             var column = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
             column.Children.Add(time);
-            column.Children.Add(CardIcon(PanelIcons.Weather(WeatherText.KindFor(hour.Code), hour.IsDay), 20));
+            column.Children.Add(CardIcon(WeatherText.KindFor(hour.Code), hour.IsDay, WeatherArt.ListSize));
             column.Children.Add(CardText(WeatherText.Degrees(hour.Temperature), 12));
             column.Children.Add(CardText(ForecastText.Chance(hour.Chance), 11, "CardRain"));
             foreach (var child in column.Children.OfType<TextBlock>()) child.HorizontalAlignment = HorizontalAlignment.Center;
@@ -72,7 +72,9 @@ public sealed partial class MenuWindow
 
         var days = ForecastText.NextDays(forecast, place);
         double coldest = days.Select(d => d.Low).DefaultIfEmpty().Min(), hottest = days.Select(d => d.High).DefaultIfEmpty().Max();
-        foreach (var day in days) CardDays.Children.Add(DayRow(day, place, coldest, hottest, culture));
+        var times = days.Select(d => ForecastText.Times(d, forecast.Hours, culture)).ToArray();
+        double height = times.Any(t => t is not null) ? 36 : 30; // room for "Morning" under the day's name
+        for (int i = 0; i < days.Count; i++) CardDays.Children.Add(DayRow(days[i], times[i], height, place, coldest, hottest, culture));
 
         CardWind.Text = ForecastText.Wind(forecast, report.Unit);
         CardHumidity.Text = $"{forecast.Humidity}%";
@@ -86,11 +88,12 @@ public sealed partial class MenuWindow
 
     private bool IsLight => Root.ActualTheme == ElementTheme.Light;
 
-    /// <summary>Name, icon, rain chance, low, a bar from low to high on the five days' scale, high.</summary>
-    private Grid DayRow(DayForecast day, DateTime place, double coldest, double hottest, CultureInfo culture)
+    /// <summary>Name with when rain is likely under it, icon, rain chance, low, a bar from low to high on the five days' scale, high.</summary>
+    private Grid DayRow(DayForecast day, DayTimes? times, double height, DateTime place, double coldest, double hottest, CultureInfo culture)
     {
-        var row = new Grid { Height = 30, ColumnSpacing = 6 };
-        foreach (var width in new[] { new GridLength(80), new(22), new(40), new(34), new GridLength(1, GridUnitType.Star), new(34) })
+        var row = new Grid { Height = height, ColumnSpacing = 6, Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) }; // the tooltip shows all along it
+        if (times is not null) ToolTipService.SetToolTip(row, times.Spoken);
+        foreach (var width in new[] { new GridLength(78), new(26), new(38), new(34), new GridLength(1, GridUnitType.Star), new(34) })
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
 
         var low = CardText(WeatherText.Degrees(day.Low), 13, "CardSecondary");
@@ -109,10 +112,17 @@ public sealed partial class MenuWindow
         bar.Children.Add(track);
         bar.Children.Add(range);
 
+        var name = new StackPanel { Children = { CardText(ForecastText.DayName(day.Date, place, culture), 13, spoken: ForecastText.SpokenDay(day, times, place, culture)) } };
+        if (times is not null) name.Children.Add(CardText(times.Short, 11, "CardSecondary"));
+        foreach (var line in name.Children.OfType<TextBlock>())
+        {
+            line.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+            line.LineHeight = line.FontSize + 2;
+        }
+
         FrameworkElement[] cells =
         [
-            CardText(ForecastText.DayName(day.Date, place, culture), 13, spoken: ForecastText.SpokenDay(day, place, culture)),
-            CardIcon(PanelIcons.Weather(WeatherText.KindFor(day.Code), true), 20), chance, low, bar, high,
+            name, CardIcon(WeatherText.KindFor(day.Code), true, WeatherArt.ListSize), chance, low, bar, high,
         ];
         for (int i = 0; i < cells.Length; i++)
         {
@@ -144,48 +154,57 @@ public sealed partial class MenuWindow
         },
     };
 
-    /// <summary>A right-panel drawing in its own colours, on the card.</summary>
-    private Viewbox CardIcon(PanelIcon icon, double size)
+    /// <summary>What the card's pictures are drawn on: about the colour of a Windows pop-up.</summary>
+    private static readonly Rgb CardDark = new(0x2C, 0x2C, 0x2C), CardLight = new(0xF3, 0xF3, 0xF3);
+
+    /// <summary>The weather on the card: coloured, or one colour in high contrast mode.</summary>
+    private FrameworkElement CardIcon(WeatherKind kind, bool isDay, double size)
     {
-        var canvas = new Canvas { Width = PanelIcons.Box, Height = PanelIcons.Box };
-        foreach (var part in icon.Parts)
-            canvas.Children.Add(new Microsoft.UI.Xaml.Shapes.Path
-            {
-                Data = Shape(_highContrast ? part.Cut ?? part.Data : part.Data),
-                Fill = _highContrast ? WeatherRow.Foreground
-                    : Shaded(Colour(IsLight ? part.Light : part.Dark), (IsLight ? part.LightTo : part.DarkTo) is int to ? Colour(to) : null),
-                Stroke = part.Edge is int edge && IsLight && !_highContrast ? new SolidColorBrush(Colour(edge)) : null,
-                StrokeThickness = part.Edge is not null && IsLight && !_highContrast ? PanelIcons.EdgeWidth : 0,
-            });
-        return new Viewbox { Width = size, Height = size, Child = canvas };
+        if (_highContrast) return SimpleWeather(kind, isDay, size);
+        int pixels = WeatherArt.Pixels(size, IconScale);
+        var back = IsLight ? CardLight : CardDark;
+        return DrawWeather(WeatherArt.For(kind, isDay, IsLight, (back, back), pixels), pixels, IconScale);
     }
 
-    private static Canvas LargePicture(IReadOnlyList<PicturePart> parts)
+    private Viewbox SimpleWeather(WeatherKind kind, bool isDay, double size) => new()
     {
-        var canvas = new Canvas { Width = WeatherPicture.Box, Height = WeatherPicture.Box };
-        foreach (var part in parts)
-            canvas.Children.Add(new Microsoft.UI.Xaml.Shapes.Path
-            {
-                Data = Shape(part.Data),
-                Fill = PictureBrush(part.Fill),
-                Opacity = part.Opacity,
-                RenderTransform = new CompositeTransform { TranslateX = part.X, TranslateY = part.Y, ScaleX = part.Scale, ScaleY = part.Scale, Rotation = part.Turn },
-            });
-        return canvas;
+        Width = size, Height = size,
+        Child = new Canvas
+        {
+            Width = WeatherShapes.Box, Height = WeatherShapes.Box,
+            Children = { new Microsoft.UI.Xaml.Shapes.Path { Data = Shape(WeatherShapes.For(kind, isDay)), Fill = WeatherRow.Foreground } },
+        },
+    };
+
+    /// <summary>The screen's scale, for pictures drawn in its own pixels.</summary>
+    private double IconScale => Root.XamlRoot?.RasterizationScale ?? 1;
+
+    /// <summary>Puts a picture on screen. It is drawn in the screen's own pixels, so one of them is one pixel at every scale.</summary>
+    internal static Canvas DrawWeather(WeatherPicture picture, int pixels, double scale)
+    {
+        var shapes = new Canvas { RenderTransform = new ScaleTransform { ScaleX = 1 / scale, ScaleY = 1 / scale } };
+        foreach (var part in picture.Parts)
+        {
+            var shape = new Microsoft.UI.Xaml.Shapes.Path { Data = Shape(part.Data), Opacity = part.Opacity };
+            if (part.Stroke > 0) (shape.Stroke, shape.StrokeThickness, shape.StrokeLineJoin) = (ArtBrush(part.Fill), part.Stroke, PenLineJoin.Round);
+            else shape.Fill = ArtBrush(part.Fill);
+            shapes.Children.Add(shape);
+        }
+        return new Canvas { Width = pixels / scale, Height = pixels / scale, IsHitTestVisible = false, Children = { shapes } };
     }
 
-    private static Brush PictureBrush(PictureFill fill)
+    private static Brush ArtBrush(ArtFill fill)
     {
-        if (fill.Colours.Length == 1) return new SolidColorBrush(Colour(fill.Colours[0]));
+        static Windows.UI.Color colour(ArtStop s) => Windows.UI.Color.FromArgb((byte)Math.Round(s.Alpha * 255), s.Colour.R, s.Colour.G, s.Colour.B);
+        if (fill.Stops.Length == 1) return new SolidColorBrush(colour(fill.Stops[0]));
         if (!fill.Round)
-            return new LinearGradientBrush
-            {
-                StartPoint = new(0, 0), EndPoint = new(0.25, 1),
-                GradientStops = { new GradientStop { Color = Colour(fill.Colours[0]), Offset = 0 }, new GradientStop { Color = Colour(fill.Colours[1]), Offset = 1 } },
-            };
-        var round = new RadialGradientBrush { Center = new(0.36, 0.32), RadiusX = 0.8, RadiusY = 0.8 };
-        double[] at = [0, 0.55, 1];
-        for (int i = 0; i < at.Length; i++) round.GradientStops.Add(new GradientStop { Color = Colour(fill.Colours[i]), Offset = at[i] });
+        {
+            var down = new LinearGradientBrush { StartPoint = new(0, 0), EndPoint = new(fill.X, fill.Y) };
+            foreach (var stop in fill.Stops) down.GradientStops.Add(new GradientStop { Color = colour(stop), Offset = stop.At });
+            return down;
+        }
+        var round = new RadialGradientBrush { Center = new(fill.X, fill.Y), RadiusX = fill.Radius, RadiusY = fill.Radius };
+        foreach (var stop in fill.Stops) round.GradientStops.Add(new GradientStop { Color = colour(stop), Offset = stop.At });
         return round;
     }
 

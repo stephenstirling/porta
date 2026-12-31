@@ -66,12 +66,19 @@ public sealed class WeatherTests
     [InlineData(0, true, WeatherKind.Clear, "\uE706", "Sunny")]
     [InlineData(0, false, WeatherKind.Clear, "\uE708", "Clear")]
     [InlineData(2, true, WeatherKind.PartlyCloudy, "\uE706\uE753", "Partly cloudy")]
-    [InlineData(1, false, WeatherKind.PartlyCloudy, "\uE708\uE753", "Mostly clear")]
+    [InlineData(1, true, WeatherKind.MostlySunny, "\uE706\uE753", "Mostly sunny")]
+    [InlineData(1, false, WeatherKind.MostlySunny, "\uE708\uE753", "Mostly clear")]
     [InlineData(3, true, WeatherKind.Cloudy, "\uE753", "Cloudy")]
     [InlineData(45, true, WeatherKind.Fog, "\uEDA8", "Fog")]
     [InlineData(53, true, WeatherKind.Drizzle, "\uE753\uEB42", "Drizzle")]
     [InlineData(63, false, WeatherKind.Rain, "\uE753\uEB42\uEB42", "Rain")]
-    [InlineData(81, true, WeatherKind.Rain, "\uE753\uEB42\uEB42", "Showers")]
+    [InlineData(65, true, WeatherKind.HeavyRain, "\uE753\uEB42\uEB42", "Heavy rain")]
+    [InlineData(67, true, WeatherKind.HeavyRain, "\uE753\uEB42\uEB42", "Freezing rain")]
+    [InlineData(81, true, WeatherKind.Showers, "\uE753\uEB42\uEB42", "Showers")]
+    [InlineData(82, true, WeatherKind.HeavyRain, "\uE753\uEB42\uEB42", "Heavy showers")]
+    [InlineData(75, true, WeatherKind.HeavySnow, "\uE753\uEDAD", "Heavy snow")]
+    [InlineData(85, true, WeatherKind.SnowShowers, "\uE753\uEDAD", "Snow showers")]
+    [InlineData(86, true, WeatherKind.HeavySnow, "\uE753\uEDAD", "Heavy snow showers")]
     [InlineData(73, true, WeatherKind.Snow, "\uE753\uEDAD", "Snow")]
     [InlineData(95, false, WeatherKind.Storm, "\uE753\uE945", "Thunderstorm")]
     public void Each_condition_has_its_icon_and_words(int code, bool day, WeatherKind kind, string glyphs, string words)
@@ -89,7 +96,7 @@ public sealed class WeatherTests
         foreach (WeatherKind kind in Enum.GetValues<WeatherKind>())
         {
             bool moonAtNight = WeatherText.Icon(kind, isDay: false).Any(l => l.Glyph == WeatherText.Moon);
-            Assert.Equal(kind is WeatherKind.Clear or WeatherKind.PartlyCloudy, moonAtNight);
+            Assert.Equal(kind is WeatherKind.Clear or WeatherKind.MostlySunny or WeatherKind.PartlyCloudy, moonAtNight);
             Assert.DoesNotContain(WeatherText.Icon(kind, isDay: true), l => l.Glyph == WeatherText.Moon);
         }
         Assert.Equal(WeatherKind.Cloudy, WeatherText.KindFor(42)); // a code Open-Meteo adds later still shows something
@@ -124,8 +131,8 @@ public sealed class WeatherTests
     {
         Assert.Equal("https://api.open-meteo.com/v1/forecast?latitude=40.71&longitude=-74.01&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m" +
                      "&hourly=temperature_2m,weather_code,is_day,precipitation_probability,cloud_cover" +
-                     "&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,cloud_cover_mean,sunrise,sunset" +
-                     "&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_hours=24&forecast_days=7",
+                     "&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,sunrise,sunset" +
+                     "&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_hours=168&forecast_days=7",
             OpenMeteo.ForecastUrl(40.71234, -74.00678, TemperatureUnit.Fahrenheit));
         Assert.Equal("https://geocoding-api.open-meteo.com/v1/search?name=12345&count=1&language=en&format=json&countryCode=US",
             OpenMeteo.GeocodeUrl("12345", "US"));

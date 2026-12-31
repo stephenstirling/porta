@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Porta weather icons preview</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171c);--ink:light-dark(#1a1d24,#eceef2);--dim:light-dark(#596070,#a2a9b7);--line:light-dark(#d9dce3,#30343d)}
+*{box-sizing:border-box;min-width:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.nm{display:flex;gap:3px;white-space:nowrap}.nm>:first-child{overflow:hidden;text-overflow:ellipsis}.nm>:last-child{flex:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",sans-serif}
+main{max-width:1240px;margin:auto;padding:32px 20px 60px}
+h1{font-size:30px;line-height:1.15;font-weight:600;margin:0 0 6px}
+h2{font-size:20px;font-weight:600;margin:44px 0 4px}
+main>p{margin:0 0 16px;max-width:72ch;color:var(--dim)}
+.flow{display:flex;flex-wrap:wrap;gap:22px}
+.pair{border-radius:14px;padding:20px;display:grid;gap:10px;justify-items:center;align-content:start}
+.pair>b{font-weight:600;justify-self:start}
+.wall-dark{background:linear-gradient(150deg,#26364a,#3b4c66 60%,#1f2a3a)}
+.wall-light{background:linear-gradient(150deg,#a9c3dc,#cfdfee 60%,#93b3d1)}
+.dark{--t1:#fff;--t2:#ffffffc8;--t3:#ffffffa3;--line2:#ffffff17;--hov:#ffffff0f;--glass:#1b1f29;--card:#232833;--edge:#ffffff1f;--rain:#8fc0f5;--bar:#ffffff24;--focus:#fff;--warn:#ffa3a3;--warnbg:#ff5a5a2b;--calm:#e3cb92;--calmbg:#e3cb921a;color:var(--t1);color-scheme:dark}
+.light{--t1:#000000e4;--t2:#000000b0;--t3:#0000009c;--line2:#00000014;--hov:#00000009;--glass:#eaf0f6;--card:#f3f6fa;--edge:#00000021;--rain:#1f5f9f;--bar:#0000001c;--focus:#000;--warn:#a91b16;--warnbg:#d92d2021;--calm:#6b4f10;--calmbg:#a074141c;color:var(--t1);color-scheme:light}
+/* the row, as it is in Porta today */
+.w{height:52px;width:256px;padding:0 12px;border:0;border-radius:10px;display:flex;align-items:center;gap:14px;font:14px/19px "Segoe UI Variable Text","Segoe UI",sans-serif;background:none;color:inherit;text-align:left;white-space:nowrap}
+button.w{cursor:pointer}.w:hover{background:var(--hov)}
+.w small{display:block;font-size:11px;line-height:14px;color:var(--t3)}
+.w span{overflow:hidden;text-overflow:ellipsis}.w span *{overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.ic{width:18px;height:18px;flex:none;position:relative}.ic svg{position:absolute;left:-1px;top:-1px;width:20px;height:20px}
+.rows{display:grid;grid-template-columns:minmax(150px,1fr) auto auto;gap:8px 18px;align-items:center;max-width:860px}
+.rows .p{background:var(--glass);border-radius:10px}
+.rows div:not(.p){font-size:14px}
+/* the card */
+.card{width:352px;background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:16px 16px 10px;box-shadow:0 12px 32px #00000047;font-size:13px;line-height:18px}
+.head{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center}
+.head svg{width:96px;height:96px;display:block}
+.deg{font-size:44px;line-height:46px;font-weight:300;font-family:"Segoe UI Variable Display","Segoe UI",sans-serif}
+.cond{font-size:15px;line-height:20px;font-weight:600}
+.sub{color:var(--t2)}
+.where{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:12px;line-height:16px;color:var(--t2)}
+.where b{font-weight:600;color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.where span{white-space:nowrap}
+.hours{display:grid;grid-template-columns:repeat(8,1fr);margin:12px 0 0;padding:10px 0;border:solid var(--line2);border-width:1px 0;text-align:center;font-size:12px;line-height:16px}
+.hours svg,.day svg{width:20px;height:20px;display:block;margin:4px auto}
+.hours small{font-size:11px;color:var(--t2);display:block}
+.pct{color:var(--rain);font-size:11px;line-height:14px;min-height:14px;display:block}
+.day{display:grid;grid-template-columns:78px 24px 40px 34px 1fr 34px;align-items:center;gap:6px;height:30px;font-variant-numeric:tabular-nums}
+.day svg{margin:0}.day .pct{text-align:right}.day .lo{color:var(--t2);text-align:right}.day .hi{text-align:right}
+.track{height:4px;border-radius:2px;background:var(--bar);position:relative}
+.track i{position:absolute;inset:0;border-radius:2px;background:linear-gradient(90deg,#6fa3e0,#dcb452)}
+.light .track i{background:linear-gradient(90deg,#3f74b8,#a07414)}
+.days{padding:6px 0}
+.facts{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:8px;border-top:1px solid var(--line2);padding:10px 0}
+.facts small{display:block;font-size:11px;line-height:14px;color:var(--t2)}
+.facts span{white-space:nowrap}
+.full{width:100%;height:34px;border:0;border-radius:8px;background:var(--hov);color:inherit;font:inherit;cursor:pointer}
+.full:hover{background:var(--bar)}
+:focus-visible{outline:2px solid var(--focus,currentColor);outline-offset:1px}
+/* old and new icons */
+.on{border-collapse:collapse;background:var(--glass);border-radius:12px;margin:0 0 16px;font-size:12px;line-height:15px;width:100%;table-layout:fixed}.on.hc{background:#000}
+.ont{display:block;font-weight:600;font-size:14px;padding:0 0 6px;color:var(--ink)}
+.on th{font-weight:400;padding:8px 4px;color:var(--t2)}.on tr>:first-child{text-align:left;padding-left:14px}.on td{text-align:center;padding:5px 4px;height:36px}.on i{display:inline-block;vertical-align:middle}.on i svg{display:block;width:100%;height:100%}
+.on .New th{color:var(--t1);font-weight:600}.on .New td,.on .New th{border-bottom:1px solid var(--line2)}
+/* warnings */
+.w small.warn{color:var(--warn);font-weight:600}.w small.calm{color:var(--calm)}
+small.warn svg,small.calm svg,small.note svg{width:11px;height:11px;vertical-align:-1.5px;margin-right:4px}
+.al{display:grid;grid-template-columns:20px 1fr auto;gap:10px;align-items:center;border-radius:8px;padding:8px 10px;margin:0 0 8px}
+.al svg{width:20px;height:20px;display:block}.al b{display:block;font-weight:600}.al small{display:block;font-size:12px;line-height:16px;color:var(--t2)}
+.al.warn{background:var(--warnbg)}.al.warn b,.al.warn svg{color:var(--warn)}
+.al.calm{background:var(--calmbg)}.al.calm b,.al.calm svg{color:var(--calm)}
+.al.none{border:1px solid var(--line2)}.al.none b{font-weight:400}
+.hc .al{border:1px solid #fff}
+.al a{color:inherit;font-size:12px;text-underline-offset:2px}
+.set{width:300px;padding:16px;border-radius:12px;background:var(--card);border:1px solid var(--edge);font-size:14px;line-height:20px}
+.set small{display:block;font-size:12px;line-height:16px;color:var(--t2);margin-top:4px}
+.sw{display:flex;align-items:center;gap:12px;margin:6px 0 14px}.sw i{width:40px;height:20px;border-radius:10px;background:#4c8fd6;position:relative}.sw i:after{content:"";position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50%;background:#fff}
+/* live demo */
+.bar{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 12px;align-items:center;font-size:14px}
+.bar select{font:inherit;padding:4px 8px}
+.stage{border-radius:14px;padding:26px;overflow-x:auto}
+.menu{width:700px;height:700px;margin:auto;border-radius:12px;background:var(--glass);border:1px solid var(--edge);display:grid;grid-template-columns:1fr 280px;position:relative}
+.left{padding:24px}.search{height:40px;border-radius:20px;background:var(--hov);border:1px solid var(--line2);padding:9px 18px;font-size:14px;line-height:20px;color:var(--t2)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 14px;margin-top:34px}.tiles i{height:52px;border-radius:12px;background:var(--hov)}
+.rail{background:#ffffff0d;border-left:1px solid var(--line2);padding:300px 12px 12px;border-radius:0 12px 12px 0}
+.light .rail{background:#ffffff38}
+.live{position:absolute;right:292px;bottom:16px}
+.pics{display:flex;flex-wrap:wrap;gap:16px 24px;padding:20px;border-radius:14px;margin-bottom:14px;background:var(--card)}
+.pics div{text-align:center;font-size:12px;color:var(--t2)}.pics svg{width:96px;height:96px;display:block}
+.scale{display:flex;flex-wrap:wrap;gap:22px;align-items:end;padding:20px;border-radius:14px}
+.hc{--t1:#fff;--t2:#fff;--t3:#fff;--line2:#fff;--hov:#000;--glass:#000;--card:#000;--edge:#fff;--rain:#fff;--bar:#555;--focus:#1aebff;--warn:#fff;--warnbg:#000;--calm:#fff;--calmbg:#000;color:#fff}
+.hc .track i{background:#fff}.hc .full{border:1px solid #fff}
+
+.bar{position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0}
+.four{display:grid;grid-template-columns:repeat(4,280px);gap:18px 20px;margin:0 0 22px}
+.four>div>b{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
+.rl{width:280px;border-radius:12px;border:1px solid var(--edge);background:var(--glass);background-image:linear-gradient(#ffffff0d,#ffffff0d);padding:18px 12px 14px;color:var(--t2);font:14px/19px "Segoe UI Variable Text","Segoe UI",sans-serif}
+.light.rl{background-image:linear-gradient(#ffffff38,#ffffff38)}
+.av{width:80px;height:80px;border-radius:50%;margin:0 auto 8px;background:linear-gradient(150deg,#6f86a8,#3e4d66)}
+.nme{text-align:center;color:var(--t1);font-weight:600;font-size:15px;line-height:20px;margin-bottom:12px}
+.it{height:38px;padding:0 12px;border-radius:10px;display:flex;align-items:center;gap:14px;white-space:nowrap}.it.two{height:52px}.it:hover{background:var(--hov)}
+.it small{display:block;font-size:11px;line-height:14px;color:var(--t3)}
+.dv{height:1px;margin:4px 12px;background:var(--line2)}
+.sl{width:18px;height:18px;flex:none;position:relative}.sl>i{position:absolute;display:block}.sl svg{display:block;width:100%;height:100%}
+.gd{border-collapse:separate;border-spacing:8px 6px;margin:0 -8px 8px;font-size:13px}.gd th{font-weight:600;text-align:left;padding:0 0 0 4px}.gd td{padding:0}.gd td .rl{width:264px;padding:4px;border-radius:10px;border:0}.gd tr>:first-child{padding-right:10px;min-width:112px}
+.set2{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:end;padding:16px 18px;border-radius:14px;background:var(--glass);margin:0 0 12px;color:var(--t2);font-size:12px;line-height:16px;text-align:center}.set2.hc{background:#000}
+.set2 i{display:block;margin:0 auto 6px}.set2 i svg,.big2 svg{display:block;width:100%;height:100%}
+.big2{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px 12px;padding:18px;border-radius:14px;margin:0 0 14px;background:var(--card);color:var(--t2);font-size:12px;line-height:16px;text-align:center}
+.big2 figure{margin:0;display:grid;grid-template-columns:96px 96px;gap:2px 14px;justify-content:center}.big2 figcaption{grid-column:1/3;color:var(--t1);font-weight:600}.big2 i{width:96px;height:96px;display:block}
+.head i{width:96px;height:96px;display:block}.head i svg{width:100%;height:100%}
+.k24 .hours svg,.k24 .day svg{width:24px;height:24px}.k24 .hours svg{margin:2px auto}.k24 .day{grid-template-columns:78px 26px 38px 34px 1fr 34px}
+.pt{display:block;font-size:11px;line-height:13px;color:var(--t2);white-space:nowrap}.two span:first-child{line-height:15px}.day.two{height:36px}
+#cards{gap:16px}#cards .pair{padding:13px}
+.facts2{border-collapse:collapse;font-size:14px;max-width:860px;width:100%}.facts2 td,.facts2 th{text-align:left;padding:7px 14px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}.facts2 th{font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Weather icons</h1>
+<p>A preview only. Nothing in Porta has changed. The town and the weather are made up, and every picture is Porta’s own drawing. Keep your browser’s zoom at 100% to see real sizes.</p>
+
+<h2>The row on the panel</h2>
+<p>Four sizes on the right panel’s real layout. The text and the rows stay where they are; the picture is centered on the line of icons above it.</p>
+<div class="bar"><label>Weather <select id="w"></select></label><label>Mode <select id="m"><option value="dark">Dark</option><option value="light">Light</option></select></label></div>
+<div class="four" id="panels"></div>
+
+<h2>All eight, at each size</h2>
+<p>The Windows Update row and the weather row below it. The first column is what Porta 0.6.0 shows.</p>
+<div id="grid"></div>
+
+<h2>On a screen set to 125% and 150%</h2>
+<p>Each one is drawn again for that size, not stretched, so lines stay on whole pixels. Small details appear as there is room for them.</p>
+<div id="scales"></div>
+<p style="margin-top:20px">The two rows at 150%.</p>
+<div id="rows15" class="flow"></div>
+
+<h2>High contrast</h2>
+<p>One color and simple shapes, at each size.</p>
+<div id="hc"></div>
+
+<h2>The card</h2>
+<p>With 20px icons in the lists, as now, and with 24px. The card stays the same height. Both show when rain is likely under the day’s name.</p>
+<div class="flow" id="cards"></div>
+
+<h2>Large pictures</h2>
+<p>The card’s picture: what Porta 0.6.0 shows on the left, and the richer one on the right.</p>
+<div id="large"></div>
+<p style="margin-top:20px">The richer ones at 150%.</p>
+<div id="large15"></div>
+
+<h2>What a day says</h2>
+<p>For the tooltip, the screen reader and the line under the day’s name. A day that is wet in three or four parts gets no time, because it is wet for most of the day.</p>
+<table class="facts2" id="says"></table>
+
+<h2>Which picture is used</h2>
+<table class="facts2" id="codes"></table>
+</main>
+<script>
+{
+const OLD={"Sun":[["M16.4,9.05 L19,9.24 L19,10.76 L16.4,10.95 Z M15.2,13.85 L16.9,15.83 L15.83,16.9 L13.85,15.2 Z M10.95,16.4 L10.76,19 L9.24,19 L9.05,16.4 Z M6.15,15.2 L4.17,16.9 L3.1,15.83 L4.8,13.85 Z M3.6,10.95 L1,10.76 L1,9.24 L3.6,9.05 Z M4.8,6.15 L3.1,4.17 L4.17,3.1 L6.15,4.8 Z M9.05,3.6 L9.24,1 L10.76,1 L10.95,3.6 Z M13.85,4.8 L15.83,3.1 L16.9,4.17 L15.2,6.15 Z","#E3BC58","#A8660A",null,"#E3BC58","#A8660A",null],["M5.4,10 A4.6,4.6 0 1 1 14.6,10 A4.6,4.6 0 1 1 5.4,10 Z","#F3D277","#ECB944","#A8660A","#DDB04E","#DB9F2C",null]],"Moon":[["M8.35,0.9 A9,9 0 1 0 18.85,12.9 A7.69,7.69 0 0 1 8.35,0.9 Z","#ECE3BC","#E9C25A","#98690F","#C9BC88","#D6A83C",null]],"SunBehindCloud":[["M18,5.85 L19.6,6 L19.6,7.2 L18,7.35 Z M17.15,9.39 L18.18,10.63 L17.33,11.48 L16.09,10.45 Z M14.05,11.3 L13.9,12.9 L12.7,12.9 L12.55,11.3 Z M10.51,10.45 L9.27,11.48 L8.42,10.63 L9.45,9.39 Z M8.6,7.35 L7,7.2 L7,6 L8.6,5.85 Z M9.45,3.81 L8.42,2.57 L9.27,1.72 L10.51,2.75 Z M12.55,1.9 L12.7,0.3 L13.9,0.3 L14.05,1.9 Z M16.09,2.75 L17.33,1.72 L18.18,2.57 L17.15,3.81 Z","#E3BC58","#A8660A",null,"#E3BC58","#A8660A","M18,5.85 L19.6,6 L19.6,7.2 L18,7.35 Z M17.15,9.39 L18.18,10.63 L17.33,11.48 L16.09,10.45 Z M8.6,7.35 L7,7.2 L7,6 L8.6,5.85 Z M9.45,3.81 L8.42,2.57 L9.27,1.72 L10.51,2.75 Z M12.55,1.9 L12.7,0.3 L13.9,0.3 L14.05,1.9 Z M16.09,2.75 L17.33,1.72 L18.18,2.57 L17.15,3.81 Z"],["M9.8,6.6 A3.5,3.5 0 1 1 16.8,6.6 A3.5,3.5 0 1 1 9.8,6.6 Z","#F3D277","#ECB944","#A8660A","#DDB04E","#DB9F2C","M10.24,8.29 L9.98,7.7 L9.84,7.16 L9.8,6.52 L9.86,5.96 L10.01,5.42 L10.28,4.84 L10.6,4.38 L11.05,3.92 L11.5,3.6 L12.08,3.32 L12.62,3.17 L13.26,3.1 L13.82,3.14 L14.44,3.29 L15.03,3.56 L15.49,3.87 L15.95,4.32 L16.28,4.77 L16.54,5.27 L16.71,5.8 L16.8,6.44 L16.78,7 L16.67,7.55 L16.44,8.15 L16.1,8.7 L15.73,9.12 L15.3,9.47 L14.74,9.79 L14.13,10 L13.58,10.09 L13.02,10.09 L12.39,9.98 L12.3,9.94 L11.85,9.42 L11.34,8.97 L10.86,8.63 L10.25,8.31 Z"],["M3.87,18 H12.64 A2.96,2.96 0 0 0 12.29,12.13 A4.48,4.48 0 0 0 3.6,12.26 A2.87,2.87 0 0 0 3.87,18 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null]],"MoonBehindCloud":[["M12.56,0.9 A5.28,5.28 0 1 0 18.72,7.94 A4.51,4.51 0 0 1 12.56,0.9 Z","#ECE3BC","#E9C25A","#98690F","#C9BC88","#D6A83C","M13.26,11.29 L14.14,11.3 L15.01,11.17 L15.77,10.93 L16.55,10.54 L17.26,10.02 L17.88,9.38 L18.38,8.66 L18.72,7.94 L18,8.46 L17.13,8.85 L16.19,9.06 L15.31,9.09 L14.36,8.92 L13.54,8.6 L12.73,8.08 L12.09,7.47 L11.54,6.68 L11.19,5.87 L11,5.01 L10.97,4.13 L11.11,3.26 L11.44,2.36 L11.91,1.6 L12.56,0.9 L11.51,1.28 L10.56,1.86 L9.75,2.64 L9.13,3.57 L8.74,4.53 L8.53,5.63 L8.56,6.75 L8.83,7.83 L8.94,7.89 L9.52,8.03 L10.16,8.27 L10.77,8.58 L11.34,8.97 L11.85,9.42 L12.24,9.86 L12.69,10.51 L13.03,11.21 L13.18,11.27 Z"],["M3.87,18 H12.64 A2.96,2.96 0 0 0 12.29,12.13 A4.48,4.48 0 0 0 3.6,12.26 A2.87,2.87 0 0 0 3.87,18 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null]],"Cloud":[["M9.52,11 H16.61 A2.39,2.39 0 0 0 16.32,6.26 A3.62,3.62 0 0 0 9.3,6.36 A2.32,2.32 0 0 0 9.52,11 Z","#8FA2BA","#46586E",null,"#74879F","#344255","M14.92,11 L16.61,11 L17.07,10.87 L17.5,10.65 L17.98,10.23 L18.3,9.77 L18.5,9.25 L18.58,8.62 L18.55,8.22 L18.44,7.84 L18.23,7.4 L18,7.08 L17.65,6.75 L17.24,6.5 L16.79,6.33 L16.32,6.26 L16.1,5.66 L15.73,5.03 L15.3,4.55 L14.79,4.16 L14.07,3.8 L13.21,3.6 L12.41,3.6 L11.55,3.81 L10.77,4.21 L10.11,4.8 L9.61,5.53 L9.3,6.36 L8.83,6.43 L8.3,6.64 L8.25,6.68 L8.94,6.74 L9.7,6.92 L10.43,7.21 L11.11,7.59 L11.73,8.07 L12.34,8.71 L12.84,9.43 L13.19,10.14 L14.12,10.49 L14.83,10.97 Z"],["M3.91,17 H12.8 A3,3 0 0 0 12.44,11.05 A4.54,4.54 0 0 0 3.63,11.18 A2.91,2.91 0 0 0 3.91,17 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null]],"Fog":[["M5.51,11 H14.4 A3,3 0 0 0 14.04,5.05 A4.54,4.54 0 0 0 5.23,5.18 A2.91,2.91 0 0 0 5.51,11 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null],["M3,13 H14 A1,1 0 0 1 14,15 H3 A1,1 0 0 1 3,13 Z M6,16 H17 A1,1 0 0 1 17,18 H6 A1,1 0 0 1 6,16 Z","#C3D0E0","#6B7F97",null,"#A3B4CA","#566A82",null]],"Drizzle":[["M5.14,12 H14.76 A3.24,3.24 0 0 0 14.37,5.57 A4.91,4.91 0 0 0 4.85,5.71 A3.14,3.14 0 0 0 5.14,12 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null],["M10,13.4 C10.56,14.95 11.55,15.86 11.55,17.05 A1.55,1.55 0 0 1 8.45,17.05 C8.45,15.86 9.44,14.95 10,13.4 Z","#9CC8F2","#3670B2",null,"#6BA3DF","#2A5F9C",null]],"Rain":[["M5.14,12 H14.76 A3.24,3.24 0 0 0 14.37,5.57 A4.91,4.91 0 0 0 4.85,5.71 A3.14,3.14 0 0 0 5.14,12 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null],["M5.6,13.2 C6.1,14.57 6.97,15.38 6.97,16.43 A1.37,1.37 0 0 1 4.23,16.43 C4.23,15.38 5.1,14.57 5.6,13.2 Z M10,14.6 C10.5,15.97 11.37,16.78 11.37,17.83 A1.37,1.37 0 0 1 8.63,17.83 C8.63,16.78 9.5,15.97 10,14.6 Z M14.4,13.2 C14.9,14.57 15.77,15.38 15.77,16.43 A1.37,1.37 0 0 1 13.03,16.43 C13.03,15.38 13.9,14.57 14.4,13.2 Z","#9CC8F2","#3670B2",null,"#6BA3DF","#2A5F9C",null]],"Snow":[["M5.14,12 H14.76 A3.24,3.24 0 0 0 14.37,5.57 A4.91,4.91 0 0 0 4.85,5.71 A3.14,3.14 0 0 0 5.14,12 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null],["M6.78,16.02 L9.14,17.52 L8.7,18.28 L6.22,16.98 Z M7.05,16.5 L6.94,19.3 L6.06,19.3 L5.95,16.5 Z M6.78,16.98 L4.3,18.28 L3.86,17.52 L6.22,16.02 Z M6.23,16.98 L3.86,15.48 L4.3,14.72 L6.77,16.02 Z M5.95,16.5 L6.06,13.7 L6.94,13.7 L7.05,16.5 Z M6.23,16.02 L8.7,14.72 L9.14,15.48 L6.77,16.98 Z M13.78,16.02 L16.14,17.52 L15.7,18.28 L13.22,16.98 Z M14.05,16.5 L13.94,19.3 L13.06,19.3 L12.95,16.5 Z M13.78,16.98 L11.3,18.28 L10.86,17.52 L13.22,16.02 Z M13.22,16.98 L10.86,15.48 L11.3,14.72 L13.78,16.02 Z M12.95,16.5 L13.06,13.7 L13.94,13.7 L14.05,16.5 Z M13.22,16.02 L15.7,14.72 L16.14,15.48 L13.78,16.98 Z","#F2F7FD","#4B7598",null,"#D5E3F2","#44698B",null]],"Storm":[["M5.14,12 H14.76 A3.24,3.24 0 0 0 14.37,5.57 A4.91,4.91 0 0 0 4.85,5.71 A3.14,3.14 0 0 0 5.14,12 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null],["M10.8,10.5 L6.2,15.6 H9.3 L7.9,19.8 L13.8,14.2 H10.6 L12.6,10.5 Z","#F3D277","#A5690A",null,"#DDB04E","#8C5A08","M8.55,13 L6.2,15.6 H9.3 L7.9,19.8 L13.8,14.2 H10.6 L11.25,13 Z"]]};
+const NEW={"Sun":[["M16.5,9 L19.2,9.2 L19.2,10.8 L16.5,11 Z M15.3,13.89 L17.07,15.94 L15.94,17.07 L13.89,15.3 Z M11,16.5 L10.8,19.2 L9.2,19.2 L9,16.5 Z M6.11,15.3 L4.06,17.07 L2.93,15.94 L4.7,13.89 Z M3.5,11 L0.8,10.8 L0.8,9.2 L3.5,9 Z M4.7,6.11 L2.93,4.06 L4.06,2.93 L6.11,4.7 Z M9,3.5 L9.2,0.8 L10.8,0.8 L11,3.5 Z M13.89,4.7 L15.94,2.93 L17.07,4.06 L15.3,6.11 Z","#FFC53A","#BF6B00",null,"#FFC53A","#BF6B00",null],["M5.2,10 A4.8,4.8 0 1 1 14.8,10 A4.8,4.8 0 1 1 5.2,10 Z","#FFD34F","#FFD55F","#BF6B00","#FBB733","#F7BC4A",null]],"Moon":[["M8.35,0.9 A9,9 0 1 0 18.85,12.9 A7.69,7.69 0 0 1 8.35,0.9 Z","#ECE3BC","#E9C25A","#98690F","#C9BC88","#D6A83C",null]],"SunBehindCloud":[["M17.9,6.2 L19.6,6.36 L19.6,7.64 L17.9,7.8 Z M16.94,10.11 L18.03,11.43 L17.13,12.33 L15.81,11.24 Z M13.5,12.2 L13.34,13.9 L12.06,13.9 L11.9,12.2 Z M9.59,11.24 L8.27,12.33 L7.37,11.43 L8.46,10.11 Z M7.5,7.8 L5.8,7.64 L5.8,6.36 L7.5,6.2 Z M8.46,3.89 L7.37,2.57 L8.27,1.67 L9.59,2.76 Z M11.9,1.8 L12.06,0.1 L13.34,0.1 L13.5,1.8 Z M15.81,2.76 L17.13,1.67 L18.03,2.57 L16.94,3.89 Z","#FFC53A","#BF6B00",null,"#FFC53A","#BF6B00","M17.9,6.2 L17.9,7.8 L19.6,7.64 L19.6,6.36 Z M16.94,10.11 L15.81,11.24 L17.13,12.33 L18.03,11.43 Z M7.5,7.8 L7.5,6.2 L5.8,6.36 L5.8,7.64 Z M8.46,3.89 L9.59,2.76 L8.27,1.67 L7.37,2.57 Z M11.9,1.8 L13.5,1.8 L13.34,0.1 L12.06,0.1 Z M15.81,2.76 L16.94,3.89 L18.03,2.57 L17.13,1.67 Z"],["M8.8,7 A3.9,3.9 0 1 1 16.6,7 A3.9,3.9 0 1 1 8.8,7 Z","#FFD34F","#FFD55F","#BF6B00","#FBB733","#F7BC4A","M8.8,7 L8.8,7 L8.8,7.08 L8.8,7.16 L8.81,7.24 L8.81,7.32 L8.82,7.4 L8.83,7.48 L8.84,7.56 L8.85,7.64 L8.87,7.72 L8.88,7.8 L8.9,7.87 L8.92,7.95 L8.94,8.03 L8.96,8.11 L8.98,8.18 L9.01,8.26 L9.04,8.33 L9.06,8.41 L9.09,8.48 L9.12,8.56 L9.16,8.63 L9.19,8.7 L9.23,8.77 L9.26,8.85 L9.3,8.92 L9.34,8.98 L9.38,9.05 L9.43,9.12 L9.47,9.19 L9.52,9.25 L9.56,9.32 L9.61,9.38 L9.66,9.45 L9.71,9.51 L9.76,9.57 L9.82,9.63 L9.87,9.69 L9.93,9.74 L9.99,9.8 L10.04,9.86 L10.1,9.91 L10.16,9.96 L10.22,10.01 L10.29,10.06 L10.35,10.11 L10.41,10.16 L10.48,10.21 L10.55,10.25 L10.61,10.29 L10.68,10.34 L10.75,10.38 L10.82,10.42 L10.89,10.45 L10.96,10.49 L11.03,10.53 L11.11,10.56 L11.18,10.59 L11.25,10.62 L11.33,10.65 L11.4,10.68 L11.48,10.7 L11.56,10.73 L11.63,10.75 L11.71,10.77 L11.79,10.79 L11.87,10.81 L11.94,10.83 L12.02,10.84 L12.1,10.85 L12.18,10.87 L12.26,10.88 L12.34,10.88 L12.42,10.89 L12.5,10.89 L12.58,10.9 L12.66,10.9 L12.74,10.9 L12.82,10.9 L12.9,10.89 L12.98,10.89 L13.06,10.88 L13.14,10.88 L13.22,10.87 L13.3,10.85 L13.38,10.84 L13.46,10.83 L13.53,10.81 L13.61,10.79 L13.69,10.77 L13.77,10.75 L13.84,10.73 L13.92,10.7 L14,10.68 L14.07,10.65 L14.15,10.62 L14.22,10.59 L14.29,10.56 L14.37,10.53 L14.44,10.49 L14.51,10.45 L14.58,10.42 L14.65,10.38 L14.72,10.34 L14.79,10.29 L14.85,10.25 L14.92,10.21 L14.99,10.16 L15.05,10.11 L15.11,10.06 L15.18,10.01 L15.24,9.96 L15.3,9.91 L15.36,9.86 L15.41,9.8 L15.47,9.74 L15.53,9.69 L15.58,9.63 L15.64,9.57 L15.69,9.51 L15.74,9.45 L15.79,9.38 L15.84,9.32 L15.88,9.25 L15.93,9.19 L15.97,9.12 L16.02,9.05 L16.06,8.98 L16.1,8.92 L16.14,8.85 L16.17,8.77 L16.21,8.7 L16.24,8.63 L16.28,8.56 L16.31,8.48 L16.34,8.41 L16.36,8.33 L16.39,8.26 L16.42,8.18 L16.44,8.11 L16.46,8.03 L16.48,7.95 L16.5,7.87 L16.52,7.8 L16.53,7.72 L16.55,7.64 L16.56,7.56 L16.57,7.48 L16.58,7.4 L16.59,7.32 L16.59,7.24 L16.6,7.16 L16.6,7.08 L16.6,7 L16.6,6.92 L16.6,6.84 L16.59,6.76 L16.59,6.68 L16.58,6.6 L16.57,6.52 L16.56,6.44 L16.55,6.36 L16.53,6.28 L16.52,6.2 L16.5,6.13 L16.48,6.05 L16.46,5.97 L16.44,5.89 L16.42,5.82 L16.39,5.74 L16.36,5.67 L16.34,5.59 L16.31,5.52 L16.28,5.44 L16.24,5.37 L16.21,5.3 L16.17,5.23 L16.14,5.15 L16.1,5.08 L16.06,5.02 L16.02,4.95 L15.97,4.88 L15.93,4.81 L15.88,4.75 L15.84,4.68 L15.79,4.62 L15.74,4.55 L15.69,4.49 L15.64,4.43 L15.58,4.37 L15.53,4.31 L15.47,4.26 L15.41,4.2 L15.36,4.14 L15.3,4.09 L15.24,4.04 L15.18,3.99 L15.11,3.94 L15.05,3.89 L14.99,3.84 L14.92,3.79 L14.85,3.75 L14.79,3.71 L14.72,3.66 L14.65,3.62 L14.58,3.58 L14.51,3.55 L14.44,3.51 L14.37,3.47 L14.29,3.44 L14.22,3.41 L14.15,3.38 L14.07,3.35 L14,3.32 L13.92,3.3 L13.84,3.27 L13.77,3.25 L13.69,3.23 L13.61,3.21 L13.53,3.19 L13.46,3.17 L13.38,3.16 L13.3,3.15 L13.22,3.13 L13.14,3.12 L13.06,3.12 L12.98,3.11 L12.9,3.11 L12.82,3.1 L12.74,3.1 L12.66,3.1 L12.58,3.1 L12.5,3.11 L12.42,3.11 L12.34,3.12 L12.26,3.12 L12.18,3.13 L12.1,3.15 L12.02,3.16 L11.94,3.17 L11.87,3.19 L11.79,3.21 L11.71,3.23 L11.63,3.25 L11.56,3.27 L11.48,3.3 L11.4,3.32 L11.33,3.35 L11.25,3.38 L11.18,3.41 L11.11,3.44 L11.03,3.47 L10.96,3.51 L10.89,3.55 L10.82,3.58 L10.75,3.62 L10.68,3.66 L10.61,3.71 L10.55,3.75 L10.48,3.79 L10.41,3.84 L10.35,3.89 L10.29,3.94 L10.22,3.99 L10.16,4.04 L10.1,4.09 L10.04,4.14 L9.99,4.2 L9.93,4.26 L9.87,4.31 L9.82,4.37 L9.76,4.43 L9.71,4.49 L9.66,4.55 L9.61,4.62 L9.56,4.68 L9.52,4.75 L9.47,4.81 L9.43,4.88 L9.38,4.95 L9.34,5.02 L9.3,5.08 L9.26,5.15 L9.23,5.23 L9.19,5.3 L9.16,5.37 L9.12,5.44 L9.09,5.52 L9.06,5.59 L9.04,5.67 L9.01,5.74 L8.98,5.82 L8.96,5.89 L8.94,5.97 L8.92,6.05 L8.9,6.13 L8.88,6.2 L8.87,6.28 L8.85,6.36 L8.84,6.44 L8.83,6.52 L8.82,6.6 L8.81,6.68 L8.81,6.76 L8.8,6.84 L8.8,6.92 Z"],["M3.55,18.6 H11.37 A2.63,2.63 0 0 0 11.05,13.37 A3.99,3.99 0 0 0 3.31,13.49 A2.55,2.55 0 0 0 3.55,18.6 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null]],"MoonBehindCloud":[["M11.99,0.7 A6.12,6.12 0 1 0 19.13,8.86 A5.23,5.23 0 0 1 11.99,0.7 Z","#ECE3BC","#E9C25A","#98690F","#C9BC88","#D6A83C","M11.99,0.7 L10.79,1.13 L9.76,1.75 L8.87,2.56 L8.16,3.52 L7.65,4.61 L7.37,5.77 L7.31,6.97 L7.49,8.15 L7.71,8.84 L7.99,9.47 L8.59,9.61 L9.18,9.82 L9.71,10.09 L10.28,10.47 L10.74,10.89 L11.18,11.4 L11.53,11.92 L11.79,12.46 L12.49,12.7 L13.17,12.76 L14.05,12.74 L14.92,12.58 L15.6,12.37 L16.26,12.07 L16.88,11.7 L17.45,11.26 L17.96,10.76 L18.41,10.2 L18.83,9.51 L19.13,8.86 L18.28,9.47 L17.33,9.9 L16.24,10.16 L15.2,10.19 L14.09,10 L13.12,9.62 L12.24,9.07 L11.48,8.35 L10.87,7.5 L10.44,6.55 L10.19,5.54 L10.15,4.5 L10.3,3.47 L10.65,2.49 L11.13,1.65 L11.53,1.15 Z"],["M3.55,18.6 H11.37 A2.63,2.63 0 0 0 11.05,13.37 A3.99,3.99 0 0 0 3.31,13.49 A2.55,2.55 0 0 0 3.55,18.6 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null]],"Cloud":[["M9.52,11 H16.61 A2.39,2.39 0 0 0 16.32,6.26 A3.62,3.62 0 0 0 9.3,6.36 A2.32,2.32 0 0 0 9.52,11 Z","#8FA2BA","#46586E",null,"#74879F","#344255","M14.92,11 L16.61,11 L17.07,10.87 L17.5,10.65 L17.98,10.23 L18.3,9.77 L18.5,9.25 L18.58,8.62 L18.55,8.22 L18.44,7.84 L18.23,7.4 L18,7.08 L17.65,6.75 L17.24,6.5 L16.79,6.33 L16.32,6.26 L16.1,5.66 L15.73,5.03 L15.3,4.55 L14.79,4.16 L14.07,3.8 L13.21,3.6 L12.41,3.6 L11.55,3.81 L10.77,4.21 L10.11,4.8 L9.61,5.53 L9.3,6.36 L8.83,6.43 L8.3,6.64 L8.25,6.68 L8.94,6.74 L9.7,6.92 L10.43,7.21 L11.11,7.59 L11.73,8.07 L12.34,8.71 L12.84,9.43 L13.19,10.14 L14.12,10.49 L14.83,10.97 Z"],["M3.91,17 H12.8 A3,3 0 0 0 12.44,11.05 A4.54,4.54 0 0 0 3.63,11.18 A2.91,2.91 0 0 0 3.91,17 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null]],"Fog":[["M5.51,11 H14.4 A3,3 0 0 0 14.04,5.05 A4.54,4.54 0 0 0 5.23,5.18 A2.91,2.91 0 0 0 5.51,11 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null],["M3,13 H14 A1,1 0 0 1 14,15 H3 A1,1 0 0 1 3,13 Z M6,16 H17 A1,1 0 0 1 17,18 H6 A1,1 0 0 1 6,16 Z","#C3D0E0","#6B7F97",null,"#A3B4CA","#566A82",null]],"Drizzle":[["M5.14,12 H14.76 A3.24,3.24 0 0 0 14.37,5.57 A4.91,4.91 0 0 0 4.85,5.71 A3.14,3.14 0 0 0 5.14,12 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null],["M10,13.4 C10.56,14.95 11.55,15.86 11.55,17.05 A1.55,1.55 0 0 1 8.45,17.05 C8.45,15.86 9.44,14.95 10,13.4 Z","#9CC8F2","#3670B2",null,"#6BA3DF","#2A5F9C",null]],"Rain":[["M5.14,12 H14.76 A3.24,3.24 0 0 0 14.37,5.57 A4.91,4.91 0 0 0 4.85,5.71 A3.14,3.14 0 0 0 5.14,12 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null],["M5.6,13.2 C6.1,14.57 6.97,15.38 6.97,16.43 A1.37,1.37 0 0 1 4.23,16.43 C4.23,15.38 5.1,14.57 5.6,13.2 Z M10,14.6 C10.5,15.97 11.37,16.78 11.37,17.83 A1.37,1.37 0 0 1 8.63,17.83 C8.63,16.78 9.5,15.97 10,14.6 Z M14.4,13.2 C14.9,14.57 15.77,15.38 15.77,16.43 A1.37,1.37 0 0 1 13.03,16.43 C13.03,15.38 13.9,14.57 14.4,13.2 Z","#9CC8F2","#3670B2",null,"#6BA3DF","#2A5F9C",null]],"Snow":[["M5.14,12 H14.76 A3.24,3.24 0 0 0 14.37,5.57 A4.91,4.91 0 0 0 4.85,5.71 A3.14,3.14 0 0 0 5.14,12 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null],["M6.78,16.02 L9.14,17.52 L8.7,18.28 L6.22,16.98 Z M7.05,16.5 L6.94,19.3 L6.06,19.3 L5.95,16.5 Z M6.78,16.98 L4.3,18.28 L3.86,17.52 L6.22,16.02 Z M6.23,16.98 L3.86,15.48 L4.3,14.72 L6.77,16.02 Z M5.95,16.5 L6.06,13.7 L6.94,13.7 L7.05,16.5 Z M6.23,16.02 L8.7,14.72 L9.14,15.48 L6.77,16.98 Z M13.78,16.02 L16.14,17.52 L15.7,18.28 L13.22,16.98 Z M14.05,16.5 L13.94,19.3 L13.06,19.3 L12.95,16.5 Z M13.78,16.98 L11.3,18.28 L10.86,17.52 L13.22,16.02 Z M13.22,16.98 L10.86,15.48 L11.3,14.72 L13.78,16.02 Z M12.95,16.5 L13.06,13.7 L13.94,13.7 L14.05,16.5 Z M13.22,16.02 L15.7,14.72 L16.14,15.48 L13.78,16.98 Z","#F2F7FD","#4B7598",null,"#D5E3F2","#44698B",null]],"Storm":[["M5.14,12 H14.76 A3.24,3.24 0 0 0 14.37,5.57 A4.91,4.91 0 0 0 4.85,5.71 A3.14,3.14 0 0 0 5.14,12 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null],["M10.8,10.5 L6.2,15.6 H9.3 L7.9,19.8 L13.8,14.2 H10.6 L12.6,10.5 Z","#F3D277","#A5690A",null,"#DDB04E","#8C5A08","M8.55,13 L6.2,15.6 H9.3 L7.9,19.8 L13.8,14.2 H10.6 L11.25,13 Z"]],"MostlySunny":[["M14.8,7.65 L17,7.84 L17,9.36 L14.8,9.55 Z M13.66,12.31 L15.08,14 L14,15.08 L12.31,13.66 Z M9.55,14.8 L9.36,17 L7.84,17 L7.65,14.8 Z M4.89,13.66 L3.2,15.08 L2.12,14 L3.54,12.31 Z M2.4,9.55 L0.2,9.36 L0.2,7.84 L2.4,7.65 Z M3.54,4.89 L2.12,3.2 L3.2,2.12 L4.89,3.54 Z M7.65,2.4 L7.84,0.2 L9.36,0.2 L9.55,2.4 Z M12.31,3.54 L14,2.12 L15.08,3.2 L13.66,4.89 Z","#FFC53A","#BF6B00",null,"#FFC53A","#BF6B00","M14.8,7.65 L14.8,9.55 L17,9.36 L17,7.84 Z M4.89,13.66 L3.54,12.31 L2.12,14 L3.2,15.08 Z M2.4,9.55 L2.4,7.65 L0.2,7.84 L0.2,9.36 Z M3.54,4.89 L4.89,3.54 L3.2,2.12 L2.12,3.2 Z M7.65,2.4 L9.55,2.4 L9.36,0.2 L7.84,0.2 Z M12.31,3.54 L13.66,4.89 L15.08,3.2 L14,2.12 Z"],["M3.9,8.6 A4.7,4.7 0 1 1 13.3,8.6 A4.7,4.7 0 1 1 3.9,8.6 Z","#FFD34F","#FFD55F","#BF6B00","#FBB733","#F7BC4A","M3.9,8.6 L3.98,9.48 L4.26,10.4 L4.71,11.24 L5.28,11.92 L5.96,12.49 L6.8,12.94 L7.64,13.2 L8.6,13.3 L9.56,13.2 L10.4,12.94 L11.07,12.6 L11.92,11.92 L12.49,11.24 L12.94,10.4 L13.2,9.56 L13.3,8.6 L13.22,7.72 L12.94,6.8 L12.53,6.02 L11.92,5.28 L11.24,4.71 L10.4,4.26 L9.56,4 L8.6,3.9 L7.64,4 L6.8,4.26 L6.02,4.67 L5.28,5.28 L4.71,5.96 L4.26,6.8 L4,7.64 Z"],["M11.04,19 H17.3 A2.1,2.1 0 0 0 17.04,14.82 A3.19,3.19 0 0 0 10.85,14.91 A2.04,2.04 0 0 0 11.04,19 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null]],"MostlyClear":[["M7.54,0.6 A7.92,7.92 0 1 0 16.78,11.16 A6.77,6.77 0 0 1 7.54,0.6 Z","#ECE3BC","#E9C25A","#98690F","#C9BC88","#D6A83C","M7.54,0.6 L6.18,1.06 L5.05,1.68 L4.04,2.46 L3.12,3.46 L2.42,4.54 L1.88,5.79 L1.56,7.11 L1.47,8.39 L1.61,9.74 L1.94,10.98 L2.47,12.14 L3.23,13.27 L4.17,14.25 L5.2,15.02 L6.41,15.64 L7.64,16.02 L7.89,15.47 L8.28,14.92 L8.92,14.38 L9.69,14.03 L10.05,13.34 L10.56,12.71 L9.65,12.43 L8.77,12.03 L7.97,11.5 L7.24,10.88 L6.6,10.16 L6.07,9.36 L5.65,8.49 L5.37,7.66 L5.19,6.71 L5.15,5.75 L5.23,4.8 L5.44,3.86 L5.75,3.03 L6.2,2.18 L6.81,1.34 Z"],["M10.64,19 H16.9 A2.1,2.1 0 0 0 16.64,14.82 A3.19,3.19 0 0 0 10.45,14.91 A2.04,2.04 0 0 0 10.64,19 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null]],"Showers":[["M18.1,5 L19.5,5.14 L19.5,6.26 L18.1,6.4 Z M17.39,8.1 L18.29,9.19 L17.49,9.99 L16.4,9.09 Z M14.7,9.8 L14.56,11.2 L13.44,11.2 L13.3,9.8 Z M11.6,9.09 L10.51,9.99 L9.71,9.19 L10.61,8.1 Z M9.9,6.4 L8.5,6.26 L8.5,5.14 L9.9,5 Z M10.61,3.3 L9.71,2.21 L10.51,1.41 L11.6,2.31 Z M13.3,1.6 L13.44,0.2 L14.56,0.2 L14.7,1.6 Z M16.4,2.31 L17.49,1.41 L18.29,2.21 L17.39,3.3 Z","#FFC53A","#BF6B00",null,"#FFC53A","#BF6B00","M18.1,5 L18.1,6.4 L19.5,6.26 L19.5,5.14 Z M17.39,8.1 L16.4,9.09 L17.49,9.99 L18.29,9.19 Z M10.61,3.3 L11.6,2.31 L10.51,1.41 L9.71,2.21 Z M13.3,1.6 L14.7,1.6 L14.56,0.2 L13.44,0.2 Z M16.4,2.31 L17.39,3.3 L18.29,2.21 L17.49,1.41 Z"],["M11,5.7 A3,3 0 1 1 17,5.7 A3,3 0 1 1 11,5.7 Z","#FFD34F","#FFD55F","#BF6B00","#FBB733","#F7BC4A","M14.6,8.64 L15.21,8.44 L15.7,8.17 L16.19,7.75 L16.54,7.3 L16.79,6.8 L16.95,6.26 L17,5.62 L16.93,5.06 L16.73,4.45 L16.45,3.96 L16.08,3.54 L15.57,3.14 L15.06,2.89 L14.52,2.75 L13.88,2.7 L13.32,2.78 L12.86,2.92 L12.5,3.1 L11.86,3.59 L11.55,3.96 L11.34,4.31 L11.18,4.67 L11.06,5.1 L11.64,5.82 L12.11,6.7 L12.86,6.96 L13.52,7.35 L14.16,7.96 Z"],["M3.63,13 H11.69 A2.71,2.71 0 0 0 11.36,7.61 A4.11,4.11 0 0 0 3.38,7.73 A2.63,2.63 0 0 0 3.63,13 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null],["M5.4,14.2 C5.92,15.63 6.83,16.47 6.83,17.57 A1.43,1.43 0 0 1 3.97,17.57 C3.97,16.47 4.88,15.63 5.4,14.2 Z M10.4,14.2 C10.92,15.63 11.83,16.47 11.83,17.57 A1.43,1.43 0 0 1 8.97,17.57 C8.97,16.47 9.88,15.63 10.4,14.2 Z","#9CC8F2","#3670B2",null,"#6BA3DF","#2A5F9C",null]],"ShowersNight":[["M13.53,0.4 A4.44,4.44 0 1 0 18.71,6.32 A3.79,3.79 0 0 1 13.53,0.4 Z","#ECE3BC","#E9C25A","#98690F","#C9BC88","#D6A83C","M13.53,0.4 L12.84,0.63 L12.2,0.96 L11.69,1.34 L11.18,1.85 L10.76,2.44 L10.47,3.01 L10.25,3.7 L10.14,4.35 L10.78,4.83 L11.33,5.41 L11.75,5.99 L12.11,6.7 L12.58,6.84 L13.08,7.07 L13.55,7.37 L13.96,7.74 L14.47,8.41 L14.81,9.15 L15.71,9.01 L16.17,8.86 L16.68,8.62 L17.16,8.32 L17.53,8.02 L17.87,7.68 L18.22,7.24 L18.51,6.76 L18.71,6.32 L18.13,6.74 L17.4,7.08 L16.62,7.26 L15.82,7.28 L15.03,7.14 L14.36,6.88 L13.75,6.5 L13.16,5.95 L12.7,5.3 L12.4,4.64 L12.23,3.94 L12.19,3.14 L12.3,2.43 L12.53,1.74 L12.94,1.05 Z"],["M3.63,13 H11.69 A2.71,2.71 0 0 0 11.36,7.61 A4.11,4.11 0 0 0 3.38,7.73 A2.63,2.63 0 0 0 3.63,13 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null],["M5.4,14.2 C5.92,15.63 6.83,16.47 6.83,17.57 A1.43,1.43 0 0 1 3.97,17.57 C3.97,16.47 4.88,15.63 5.4,14.2 Z M10.4,14.2 C10.92,15.63 11.83,16.47 11.83,17.57 A1.43,1.43 0 0 1 8.97,17.57 C8.97,16.47 9.88,15.63 10.4,14.2 Z","#9CC8F2","#3670B2",null,"#6BA3DF","#2A5F9C",null]],"SnowShowers":[["M18.1,5 L19.5,5.14 L19.5,6.26 L18.1,6.4 Z M17.39,8.1 L18.29,9.19 L17.49,9.99 L16.4,9.09 Z M14.7,9.8 L14.56,11.2 L13.44,11.2 L13.3,9.8 Z M11.6,9.09 L10.51,9.99 L9.71,9.19 L10.61,8.1 Z M9.9,6.4 L8.5,6.26 L8.5,5.14 L9.9,5 Z M10.61,3.3 L9.71,2.21 L10.51,1.41 L11.6,2.31 Z M13.3,1.6 L13.44,0.2 L14.56,0.2 L14.7,1.6 Z M16.4,2.31 L17.49,1.41 L18.29,2.21 L17.39,3.3 Z","#FFC53A","#BF6B00",null,"#FFC53A","#BF6B00","M18.1,5 L18.1,6.4 L19.5,6.26 L19.5,5.14 Z M17.39,8.1 L16.4,9.09 L17.49,9.99 L18.29,9.19 Z M10.61,3.3 L11.6,2.31 L10.51,1.41 L9.71,2.21 Z M13.3,1.6 L14.7,1.6 L14.56,0.2 L13.44,0.2 Z M16.4,2.31 L17.39,3.3 L18.29,2.21 L17.49,1.41 Z"],["M11,5.7 A3,3 0 1 1 17,5.7 A3,3 0 1 1 11,5.7 Z","#FFD34F","#FFD55F","#BF6B00","#FBB733","#F7BC4A","M14.6,8.64 L15.21,8.44 L15.7,8.17 L16.19,7.75 L16.54,7.3 L16.79,6.8 L16.95,6.26 L17,5.62 L16.93,5.06 L16.73,4.45 L16.45,3.96 L16.08,3.54 L15.57,3.14 L15.06,2.89 L14.52,2.75 L13.88,2.7 L13.32,2.78 L12.86,2.92 L12.5,3.1 L11.86,3.59 L11.55,3.96 L11.34,4.31 L11.18,4.67 L11.06,5.1 L11.64,5.82 L12.11,6.7 L12.86,6.96 L13.52,7.35 L14.16,7.96 Z"],["M3.63,13 H11.69 A2.71,2.71 0 0 0 11.36,7.61 A4.11,4.11 0 0 0 3.38,7.73 A2.63,2.63 0 0 0 3.63,13 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null],["M5.08,16.32 L7.27,17.72 L6.83,18.48 L4.52,17.28 Z M5.35,16.8 L5.24,19.4 L4.36,19.4 L4.25,16.8 Z M5.08,17.28 L2.77,18.48 L2.33,17.72 L4.52,16.32 Z M4.53,17.28 L2.33,15.88 L2.77,15.12 L5.07,16.32 Z M4.25,16.8 L4.36,14.2 L5.24,14.2 L5.35,16.8 Z M4.53,16.32 L6.83,15.12 L7.27,15.88 L5.07,17.28 Z M11.47,16.32 L13.67,17.72 L13.23,18.48 L10.92,17.28 Z M11.75,16.8 L11.64,19.4 L10.76,19.4 L10.65,16.8 Z M11.47,17.28 L9.17,18.48 L8.73,17.72 L10.92,16.32 Z M10.92,17.28 L8.73,15.88 L9.17,15.12 L11.47,16.32 Z M10.65,16.8 L10.76,14.2 L11.64,14.2 L11.75,16.8 Z M10.92,16.32 L13.23,15.12 L13.67,15.88 L11.47,17.28 Z","#F2F7FD","#4B7598",null,"#D5E3F2","#44698B",null]],"SnowShowersNight":[["M13.53,0.4 A4.44,4.44 0 1 0 18.71,6.32 A3.79,3.79 0 0 1 13.53,0.4 Z","#ECE3BC","#E9C25A","#98690F","#C9BC88","#D6A83C","M13.53,0.4 L12.84,0.63 L12.2,0.96 L11.69,1.34 L11.18,1.85 L10.76,2.44 L10.47,3.01 L10.25,3.7 L10.14,4.35 L10.78,4.83 L11.33,5.41 L11.75,5.99 L12.11,6.7 L12.58,6.84 L13.08,7.07 L13.55,7.37 L13.96,7.74 L14.47,8.41 L14.81,9.15 L15.71,9.01 L16.17,8.86 L16.68,8.62 L17.16,8.32 L17.53,8.02 L17.87,7.68 L18.22,7.24 L18.51,6.76 L18.71,6.32 L18.13,6.74 L17.4,7.08 L16.62,7.26 L15.82,7.28 L15.03,7.14 L14.36,6.88 L13.75,6.5 L13.16,5.95 L12.7,5.3 L12.4,4.64 L12.23,3.94 L12.19,3.14 L12.3,2.43 L12.53,1.74 L12.94,1.05 Z"],["M3.63,13 H11.69 A2.71,2.71 0 0 0 11.36,7.61 A4.11,4.11 0 0 0 3.38,7.73 A2.63,2.63 0 0 0 3.63,13 Z","#D6E0EC","#6B7F97",null,"#9FB1C8","#4F6379",null],["M5.08,16.32 L7.27,17.72 L6.83,18.48 L4.52,17.28 Z M5.35,16.8 L5.24,19.4 L4.36,19.4 L4.25,16.8 Z M5.08,17.28 L2.77,18.48 L2.33,17.72 L4.52,16.32 Z M4.53,17.28 L2.33,15.88 L2.77,15.12 L5.07,16.32 Z M4.25,16.8 L4.36,14.2 L5.24,14.2 L5.35,16.8 Z M4.53,16.32 L6.83,15.12 L7.27,15.88 L5.07,17.28 Z M11.47,16.32 L13.67,17.72 L13.23,18.48 L10.92,17.28 Z M11.75,16.8 L11.64,19.4 L10.76,19.4 L10.65,16.8 Z M11.47,17.28 L9.17,18.48 L8.73,17.72 L10.92,16.32 Z M10.92,17.28 L8.73,15.88 L9.17,15.12 L11.47,16.32 Z M10.65,16.8 L10.76,14.2 L11.64,14.2 L11.75,16.8 Z M10.92,16.32 L13.23,15.12 L13.67,15.88 L11.47,17.28 Z","#F2F7FD","#4B7598",null,"#D5E3F2","#44698B",null]],"HeavyRain":[["M5.39,10 H14.52 A3.08,3.08 0 0 0 14.15,3.89 A4.66,4.66 0 0 0 5.1,4.02 A2.99,2.99 0 0 0 5.39,10 Z","#AEBDD0","#586B83",null,"#7F92AC","#3D4E64",null],["M4.2,10.9 C4.63,12.09 5.39,12.79 5.39,13.71 A1.19,1.19 0 0 1 3.01,13.71 C3.01,12.79 3.77,12.09 4.2,10.9 Z M10,10.9 C10.43,12.09 11.19,12.79 11.19,13.71 A1.19,1.19 0 0 1 8.81,13.71 C8.81,12.79 9.57,12.09 10,10.9 Z M15.8,10.9 C16.23,12.09 16.99,12.79 16.99,13.71 A1.19,1.19 0 0 1 14.61,13.71 C14.61,12.79 15.37,12.09 15.8,10.9 Z M7.1,15.3 C7.53,16.49 8.29,17.19 8.29,18.11 A1.19,1.19 0 0 1 5.91,18.11 C5.91,17.19 6.67,16.49 7.1,15.3 Z M12.9,15.3 C13.33,16.49 14.09,17.19 14.09,18.11 A1.19,1.19 0 0 1 11.71,18.11 C11.71,17.19 12.47,16.49 12.9,15.3 Z","#9CC8F2","#3670B2",null,"#6BA3DF","#2A5F9C",null]],"HeavySnow":[["M5.39,10 H14.52 A3.08,3.08 0 0 0 14.15,3.89 A4.66,4.66 0 0 0 5.1,4.02 A2.99,2.99 0 0 0 5.39,10 Z","#AEBDD0","#586B83",null,"#7F92AC","#3D4E64",null],["M4.28,12.72 L6,13.84 L5.56,14.61 L3.73,13.68 Z M4.55,13.2 L4.44,15.25 L3.56,15.25 L3.45,13.2 Z M4.28,13.68 L2.44,14.61 L2,13.84 L3.72,12.72 Z M3.73,13.68 L2,12.56 L2.44,11.79 L4.27,12.72 Z M3.45,13.2 L3.56,11.15 L4.44,11.15 L4.55,13.2 Z M3.73,12.72 L5.56,11.79 L6,12.56 L4.27,13.68 Z M10.28,12.72 L12,13.84 L11.56,14.61 L9.72,13.68 Z M10.55,13.2 L10.44,15.25 L9.56,15.25 L9.45,13.2 Z M10.28,13.68 L8.44,14.61 L8,13.84 L9.72,12.72 Z M9.72,13.68 L8,12.56 L8.44,11.79 L10.28,12.72 Z M9.45,13.2 L9.56,11.15 L10.44,11.15 L10.55,13.2 Z M9.72,12.72 L11.56,11.79 L12,12.56 L10.28,13.68 Z M16.27,12.72 L18,13.84 L17.56,14.61 L15.72,13.68 Z M16.55,13.2 L16.44,15.25 L15.56,15.25 L15.45,13.2 Z M16.27,13.68 L14.44,14.61 L14,13.84 L15.72,12.72 Z M15.72,13.68 L14,12.56 L14.44,11.79 L16.27,12.72 Z M15.45,13.2 L15.56,11.15 L16.44,11.15 L16.55,13.2 Z M15.72,12.72 L17.56,11.79 L18,12.56 L16.27,13.68 Z M7.28,17.02 L9,18.14 L8.56,18.91 L6.72,17.98 Z M7.55,17.5 L7.44,19.55 L6.56,19.55 L6.45,17.5 Z M7.28,17.98 L5.44,18.91 L5,18.14 L6.72,17.02 Z M6.73,17.98 L5,16.86 L5.44,16.09 L7.27,17.02 Z M6.45,17.5 L6.56,15.45 L7.44,15.45 L7.55,17.5 Z M6.73,17.02 L8.56,16.09 L9,16.86 L7.27,17.98 Z M13.28,17.02 L15,18.14 L14.56,18.91 L12.72,17.98 Z M13.55,17.5 L13.44,19.55 L12.56,19.55 L12.45,17.5 Z M13.28,17.98 L11.44,18.91 L11,18.14 L12.72,17.02 Z M12.72,17.98 L11,16.86 L11.44,16.09 L13.28,17.02 Z M12.45,17.5 L12.56,15.45 L13.44,15.45 L13.55,17.5 Z M12.72,17.02 L14.56,16.09 L15,16.86 L13.28,17.98 Z","#F2F7FD","#4B7598",null,"#D5E3F2","#44698B",null]]};
+const ICON={"Documents":[["M4.5,1 H12 V6 H17 V17.5 A1.5,1.5 0 0 1 15.5,19 H4.5 A1.5,1.5 0 0 1 3,17.5 V2.5 A1.5,1.5 0 0 1 4.5,1 Z","#6FA3E0","#3F74B8",null,null,null,null],["M12,1 L17,6 H12 Z","#B7D2F3","#28528A",null,null,null,null],["M6.7,8 H13.3 A0.7,0.7 0 0 1 14,8.7 V8.8 A0.7,0.7 0 0 1 13.3,9.5 H6.7 A0.7,0.7 0 0 1 6,8.8 V8.7 A0.7,0.7 0 0 1 6.7,8 Z M6.7,11 H13.3 A0.7,0.7 0 0 1 14,11.7 V11.8 A0.7,0.7 0 0 1 13.3,12.5 H6.7 A0.7,0.7 0 0 1 6,11.8 V11.7 A0.7,0.7 0 0 1 6.7,11 Z M6.7,14 H10.3 A0.7,0.7 0 0 1 11,14.7 V14.8 A0.7,0.7 0 0 1 10.3,15.5 H6.7 A0.7,0.7 0 0 1 6,14.8 V14.7 A0.7,0.7 0 0 1 6.7,14 Z","#F2F7FD","#EEF4FC",null,null,null,null]],"Downloads":[["M8,1 H12 V7 H16 L10,13.6 L4,7 H8 Z","#74B892","#3B8059",null,null,null,null],["M1,12 H4 V16 H16 V12 H19 V17.4 A1.6,1.6 0 0 1 17.4,19 H2.6 A1.6,1.6 0 0 1 1,17.4 Z","#A9D3BB","#27613F",null,null,null,null]],"Music":[["M2,16 A3.5,3 0 1 1 9,16 A3.5,3 0 1 1 2,16 Z M11,14 A3.5,3 0 1 1 18,14 A3.5,3 0 1 1 11,14 Z M7,4.5 H9 V16 H7 Z M16,3 H18 V14 H16 Z","#DD8AA6","#B2506F",null,null,null,null],["M7,3.8 L18,1 V5.4 L7,8.2 Z","#EFB9CA","#8A3551",null,null,null,null]],"Pictures":[["M3,2 H17 A2,2 0 0 1 19,4 V16 A2,2 0 0 1 17,18 H3 A2,2 0 0 1 1,16 V4 A2,2 0 0 1 3,2 Z","#62B0B0","#2F8080",null,null,null,null],["M3.6,4 H16.4 A0.6,0.6 0 0 1 17,4.6 V15.4 A0.6,0.6 0 0 1 16.4,16 H3.6 A0.6,0.6 0 0 1 3,15.4 V4.6 A0.6,0.6 0 0 1 3.6,4 Z","#1B4447","#174648",null,null,null,null],["M5,8 A2,2 0 1 1 9,8 A2,2 0 1 1 5,8 Z","#EDCB6A","#EDCB6A",null,null,null,null],["M3,16 V13.8 L6.6,11 L9,13 L12.8,8.6 L17,13 V16 Z","#8FCCCB","#76B8B7",null,null,null,null]],"UserFolder":[["M1,3.5 A1.5,1.5 0 0 1 2.5,2 H7.5 L9.5,4 H17.5 A1.5,1.5 0 0 1 19,5.5 V10 H1 Z","#C9A24E","#775812",null,null,null,null],["M2.6,6 H17.4 A1.6,1.6 0 0 1 19,7.6 V16.4 A1.6,1.6 0 0 1 17.4,18 H2.6 A1.6,1.6 0 0 1 1,16.4 V7.6 A1.6,1.6 0 0 1 2.6,6 Z","#E2C06C","#94701C",null,null,null,null],["M8.1,9.6 A1.9,1.9 0 1 1 11.9,9.6 A1.9,1.9 0 1 1 8.1,9.6 Z M6.5,16 A3.5,3.5 0 0 1 13.5,16 Z","#5B4315","#FDF3D8",null,null,null,null]],"Pc":[["M2.6,2 H17.4 A1.6,1.6 0 0 1 19,3.6 V12.4 A1.6,1.6 0 0 1 17.4,14 H2.6 A1.6,1.6 0 0 1 1,12.4 V3.6 A1.6,1.6 0 0 1 2.6,2 Z","#93A6BD","#5B6F88",null,null,null,null],["M3.5,4 H16.5 A0.5,0.5 0 0 1 17,4.5 V11.5 A0.5,0.5 0 0 1 16.5,12 H3.5 A0.5,0.5 0 0 1 3,11.5 V4.5 A0.5,0.5 0 0 1 3.5,4 Z","#C4E4F8","#C4E4F8",null,null,null,null],["M8,14 H12 V16.4 H8 Z M6,16 H14 A1,1 0 0 1 15,17 V17 A1,1 0 0 1 14,18 H6 A1,1 0 0 1 5,17 V17 A1,1 0 0 1 6,16 Z","#B4C2D2","#42546A",null,null,null,null]],"ControlPanel":[["M3.6,2 H16.4 A2.6,2.6 0 0 1 19,4.6 V15.4 A2.6,2.6 0 0 1 16.4,18 H3.6 A2.6,2.6 0 0 1 1,15.4 V4.6 A2.6,2.6 0 0 1 3.6,2 Z","#A892D6","#7A5FAE",null,null,null,null],["M5,6 H15 A1,1 0 0 1 16,7 V7 A1,1 0 0 1 15,8 H5 A1,1 0 0 1 4,7 V7 A1,1 0 0 1 5,6 Z M5,12 H15 A1,1 0 0 1 16,13 V13 A1,1 0 0 1 15,14 H5 A1,1 0 0 1 4,13 V13 A1,1 0 0 1 5,12 Z","#7A63AD","#B9A7DC",null,null,null,null],["M10.2,7 A2.3,2.3 0 1 1 14.8,7 A2.3,2.3 0 1 1 10.2,7 Z M5.2,13 A2.3,2.3 0 1 1 9.8,13 A2.3,2.3 0 1 1 5.2,13 Z","#EBE4FA","#F3EEFC",null,null,null,null]],"Settings":[["M16.66,8.21 L18.86,8.44 L18.86,11.56 L16.66,11.79 L15.98,13.45 L17.37,15.16 L15.16,17.37 L13.45,15.98 L11.79,16.66 L11.56,18.86 L8.44,18.86 L8.21,16.66 L6.55,15.98 L4.84,17.37 L2.63,15.16 L4.02,13.45 L3.34,11.79 L1.14,11.56 L1.14,8.44 L3.34,8.21 L4.02,6.55 L2.63,4.84 L4.84,2.63 L6.55,4.02 L8.21,3.34 L8.44,1.14 L11.56,1.14 L11.79,3.34 L13.45,4.02 L15.16,2.63 L17.37,4.84 L15.98,6.55 Z","#A3AFBD","#616D7C",null,null,null,null],["M5.3,10 A4.7,4.7 0 1 1 14.7,10 A4.7,4.7 0 1 1 5.3,10 Z","#6F7C8C","#8B98A8",null,null,null,null],["M7,10 A3,3 0 1 1 13,10 A3,3 0 1 1 7,10 Z","#C4E4F8","#CBE8FA",null,null,null,null]],"Run":[["M3,2 H17 A2,2 0 0 1 19,4 V16 A2,2 0 0 1 17,18 H3 A2,2 0 0 1 1,16 V4 A2,2 0 0 1 3,2 Z","#94A1B2","#4B5666",null,null,null,null],["M3.7,6 H16.3 A0.7,0.7 0 0 1 17,6.7 V15.3 A0.7,0.7 0 0 1 16.3,16 H3.7 A0.7,0.7 0 0 1 3,15.3 V6.7 A0.7,0.7 0 0 1 3.7,6 Z","#1A212B","#1F2732",null,null,null,null],["M5,9 L6.2,7.8 L9.6,11.2 L6.2,14.6 L5,13.4 L7.2,11.2 Z M10.6,13 H14.4 A0.6,0.6 0 0 1 15,13.6 V14 A0.6,0.6 0 0 1 14.4,14.6 H10.6 A0.6,0.6 0 0 1 10,14 V13.6 A0.6,0.6 0 0 1 10.6,13 Z","#7CC79A","#7CC79A",null,null,null,null]],"WindowsUpdate":[["M1.98,7.85 A8.3,8.3 0 0 1 16.54,4.89 L18.04,3.72 L16.9,9.76 L12.76,7.85 L14.26,6.68 A5.4,5.4 0 0 0 4.78,8.6 Z","#6FB0DE","#2F73AD",null,null,null,null],["M18.02,12.15 A8.3,8.3 0 0 1 3.46,15.11 L1.96,16.28 L3.1,10.24 L7.24,12.15 L5.74,13.32 A5.4,5.4 0 0 0 15.22,11.4 Z","#A6D0EE","#1F5585",null,null,null,null]]};
+let gid=0;
+const small=(n,mode,set)=>{let g='';const b=set[n].map(p=>{const l=mode==='light',to=l?p[5]:p[4];let f=l?p[2]:p[1];if(mode==='hc')return `<path d="${p[6]||p[0]}" fill="#fff"/>`;
+  if(to){const id='s'+gid++;g+=`<linearGradient id="${id}" x1="0" y1="0" x2=".25" y2="1"><stop stop-color="${f}"/><stop offset="1" stop-color="${to}"/></linearGradient>`;f=`url(#${id})`}
+  return `<path d="${p[0]}" fill="${f}"${l&&p[3]?` stroke="${p[3]}"`:''}/>`}).join('');return `<svg viewBox="0 0 20 20" aria-hidden="true">${g?`<defs>${g}</defs>`:''}${b}</svg>`};
+let uid=0;
+function big(kind,day,mode){
+  const id='g'+(++uid), L=mode==='light', defs=[], u=n=>`url(#${id}${n})`;
+  const lin=(n,a,b)=>defs.push(`<linearGradient id="${id}${n}" x1="0" y1="0" x2=".25" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`);
+  const rad=(n,a,b,c)=>defs.push(`<radialGradient id="${id}${n}" cx=".36" cy=".32" r=".8"><stop stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`);
+  L?rad('sun','#f6d36b','#dd9f25','#a86d0c'):rad('sun','#fff0b8','#f3c95a','#d99a2b');
+  L?rad('moon','#c9b56a','#a18a3c','#75621f'):rad('moon','#fdf6d8','#e6d9a2','#b8a868');
+  const heavy=kind==='Storm'||kind==='Rain';
+  if(day) L?lin('c',heavy?'#8c9db3':'#a5b5c9',heavy?'#4c5e76':'#647892'):lin('c',heavy?'#d3dce8':'#f4f8fd',heavy?'#8494ab':'#a9bad0');
+  else L?lin('c','#74869f','#3c4b62'):lin('c','#a9b7cc','#5f7089');
+  if(day) L?lin('b','#7c8da4','#4d5f77'):lin('b','#b3c1d4','#74859d'); else L?lin('b','#5b6b82','#334155'):lin('b','#7c8ba3','#495870');
+  L?lin('d','#4f93d8','#22609f'):lin('d','#b5dbff','#5b9fe6');
+  L?lin('z','#d9a01e','#96640a'):lin('z','#fff0a6','#f0b429');
+  const sun=(x,y,r)=>{let d='';for(let i=0;i<12;i++){const a=i*30*Math.PI/180,l=i%2?1.42:1.6,w=.075*r,p=(q,s)=>(x+q*Math.cos(a)-s*Math.sin(a)).toFixed(1)+','+(y+q*Math.sin(a)+s*Math.cos(a)).toFixed(1);d+=`M${p(r*1.2,-w)} L${p(r*l,-w*.6)} L${p(r*l,w*.6)} L${p(r*1.2,w)} Z `;}
+    return `<path d="${d}" fill="${L?'#b87a12':'#f0c04e'}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${u('sun')}"/><ellipse cx="${x-r*.32}" cy="${y-r*.4}" rx="${r*.34}" ry="${r*.2}" transform="rotate(-35 ${x-r*.32} ${y-r*.4})" fill="#fff" opacity="${L?.35:.45}"/>`;};
+  const moon=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})"><path d="M18,0 A24,24 0 1 0 46,32 A20.5,20.5 0 0 1 18,0 Z" fill="${u('moon')}"/><g fill="${L?'#6a581a':'#a89759'}" opacity=".5"><circle cx="10" cy="22" r="3.4"/><circle cx="19" cy="36" r="4.4"/><circle cx="8.5" cy="33" r="1.8"/><circle cx="31" cy="40" r="2.4"/></g></g>`;
+  const star=(x,y,r)=>`<path d="M${x},${y-r} Q${x},${y} ${x+r},${y} Q${x},${y} ${x},${y+r} Q${x},${y} ${x-r},${y} Q${x},${y} ${x},${y-r} Z" fill="${L?'#8a7424':'#fdf3c6'}"/>`;
+  const shape='M17,50 H64 A14,14 0 0 0 65,22.1 A20,20 0 0 0 27,17.5 A16.4,16.4 0 0 0 17,50 Z';
+  const cloud=(x,y,k,g)=>`<g transform="translate(${x} ${y}) scale(${k})"><path d="${shape}" fill="${u(g)}"/><path d="M29.5,20.5 A16.5,16.5 0 0 1 50,10.8 A19,19 0 0 0 33.5,23 A12,12 0 0 0 29.5,20.5 Z M7,31 A12.5,12.5 0 0 1 18,21.5 A14,14 0 0 0 10.5,32.5 Z" fill="#fff" opacity="${L?.35:day?.75:.32}"/><path d="M6.8,41 C22,47 54,46.5 77.2,38.5 A14,14 0 0 1 64,50 H17 A17,17 0 0 1 6.8,41 Z" fill="#1d2b40" opacity=".17"/></g>`;
+  const drop=(x,y,k=1)=>`<path transform="translate(${x} ${y}) rotate(14) scale(${k})" d="M0,0 C1.6,4.4 4.4,7 4.4,10.4 A4.4,4.4 0 0 1 -4.4,10.4 C-4.4,7 -1.6,4.4 0,0 Z" fill="${u('d')}"/>`;
+  const flake=(x,y,r)=>{let d='';for(let i=0;i<6;i++){const a=i*60*Math.PI/180,p=(q,s)=>(x+q*Math.cos(a)-s*Math.sin(a)).toFixed(1)+','+(y+q*Math.sin(a)+s*Math.cos(a)).toFixed(1),w=r*.1;d+=`M${p(0,-w)} L${p(r,-w)} L${p(r,w)} L${p(0,w)} Z M${p(r*.5,-w)} L${p(r*.85,-r*.36)} L${p(r*.95,-r*.24)} L${p(r*.68,w*.4)} Z M${p(r*.5,w)} L${p(r*.85,r*.36)} L${p(r*.95,r*.24)} L${p(r*.68,-w*.4)} Z `;}return `<path d="${d}" fill="${L?'#4f7a9f':'#f2f8ff'}"/>`;};
+  const peek=()=>day?sun(66,27,13):moon(52,6,.62);
+  const S={
+    Clear:()=>day?sun(48,48,25):moon(20,20,1.12)+star(72,20,7)+star(82,44,4)+star(58,34,3.4),
+    PartlyCloudy:()=>(day?sun(62,32,18):moon(46,8,.86)+star(20,18,5)+star(34,8,3))+cloud(4,36,.95,'c'),
+    Cloudy:()=>cloud(27,14,.8,'b')+cloud(4,32,1,'c'),
+    Fog:()=>cloud(9,8,.95,'c')+[[14,64,58],[24,74,60],[10,84,50]].map((b,i)=>`<rect x="${b[0]}" y="${b[1]}" width="${b[2]}" height="5" rx="2.5" fill="${L?['#647892','#7c8da4','#8c9db3'][i]:['#c9d5e4','#aebdd1','#94a5bc'][i]}"/>`).join(''),
+    Drizzle:()=>peek()+cloud(6,18,.98,'c')+drop(34,72,.8)+drop(56,74,.8),
+    Rain:()=>(day?cloud(28,6,.78,'b'):moon(51,2,.68))+cloud(5,16,1,'c')+drop(24,70)+drop(41,75)+drop(58,70)+drop(74,74,.8),
+    Snow:()=>(day?cloud(28,6,.78,'b'):moon(51,2,.68))+cloud(5,16,1,'c')+flake(25,77,7)+flake(47,83,8)+flake(69,76,7),
+    Storm:()=>(day?cloud(28,4,.78,'b'):moon(51,0,.68))+drop(22,68)+drop(72,68)+`<path d="M50,54 L33,75 H45 L38,94 L62,69 H49.5 L58,54 Z" fill="${u('z')}"/>`+cloud(5,14,1,'c'),
+  };
+  const body=S[kind]();
+  return `<svg viewBox="0 0 96 96" aria-hidden="true"><defs>${defs.join('')}</defs>${body}</svg>`;
+}
+
+// ---------- The detailed pictures. px is the size in the screen's own pixels: edges and lines are placed on whole pixels
+// for that size, and a detail that would be thinner than a pixel is left out. Only shapes and plain gradients, which Windows draws too.
+let aid=0;
+function art(kind,day,mode,px){
+  const L=mode==='light', id='a'+(++aid)+'_', defs=[], out=[], big=px>=80, mid=px>=28; let n=0;
+  const f=v=>+v.toFixed(2), R=Math.round;
+  const stops=a=>a.map(([o,c,al])=>`<stop offset="${o}" stop-color="${c}"${al===undefined?'':` stop-opacity="${al}"`}/>`).join('');
+  const lin=(a,x2=.2,y2=1)=>{const k=id+n++;defs.push(`<linearGradient id="${k}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops(a)}</linearGradient>`);return `url(#${k})`};
+  const rad=(a,cx=.5,cy=.5,r=.5)=>{const k=id+n++;defs.push(`<radialGradient id="${k}" cx="${cx}" cy="${cy}" r="${r}">${stops(a)}</radialGradient>`);return `url(#${k})`};
+  const path=(d,fill,op,tr)=>out.push(`<path d="${d}" fill="${fill}"${op===undefined?'':` opacity="${op}"`}${tr?` transform="${tr}"`:''}/>`);
+  const oval=(x,y,rx,ry=rx)=>`M${f(x-rx)},${f(y)} A${f(rx)},${f(ry)} 0 1 1 ${f(x+rx)},${f(y)} A${f(rx)},${f(ry)} 0 1 1 ${f(x-rx)},${f(y)} Z`;
+  const at=(x,y,a,d,o)=>f(x+d*Math.cos(a)-o*Math.sin(a))+','+f(y+d*Math.sin(a)+o*Math.cos(a));
+
+  function glow(x,y,r,c,al){path(oval(x,y,r),rad([[0,c,al],[.45,c,al*.55],[1,c,0]]))}
+  function sun(ux,uy,ur,reach){
+    const x=R(ux*px*2)/2,y=R(uy*px*2)/2,r=ur*px,end=reach*px,edge=L?'#BF6B00':'#FFC53A';
+    glow(x,y,end*1.12,L?'#FFB52E':'#FFC23A',L?.34:.36);
+    const count=big?16:8,w=Math.max(.72,r*(big?.075:.135)),gap=Math.max(big?0:1.1,r*.17)+r; let d='';
+    for(let i=0;i<count;i++){const a=i*2*Math.PI/count,e=i%2?gap+(end-gap)*(big?.55:.78):end;d+=`M${at(x,y,a,gap,-w)} L${at(x,y,a,e,-w*.45)} L${at(x,y,a,e,w*.45)} L${at(x,y,a,gap,w)} Z `}
+    path(d,L?lin([[0,'#C87300'],[1,'#B86500']]):lin([[0,'#FFE07A'],[1,'#FFB52E']]));
+    if(L)path(oval(x,y,r+Math.max(.5,r*.03)),edge);
+    path(oval(x,y,L?r-Math.max(.45,r*.03):r),rad(L?[[0,'#FFF3B8'],[.4,'#FFD95C'],[.78,'#FFC03A'],[1,'#F09A1C']]:[[0,'#FFFAD6'],[.38,'#FFE06A'],[.76,'#FFC036'],[1,'#F3931B']],.34,.3,.78));
+    // the shaded side, a crescent at the lower right
+    const q=r*(L?.94:1),t=.86;
+    path(`M${at(x,y,-.5,q,0)} A${f(q)},${f(q)} 0 0 1 ${at(x,y,2.07,q,0)} A${f(q*1.5)},${f(q*1.5)} 0 0 0 ${at(x,y,-.5,q,0)} Z`,'#D9690A',L?.2:.24);
+    if(r>=6)path(oval(x-r*.34,y-r*.42,r*.3,r*.17),rad([[0,'#FFFFFF',.95],[1,'#FFFFFF',0]]),undefined,`rotate(-38 ${f(x-r*.34)} ${f(y-r*.42)})`);
+    if(big){path(oval(x+r*.18,y+r*.2,r*.16,r*.1),'#F0A020',.35);path(oval(x-r*.12,y+r*.46,r*.12,r*.07),'#F0A020',.3);path(oval(x+r*.44,y-r*.12,r*.09,r*.06),'#F0A020',.3)}
+  }
+  function moon(ux,uy,uk){                 // the crescent is 48 units tall and about 47 wide
+    const k=uk*px/48,x=ux*px,y=uy*px,p=(a,b)=>f(x+(a+2.2)*k)+','+f(y+b*k);
+    const crescent=(o,i)=>`M${p(18,0)} A${f(24*k)},${f(24*k)} 0 1 0 ${p(46,32)} A${f(20.5*k)},${f(20.5*k)} 0 0 1 ${p(18,0)} Z`;
+    glow(x+17*k,y+28*k,32*k,L?'#E3B23C':'#FFF1B0',L?.24:.2);
+    path(crescent(),rad(L?[[0,'#FFF2BE'],[.45,'#EFCB66'],[1,'#C38F22']]:[[0,'#FFFDF0'],[.45,'#F3E8BC'],[1,'#BBA967']],.2,.36,.85));
+    if(L){const w=Math.max(1,1.6*k);out.push(`<path d="${crescent()}" fill="none" stroke="#98690F" stroke-width="${f(w)}" stroke-linejoin="round"/>`)}
+    // towards the dark side
+    path(`M${p(18,0)} A${f(20.5*k)},${f(20.5*k)} 0 0 0 ${p(46,32)} C${p(21.4,53.5)} ${p(-6.6,21.5)} ${p(18,0)} Z`,L?'#8A5E0C':'#6F6236',L?.3:.38);
+    for(const [cx,cy,cr] of [[9.5,21,3.6],[17.5,37,4.6],[7.6,32,2],[30.5,41,2.7],[13.5,12.5,2],[24.5,43.6,1.5],[13.6,28,1.3]]){
+      if(cr*k<.95)continue;
+      const X=x+(cx+2.2)*k,Y=y+cy*k,r=cr*k;
+      path(oval(X,Y,r),L?'#9A6F16':'#A08F54',big?(L?.6:.72):L?.8:.92);
+      if(r>=1.7)path(oval(X+r*.2,Y+r*.22,r*.74),L?'#DDB04A':'#D9CB95',.75);
+    }
+  }
+  function star(ux,uy,ur){const x=R(ux*px-.5)+.5,y=R(uy*px-.5)+.5,r=Math.max(1.9,ur*px),q=r*.14;if(r>=3.4)glow(x,y,r*1.15,L?'#C99A2A':'#FFF6CF',.4);
+    path(`M${f(x)},${f(y-r)} Q${f(x+q)},${f(y-q)} ${f(x+r)},${f(y)} Q${f(x+q)},${f(y+q)} ${f(x)},${f(y+r)} Q${f(x-q)},${f(y+q)} ${f(x-r)},${f(y)} Q${f(x-q)},${f(y-q)} ${f(x)},${f(y-r)} Z`,L?'#8F6A12':'#FFF8D8')}
+  const TONE={ // top, bottom
+    front:L?['#788CA5','#4C6078']:['#FBFDFF','#A9BAD1'], heavy:L?['#64778F','#38495F']:['#C6D2E1','#74879F'], back:L?['#62758C','#3C4E65']:['#A9B8CC','#677A93'],
+    nfront:L?['#74869F','#435670']:['#C3CEDF','#74869F'], nback:L?['#566880','#334359']:['#8493AB','#4F6079'], nheavy:L?['#5A6C84','#324258']:['#A3B1C6','#5B6D86']};
+  function cloud(ux,ubase,uw,tone){
+    const w=R(uw*px),x=R(ux*px),base=R(ubase*px),k=w/73.5,X=v=>f(x+(v-5)*k),Y=v=>f(base+(v-50)*k),A=v=>f(v*k);
+    const body=`M${X(18.5)},${Y(50)} H${X(64.5)} A${A(14)},${A(14)} 0 0 0 ${X(65)},${Y(22.1)} A${A(20)},${A(20)} 0 0 0 ${X(27)},${Y(17.5)} A${A(16.6)},${A(16.6)} 0 0 0 ${X(18.5)},${Y(50)} Z`;
+    const night=!day&&!tone.startsWith('n')?'n'+tone:tone,[top,bottom]=TONE[night],hi=(L?.36:night[0]==='n'?.42:.9)*(tone.includes('back')?.6:1);
+    path(body,lin([[0,top],[1,bottom]],.12));
+    const puff=(cx,cy,r,al)=>path(oval(x+(cx-5)*k,base+(cy-50)*k,r*k),rad([[0,'#FFFFFF',al],[.5,'#FFFFFF',al*.42],[1,'#FFFFFF',0]],.36,.28,.62));
+    // the soft shadow a puff throws on the one behind it, along its edge from one angle to another
+    const shade=(cx,cy,r,a0,a1,deep,al)=>{const c=(a,d)=>[cx+d*Math.cos(a*Math.PI/180),cy+d*Math.sin(a*Math.PI/180)],p0=c(a0,r),p1=c(a1,r),m=c((a0+a1)/2,r+deep),q=[2*m[0]-(p0[0]+p1[0])/2,2*m[1]-(p0[1]+p1[1])/2],P=v=>X(v[0])+','+Y(v[1]);
+      path(`M${P(p0)} A${A(r)},${A(r)} 0 0 1 ${P(p1)} Q${P(q)} ${P(p0)} Z`,'#1D2B40',al)};
+    const dim=L?.26:.17;
+    puff(64.3,36,13.4,hi*.6); if(w>=20)shade(45.2,25.4,19.8,-2,58,3.2,dim);
+    puff(45.2,25.4,19.4,hi);
+    if(w>=26)shade(22.4,33.6,16.4,-72,28,2.6,dim);
+    if(w>=17)puff(22.2,33.7,16,hi*.85);
+    if(w>=44){shade(43,40,11,-158,-22,1.8,dim*.8);puff(43,40,10.8,hi*.55)}
+    // the shaded underside
+    path(`M${X(5.6)},${Y(38)} C${X(20)},${Y(45)} ${X(54)},${Y(45)} ${X(78)},${Y(38)} A${A(14)},${A(14)} 0 0 1 ${X(64.5)},${Y(50)} H${X(18.5)} A${A(16.6)},${A(16.6)} 0 0 1 ${X(5.6)},${Y(38)} Z`,lin([[0,'#1B2A40',.04],[1,'#1B2A40',L?.34:.3]],0));
+    if(big)path(`M${X(28.2)},${Y(17)} A${A(19)},${A(19)} 0 0 1 ${X(50)},${Y(7)} A${A(21)},${A(21)} 0 0 0 ${X(28.2)},${Y(17)} Z`,'#FFFFFF',L?.4:day?.9:.4);
+  }
+  function drop(ux,uy,uh){
+    const h=Math.max(4.6,uh*px),k=h/14.8,x=ux*px,y=uy*px,p=(a,b)=>f(a*k)+','+f(b*k),tr=`translate(${f(x)} ${f(y)}) rotate(13)`;
+    path(`M0,0 C${p(1.6,4.4)} ${p(4.6,7)} ${p(4.6,10.2)} A${f(4.6*k)},${f(4.6*k)} 0 0 1 ${p(-4.6,10.2)} C${p(-4.6,7)} ${p(-1.6,4.4)} 0,0 Z`,L?lin([[0,'#3E85CE'],[1,'#1C5A9C']]):lin([[0,'#D3EAFF'],[.5,'#82BCF5'],[1,'#4A90DE']]),undefined,tr);
+    if(h>=9)path(oval(-1.7*k,9.6*k,1.1*k,2.3*k),'#FFFFFF',L?.55:.75,tr);
+  }
+  function flake(ux,uy,ur){
+    const r=Math.max(2.5,ur*px),x=R(ux*px-.5)+.5,y=R(uy*px-.5)+.5,w=Math.max(.52,r*.095);let d='';
+    for(let i=0;i<6;i++){const a=i*Math.PI/3+Math.PI/6;d+=`M${at(x,y,a,0,-w)} L${at(x,y,a,r,-w)} L${at(x,y,a,r,w)} L${at(x,y,a,0,w)} Z `;
+      if(r>=5)for(const s of [1,-1])d+=`M${at(x,y,a,r*.48,-w*s)} L${at(x,y,a,r*.83,-r*.36*s)} L${at(x,y,a,r*.94,-r*.25*s)} L${at(x,y,a,r*.68,w*.4*s)} Z `}
+    path(d,L?'#3F6C93':'#F4F9FF'); if(r>=5)path(oval(x,y,r*.2),L?'#3F6C93':'#FFFFFF');
+  }
+  function bolt(ux,uy,uh){
+    const k=uh*px/40,x=ux*px,y=uy*px,p=(a,b)=>f(x+a*k)+','+f(y+b*k);
+    if(px>=36)glow(x-1*k,y+20*k,24*k,L?'#E59A10':'#FFD65A',L?.22:.34);
+    path(`M${p(3,0)} L${p(-14,21)} H${f(x-2*k)} L${p(-9,40)} L${p(15,15)} H${f(x+2.5*k)} L${p(11,0)} Z`,L?lin([[0,'#C07A0A'],[1,'#9A5F06']]):lin([[0,'#FFF3B0'],[.5,'#FFD552'],[1,'#F5A21E']]));
+    if(k>=.33)path(`M${p(3,0)} L${p(-14,21)} H${f(x-8*k)} L${p(7,0)} Z`,'#FFFFFF',L?.35:.6);
+  }
+  const back=(y=.6)=>cloud(.34,y,.64,'back');
+  const S={
+    Clear:()=>{if(day)sun(.5,.5,big?.25:.26,.49);else{moon(big?.05:.01,big?.13:.07,big?.74:.86);star(.8,big?.2:.17,big?.075:.1);if(mid)star(.94,.42,.055);if(big){star(.66,.33,.032);star(.88,.72,.03)}}},
+    MostlySunny:()=>{if(day)sun(.42,.42,big?.225:.235,.42);else{moon(.03,.05,.7);star(.84,.16,big?.066:.09);if(big)star(.95,.38,.036)}cloud(.46,.95,.54,'front')},
+    PartlyCloudy:()=>{if(day)sun(.645,.355,big?.19:.195,.355);else{moon(.42,.03,.6);star(.15,.2,big?.055:.08);if(big)star(.32,.09,.032)}cloud(.02,.92,.7,'front')},
+    Cloudy:()=>{cloud(.33,.62,.66,'back');cloud(.02,.88,.8,'front')},
+    Fog:()=>{cloud(.08,.6,.84,'front');const c=L?['#6E8199','#7F92A9','#8FA0B5']:['#D3DDEA','#B4C2D5','#96A6BD'],h=Math.max(2,R(.055*px));[[.12,.66,.62],[.24,.66,.64],[.06,.66,.54]].forEach((b,i)=>{const y=R(.68*px)+i*(h+Math.max(1,R(.045*px))),x=R(b[0]*px),w=R(b[2]*px);path(`M${f(x+h/2)},${y} H${f(x+w-h/2)} A${h/2},${h/2} 0 0 1 ${f(x+w-h/2)},${y+h} H${f(x+h/2)} A${h/2},${h/2} 0 0 1 ${f(x+h/2)},${y} Z`,c[i])})},
+    Drizzle:()=>{back(.58);cloud(.03,.7,.86,'front');drop(.34,.75,.17);drop(.62,.75,.17)},
+    Showers:()=>{if(day)sun(.7,.3,.16,.295);else{moon(.5,.02,.5);if(mid)star(.2,.14,.06)}cloud(.02,.71,.72,'front');drop(.2,.75,.2);drop(.4,.79,.2);drop(.6,.75,.2)},
+    SnowShowers:()=>{if(day)sun(.7,.3,.16,.295);else{moon(.5,.02,.5);if(mid)star(.2,.14,.06)}cloud(.02,.7,.72,'front');flake(.16,.84,.085);flake(.39,.9,.085);flake(.62,.84,.085)},
+    Rain:()=>{back(.55);cloud(.03,.68,.88,'heavy');drop(.22,.72,.2);drop(.42,.78,.2);drop(.62,.72,.2);drop(.8,.77,.18)},
+    Snow:()=>{back(.55);cloud(.03,.67,.88,'front');flake(.2,.83,.09);flake(.47,.89,.095);flake(.75,.82,.09)},
+    HeavyRain:()=>{back(.46);cloud(.03,.57,.88,'heavy');for(const [x,y] of [[.17,.61],[.38,.61],[.59,.61],[.8,.61],[.27,.8],[.48,.8],[.69,.8]])drop(x,y,.17)},
+    HeavySnow:()=>{back(.46);cloud(.03,.56,.88,'heavy');for(const [x,y] of px<28?[[.16,.69],[.48,.69],[.8,.69],[.32,.9],[.64,.9]]:[[.13,.69],[.37,.7],[.61,.69],[.85,.7],[.25,.89],[.49,.9],[.73,.89]])flake(x,y,.078)},
+    Storm:()=>{back(.52);bolt(.47,.56,.42);drop(.2,.7,.18);drop(.78,.7,.18);cloud(.03,.65,.88,'heavy')},
+  };
+  S[kind]();
+  return `<svg viewBox="0 0 ${px} ${px}" aria-hidden="true" style="overflow:visible"><defs>${defs.join('')}</defs>${out.join('')}</svg>`;
+}
+
+const $=id=>document.getElementById(id);
+// name, kind, day, today's small icon, simple icon for high contrast, today's large picture, temperature, second line
+const W=[['Clear night','Clear',0,'Moon','Moon','Clear','52° Clear','· H 66° L 45°'],['Sunny','Clear',1,'Sun','Sun','Clear','78° Sunny','· H 82° L 61°'],['Mostly sunny','MostlySunny',1,'SunBehindCloud','MostlySunny','PartlyCloudy','74° Mostly sunny','· H 78° L 59°'],
+ ['Partly cloudy','PartlyCloudy',1,'SunBehindCloud','SunBehindCloud','PartlyCloudy','66° Partly cloudy','· H 70° L 54°'],['Cloudy','Cloudy',1,'Cloud','Cloud','Cloudy','55° Cloudy','· H 58° L 47°'],['Rain','Rain',1,'Rain','Rain','Rain','55° Rain','· H 59° L 46°'],
+ ['Snow','Snow',1,'Snow','Snow','Snow','29° Snow','· H 31° L 17°'],['Storm','Storm',1,'Storm','Storm','Storm','71° Thunderstorm','· H 83° L 64°']];
+const X=[['Mostly clear, night','MostlySunny',0,'MoonBehindCloud','MostlyClear','PartlyCloudy'],['Partly cloudy, night','PartlyCloudy',0,'MoonBehindCloud','MoonBehindCloud','PartlyCloudy'],['Cloudy, night','Cloudy',0,'Cloud','Cloud','Cloudy'],['Fog','Fog',1,'Fog','Fog','Fog'],['Drizzle','Drizzle',1,'Drizzle','Drizzle','Drizzle'],
+ ['Showers','Showers',1,'Rain','Showers','Rain'],['Showers, night','Showers',0,'Rain','ShowersNight','Rain'],['Snow showers','SnowShowers',1,'Snow','SnowShowers','Snow'],['Snow showers, night','SnowShowers',0,'Snow','SnowShowersNight','Snow'],['Heavy rain','HeavyRain',1,'Rain','HeavyRain','Rain'],['Heavy snow','HeavySnow',1,'Snow','HeavySnow','Snow'],['Rain, night','Rain',0,'Rain','Rain','Rain'],['Snow, night','Snow',0,'Snow','Snow','Snow'],['Storm, night','Storm',0,'Storm','Storm','Storm']];
+const SIZES=[18,26,30,34], label=s=>s===18?'18px, as now':s+'px', cls=m=>m==='hc'?'dark hc':m;
+// The 18px slot stays where it is, and the picture is centered on it. z is the screen's scale: everything here is in its own pixels.
+const slot=(html,s,z=1)=>{const b=Math.round(s*z),c=Math.round(9*z-b/2);return `<span class="sl"${z>1?` style="width:${18*z}px;height:${18*z}px"`:''}><i style="left:${c}px;top:${c}px;width:${b}px;height:${b}px">${html(b)}</i></span>`};
+const pi=(n,m,z=1)=>slot(()=>small(n,m,ICON),20,z);
+const wi=(w,s,m,z=1)=>m==='hc'?slot(()=>small(w[4],'hc',NEW),s===18?20:s,z):s===18?slot(()=>small(w[3],m,OLD),20,z):slot(b=>art(w[1],w[2],m,b),s,z);
+const upd=(m,z=1)=>`<div class="it two">${pi('WindowsUpdate',m,z)}<span>Windows Update<small>Up to date</small></span></div>`;
+const wrow=(w,s,m,z=1)=>`<div class="it two">${wi(w,s,m,z)}<span>${s===18&&w[0]==='Mostly sunny'?'74° Mostly clear':w[6]}<small>Springfield ${w[7]}</small></span></div>`;
+const it=(n,t,m)=>`<div class="it">${pi(n,m)}<span>${t}</span></div>`;
+const panel=(w,s,m)=>`<div class="rl ${m}"><div class="av"></div><div class="nme">Jane Example</div>${it('Documents','Documents',m)}${it('Downloads','Downloads',m)}${it('Music','Music',m)}${it('Pictures','Pictures',m)}${it('UserFolder','Jane',m)}<div class="dv"></div>${it('Pc','PC',m)}${it('ControlPanel','Control Panel',m)}${it('Settings','Settings',m)}<div class="dv"></div>${it('Run','Run…',m)}${upd(m)}${wrow(w,s,m)}</div>`;
+$('w').innerHTML=W.map((w,i)=>`<option value="${i}">${w[0]}</option>`).join('');
+const draw=()=>$('panels').innerHTML=SIZES.map(s=>`<div><b>${label(s)}</b>${panel(W[$('w').value],s,$('m').value)}</div>`).join('');
+$('w').addEventListener('change',draw);$('m').addEventListener('change',draw);draw();
+$('grid').innerHTML=['dark','light'].map(m=>`<table class="gd"><tr><td></td>${SIZES.map(s=>`<th>${label(s)}</th>`).join('')}</tr>${W.map(w=>`<tr><th>${w[0]}</th>${SIZES.map(s=>`<td><div class="rl ${m}">${upd(m)}${wrow(w,s,m)}</div></td>`).join('')}</tr>`).join('')}</table>`).join('');
+const strip=(list,s,z,m)=>`<div class="set2 ${cls(m)}"><b>${s}px<br>at ${z*100}%</b>${list.map(w=>{const b=Math.round(s*z);return `<div><i style="width:${b}px;height:${b}px">${m==='hc'?small(w[4],'hc',NEW):art(w[1],w[2],m,b)}</i>${w[0]}</div>`}).join('')}</div>`;
+$('scales').innerHTML=['dark','light'].map(m=>[26,30,34].map(s=>[1.25,1.5].map(z=>strip(W,s,z,m)).join('')).join('')).join('')+'<p style="margin:20px 0 8px;color:var(--dim)">The other pictures, at 30px on screens set to 100% and 150%.</p>'+['dark','light'].map(m=>[1,1.5].map(z=>strip(X,30,z,m)).join('')).join('');
+// At 150%: the layout is made larger, and the pictures are drawn for the larger size.
+const css15='width:414px;padding:6px;border-radius:15px;font-size:21px;line-height:28.5px';
+$('rows15').innerHTML=['dark','light'].map(m=>[26,30,34].map(s=>`<div><b style="font-size:14px">${s}px at 150%</b><div class="rl ${m}" style="${css15}">${[upd(m,1.5),wrow(W[2],s,m,1.5)].join('').replaceAll('class="it two"','class="it two" style="height:78px;padding:0 18px;gap:21px"').replaceAll('<small>','<small style="font-size:16.5px;line-height:21px">')}</div></div>`).join('')).join('');
+$('hc').innerHTML=[1,1.5].map(z=>[26,30,34].map(s=>strip(W,s,z,'hc')).join('')).join('');
+// ---------- the card ----------
+const D=[['Tomorrow','MostlySunny','SunBehindCloud',76,58,0,''],['Wednesday','Showers','Rain',71,55,60,'Morning'],['Thursday','HeavyRain','Rain',63,52,90,'From noon'],['Friday','Rain','Rain',59,49,80,''],['Saturday','SnowShowers','Snow',41,30,40,'Before 6 AM']];
+const H=[['2 PM','MostlySunny',1,74,0],['3 PM','PartlyCloudy',1,75,0],['4 PM','Cloudy',1,75,20],['5 PM','Showers',1,71,55],['6 PM','Storm',1,68,70],['7 PM','Rain',1,67,45],['8 PM','PartlyCloudy',0,64,10],['9 PM','Clear',0,62,0]];
+const li=(k,d,m,s,z)=>{const b=Math.round(s*z);return m==='hc'?small({Clear:d?'Sun':'Moon',MostlySunny:d?'MostlySunny':'MostlyClear',PartlyCloudy:d?'SunBehindCloud':'MoonBehindCloud',Cloudy:'Cloud',Showers:'Showers',SnowShowers:'SnowShowers'}[k]||k,'hc',NEW):art(k,d,m,b)};
+function card(mode,s,z=1){
+  const lo=30,span=46;
+  return `<section class="card${s===24?' k24':''}"><div class="head"><i>${mode==='hc'?small('MostlySunny','hc',NEW):art('MostlySunny',1,mode,96*z)}</i><div><div class="deg">74°</div><div class="cond">Mostly sunny</div><div class="sub">Feels like 75°</div></div></div>
+<div class="where"><b class="nm"><span>Springfield</span><span>· H 78° L 59°</span></b><span>Updated 10 min ago</span></div>
+<div class="hours">${H.map(h=>`<div><small>${h[0]}</small>${li(h[1],h[2],mode,s,z)}${h[3]}°<span class="pct">${h[4]>=10?h[4]+'%':''}</span></div>`).join('')}</div>
+<div class="days">${D.map(d=>`<div class="day two"><span>${d[0]}${d[6]?`<small class="pt">${d[6]}</small>`:''}</span>${li(d[1],1,mode,s,z)}<span class="pct">${d[5]>=10?d[5]+'%':''}</span><span class="lo">${d[4]}°</span><span class="track"><i style="left:${(d[4]-lo)/span*100}%;right:${100-(d[3]-lo)/span*100}%"></i></span><span class="hi">${d[3]}°</span></div>`).join('')}</div>
+<div class="facts"><span><small>Wind</small>8 mph SW</span><span><small>Humidity</small>46%</span><span><small>Sunrise</small>6:12 AM</span><span><small>Sunset</small>8:04 PM</span></div><button class="full" type="button">Full forecast</button></section>`;
+}
+const pair=(l,m,h)=>`<div class="pair wall-${m==='hc'?'dark':m} ${cls(m)}"><b>${l}</b>${h}</div>`;
+$('cards').innerHTML=pair('20px lists','dark',card('dark',20))+pair('24px lists','dark',card('dark',24))+pair('24px lists, high contrast','hc',card('hc',24))+pair('20px lists','light',card('light',20))+pair('24px lists','light',card('light',24))
+ +['dark','light'].map(m=>pair('24px lists at 150%',m,`<div style="zoom:1.5">${card(m,24,1.5)}</div>`)).join('');
+const A=[...W.slice(1),...X.filter(x=>x[2]),W[0],...X.filter(x=>!x[2])];
+$('large').innerHTML=['dark','light'].map(m=>`<div class="big2 ${m}">${A.map(w=>`<figure><figcaption>${w[0]}</figcaption><i>${big(w[5],w[2],m)}</i><i>${art(w[1],w[2],m,96)}</i><span>Now</span><span>New</span></figure>`).join('')}</div>`).join('');
+$('large15').innerHTML=['dark','light'].map(m=>`<div class="set2 ${m}" style="background:var(--card)">${W.map(w=>`<div><i style="width:144px;height:144px;margin:0 60px 8px 60px">${art(w[1],w[2],m,144)}</i>${w[0]}</div>`).join('')}</div>`).join('');
+$('says').innerHTML='<tr><th>Likely wet hours</th><th>Tooltip and screen reader</th><th>On the card</th></tr>'+[['6 AM to noon','Showers in the morning','Morning'],['Noon to 6 PM','Thunderstorms in the afternoon','Afternoon'],['6 PM to midnight','Snow in the evening','Evening'],['Midnight to 6 AM','Rain before 6 AM','Before 6 AM'],
+ ['6 AM to 6 PM','Rain in the morning and afternoon','Until 6 PM'],['Noon to midnight','Heavy rain in the afternoon and evening','From noon'],['Midnight to noon','Rain until noon','Until noon'],['Chance of 30% to 49%','Possible showers in the evening','Evening'],['Most of the day','Rain','Nothing extra']].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+$('codes').innerHTML='<tr><th>Picture</th><th>When</th></tr>'+[['Sunny, Clear','The hour’s clear code. For a day: under 13% cloud'],['Mostly sunny, Mostly clear','The hour’s “mainly clear” code. For a day: 13% to 37% cloud'],['Partly cloudy','The hour’s code. For a day: 38% to 74% cloud'],['Cloudy','The hour’s code. For a day: 75% cloud or more'],
+ ['Showers, Snow showers','The forecast’s shower codes'],['Heavy rain, Heavy snow','The heavy rain, freezing rain, snow and shower codes'],['Sun or cloud instead of rain','Under a 30% chance, as now, chosen from the cloud cover above']].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+
+}
+</script>
+</body>
+</html>
