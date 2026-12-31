@@ -84,6 +84,25 @@ public static class MenuLayout
     public const int RecentRowHeight = 40;
     public const int RecentMinRows = 3;
 
+    /// <summary>A tile in Recent's picture grid, the space between tiles, and the space under the grid. Four fill the panel's width.</summary>
+    public const int TileWidth = 90, TileHeight = 68, TileGapX = 8, TileGapY = 6, UnderTiles = 8;
+    /// <summary>The top of a session's tile, where the edges of the pictures behind it show.</summary>
+    public const int SessionEdge = 5;
+
+    /// <summary>The height of so many rows of tiles, with the space under them.</summary>
+    public static double TilesHeight(int rows) => rows == 0 ? 0 : rows * TileHeight + (rows - 1) * TileGapY + UnderTiles;
+
+    /// <summary>
+    /// Shares Recent's space between rows of tiles and rows of the list: up to two rows of tiles, but only one when two
+    /// would leave the other files less than two rows. At least one other file always shows, and nothing scrolls.
+    /// </summary>
+    public static (int TileRows, int ListRows) SplitRecent(double space, int tiles, int files)
+    {
+        int rows = Math.Min(RecentPictures.MaxRows, (tiles + RecentPictures.Columns - 1) / RecentPictures.Columns);
+        while (rows > 0 && space - TilesHeight(rows) < (files == 0 ? 0 : rows == 2 && files > 1 ? 2 * RecentRowHeight : RecentRowHeight)) rows--;
+        return (rows, Math.Max(0, (int)((space - TilesHeight(rows)) / RecentRowHeight)));
+    }
+
     /// <summary>
     /// Shares <paramref name="height"/> (the space for the pinned grid and the Recent list together) between them: the
     /// grid takes the rows its pins need, Recent fills the rest and shows that many items. Recent never drops below

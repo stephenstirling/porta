@@ -99,6 +99,7 @@ public partial class App : Application
         await TaskbarReadyAsync();
         // The app list is read on its own thread, so it starts now and the rest is done meanwhile.
         var apps = Catalog.LoadAsync();
+        if (Settings.Current is { ShowRecent: true, ShowRecentPreviews: true, RecentPictureGrid: true }) _ = RecentFiles.Warm();
         LaterStep("tray icon", CreateTrayIcon);
         LaterStep("search link and Explorer search entry", ApplyExplorerContextMenuSetting);
         LaterStep("sign-in entry", ApplyStartAtSignIn);

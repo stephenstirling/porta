@@ -55,10 +55,10 @@ public sealed class IconLoader
     // ---------- Previews (Recent and recent files in search) ----------
 
     /// <summary>Previews made this session, so a row shows last time's at once when the menu opens. UI thread only.</summary>
-    private readonly Dictionary<(string Path, int Size), WriteableBitmap> _previewsShown = [];
+    private readonly Dictionary<(string Path, int Width, int Height), WriteableBitmap> _previewsShown = [];
 
     /// <summary>Windows' answers by file, size and last change, so an unchanged file is never read again. Shell thread only.</summary>
-    private static readonly Dictionary<(string Path, int Size), (DateTime Written, ShellIcons.Pixels? Pixels)> PreviewCache = [];
+    private static readonly Dictionary<(string Path, int Width, int Height), (DateTime Written, ShellIcons.Pixels? Pixels)> PreviewCache = [];
 
     /// <summary>
     /// Whether a preview may be looked for at all: the setting is on and the path is a local file path. Network paths
@@ -71,8 +71,9 @@ public sealed class IconLoader
     /// A real preview drawn <paramref name="dips"/> across, made by Windows at exactly that many pixels for the current
     /// scale, on the shared shell thread (one at a time, never on several threads). The row keeps its icon until the
     /// preview arrives, and for files without one. Turning the setting off takes previews away.
+    /// With <paramref name="heightDips"/> it is cut to a tile of that shape, otherwise square.
     /// </summary>
-    public void RequestPreview(IconItem item, string? path, double dips)
+    public void RequestPreview(IconItem item, string? path, double dips, double? heightDips = null)
     {
         if (!MayPreview(path, App.Settings.Current.ShowRecentPreviews))
         {
@@ -83,10 +84,11 @@ public sealed class IconLoader
         var size = PixelsFor(dips, Scale);
         if (item.PreviewPixels == size) return; // asked already
         item.PreviewPixels = size;
-        var key = (path!, size);
+        var height = heightDips is { } h ? PixelsFor(h, Scale) : size;
+        var key = (path!, size, height);
         item.Preview = _previewsShown.GetValueOrDefault(key); // last time's at once; checked again below
 
-        _ = Sta.Shell(() => LoadPreview(path!, size)).ContinueWith(t =>
+        _ = Sta.Shell(() => LoadPreview(path!, size, height)).ContinueWith(t =>
         {
             if (!t.IsCompletedSuccessfully) return;
             var (pixels, changed) = t.Result;
@@ -111,16 +113,16 @@ public sealed class IconLoader
     }
 
     /// <summary>Runs on the shell thread. Folders and missing files have no preview; unchanged files come from the cache.</summary>
-    private static (ShellIcons.Pixels? Pixels, bool Changed) LoadPreview(string path, int size)
+    private static (ShellIcons.Pixels? Pixels, bool Changed) LoadPreview(string path, int width, int height)
     {
         try
         {
             if (!File.Exists(path)) return (null, true);
             var written = File.GetLastWriteTimeUtc(path);
-            if (PreviewCache.TryGetValue((path, size), out var hit) && hit.Written == written) return (hit.Pixels, false);
-            var pixels = ShellIcons.GetThumbnailPixels(path, size);
+            if (PreviewCache.TryGetValue((path, width, height), out var hit) && hit.Written == written) return (hit.Pixels, false);
+            var pixels = width == height ? ShellIcons.GetThumbnailPixels(path, width) : ShellIcons.GetTilePixels(path, width, height);
             if (PreviewCache.Count > 300) PreviewCache.Clear();
-            PreviewCache[(path, size)] = (written, pixels);
+            PreviewCache[(path, width, height)] = (written, pixels);
             return (pixels, true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)

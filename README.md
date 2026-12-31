@@ -178,6 +178,10 @@ The app icon is the Keyhole (`Assets/Porta.ico`, with the source in `Assets/Port
   recent list stay as they are, and an item comes back when you open it again. What is hidden is kept in
   `%LOCALAPPDATA%\Porta\recent-hidden.json` on this PC only, and isn't part of settings backups.
 - Folder shortcuts, Windows Settings, Run, Lock, and a power menu (Sleep, Sign out, Restart, Shut down).
+- **Recent pictures** (Settings > Menu > "Recent as"): pictures and videos show as a grid above the list, up to two rows. Three or more
+  from one folder, each opened within five minutes of the one before, share a tile that opens the folder. Windows makes the small
+  pictures on this PC; nothing is sent anywhere. "List only" keeps everything in one list, and "Small icons, no previews" reads no
+  file for a preview.
 - **Update and restart / Update and shut down** (`ShowUpdateOptions`, on by default, "Show update options in the power
   menu" switch in Porta's settings, saved and included in settings backups): while Windows has updates waiting, the
   power button gets a small orange dot and the power menu offers "Update and restart" and "Update and shut down", with

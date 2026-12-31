@@ -123,6 +123,7 @@ public sealed partial class MenuWindow : Window
 
         PinnedSections.ItemsSource = _sections;
         FolderTiles.ItemsSource = _folderTiles;
+        RecentTiles.ItemsSource = _recentTiles;
         RecentList.ItemsSource = _recent;
         ResultsList.ItemsSource = _results;
         GamesList.ItemsSource = _games;
@@ -1012,6 +1013,7 @@ public sealed partial class MenuWindow : Window
     private const double RecentHeaderHeight = 22; // the "Recent" heading and its margin
 
     private int _recentRows = MenuLayout.RecentMinRows;
+    private double _recentSpace = MenuLayout.RecentMinRows * MenuLayout.RecentRowHeight;
 
     private void PinnedPanel_SizeChanged(object sender, SizeChangedEventArgs e) => UpdatePinnedAndRecentSplit();
 
@@ -1029,9 +1031,11 @@ public sealed partial class MenuWindow : Window
         // The scroll bar only when the pins really don't fit; otherwise none at all, not even a thin one.
         PinnedScroller.VerticalScrollBarVisibility = MenuLayout.PinnedNeedsScroll(content, grid)
             ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
-        if (showRecent && rows != _recentRows)
+        double space = Math.Max(PinnedPanel.ActualHeight - used - grid, rows * MenuLayout.RecentRowHeight);
+        if (showRecent && (rows != _recentRows || Math.Abs(space - _recentSpace) > 0.5))
         {
             _recentRows = rows;
+            _recentSpace = space;
             RefreshRecent();
         }
     }
@@ -2384,6 +2388,7 @@ public sealed partial class MenuWindow : Window
                 break;
 
             case VirtualKey.Enter or VirtualKey.C when !searching && RecentShortcut(e.Key):
+            case VirtualKey.Left or VirtualKey.Right or VirtualKey.Up or VirtualKey.Down when !searching && MoveInRecent(e.Key):
                 e.Handled = true;
                 break;
 

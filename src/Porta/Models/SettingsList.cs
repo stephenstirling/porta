@@ -66,7 +66,10 @@ public static class SettingsList
             new("Recent",
             [
                 Switch(nameof(PortaSettings.ShowRecent), "Show recent items", s => s.ShowRecent, (s, on) => s.ShowRecent = on),
-                Switch(nameof(PortaSettings.ShowRecentPreviews), "Show previews in Recent", s => s.ShowRecentPreviews, (s, on) => s.ShowRecentPreviews = on),
+                Choice(nameof(PortaSettings.RecentPictureGrid), "Recent as", ["Pictures and list", "List only", "Small icons, no previews"],
+                    s => !s.ShowRecentPreviews ? 2 : s.RecentPictureGrid ? 0 : 1,
+                    (s, i) => (s.ShowRecentPreviews, s.RecentPictureGrid) = (i != 2, i != 1)) with
+                    { Words = "show previews thumbnails photos videos grid tiles", Note = "Pictures and videos as a grid, or everything in one list. “No previews” also covers recent files in search." },
             ]),
             new("Right panel",
             [

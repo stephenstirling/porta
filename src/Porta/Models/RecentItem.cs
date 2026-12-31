@@ -1,3 +1,5 @@
+using Microsoft.UI.Xaml;
+
 namespace Porta.Models;
 
 public sealed class RecentItem : IconItem
@@ -19,5 +21,41 @@ public sealed class RecentItem : IconItem
     /// <summary>What "Hide this folder" hides: a folder itself, or the folder a file is in. Never a whole drive.</summary>
     public string? FolderToHide => (IsFolder ? TargetPath : Folder) is { Length: > 0 } folder && Path.GetPathRoot(folder) != folder ? folder.TrimEnd('\\') : null;
 
-    public static string FolderName(string folder) => Path.GetFileName(folder.TrimEnd('\\'));
+    public static string FolderName(string folder) => Path.GetFileName(folder.TrimEnd('\\')) is { Length: > 0 } name ? name : folder;
+
+    // ---------- As a tile in the picture grid ----------
+
+    /// <summary>All the pictures a tile stands for when it is a whole session, newest first; empty for a single picture.</summary>
+    public IReadOnlyList<RecentItem> Session { get; private init; } = [];
+    public bool IsSession => Session.Count > 0;
+
+    /// <summary>The newest picture, standing for all of them.</summary>
+    public RecentItem AsSession(IReadOnlyList<RecentItem> session) => new()
+    {
+        Name = Name, LinkPath = LinkPath, TargetPath = TargetPath, When = When, OpenedAt = OpenedAt, Session = session,
+    };
+
+    public bool IsVideo => RecentPictures.IsVideo(TargetPath);
+
+    /// <summary>"13 pictures", for a session.</summary>
+    public string SessionName
+    {
+        get
+        {
+            int videos = Session.Count(s => s.IsVideo);
+            return $"{Session.Count} {(videos == 0 ? "pictures" : videos == Session.Count ? "videos" : "pictures and videos")}";
+        }
+    }
+
+    public string TileTitle => IsSession ? SessionName : Name;
+    public string TileSpoken => IsSession
+        ? $"{SessionName} in {FolderName(Folder)}, opened {When}. Opens the folder"
+        : $"{(IsVideo ? "Video" : "Picture")}, {Name}, opened {When}";
+
+    public string More => $"+{Session.Count - 1}";
+    public Visibility SessionVisibility => IsSession ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility PlayVisibility => IsVideo && !IsSession ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>The session's picture leaves room at the top for the edges of the ones behind it.</summary>
+    public Thickness TileMargin => new(0, IsSession ? MenuLayout.SessionEdge : 0, 0, 0);
+    public string TileGlyph => IsVideo ? "\uE714" : "\uEB9F";
 }
