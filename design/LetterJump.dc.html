@@ -80,9 +80,9 @@ class Component extends DCLogic {
       'linear-gradient(145deg, #8E6CF0, #5133B8)', 'linear-gradient(145deg, #E5604F, #A8352A)', 'linear-gradient(145deg, #454B5A, #1D2029)',
       'linear-gradient(145deg, #2BA6C9, #14708A)', 'linear-gradient(145deg, #F07A3E, #B84716)'];
     const names = ['7-Zip', 'Audacity', 'Blender', 'Calculator', 'Calendar', 'Camera', 'Capta', 'Discord', 'Excel', 'File Explorer',
-      'Firefox', 'GIMP', 'Google Chrome', 'HandBrake', 'Mail', 'Microsoft Edge', 'Notepad', 'Notion', 'OBS Studio', 'Ocula', 'Outlook',
+      'Firefox', 'GIMP', 'Google Chrome', 'HandBrake', 'Mail', 'Microsoft Edge', 'Notepad', 'Notion', 'OBS Studio', 'Oplix', 'Outlook',
       'Paint', 'Photos', 'PowerPoint', 'Settings', 'Slack', 'Spotify', 'Steam', 'Terminal', 'VLC', 'Visual Studio Code', 'Word', 'Zoom'];
-    const fresh = ['Capta', 'Ocula'];
+    const fresh = ['Capta', 'Oplix'];
     const apps = names.map((name, i) => ({ name, initial: name[0], bg: G[i % G.length], isNew: fresh.includes(name) }));
     const key = (n) => (/[a-z]/i.test(n[0]) ? n[0].toUpperCase() : '#');
     const order = '#ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');

@@ -84,13 +84,13 @@ body{margin:0}
         </div>
       </sc-if>
 
-      <!-- photos (Ocula) -->
+      <!-- photos (Oplix) -->
       <sc-if value="{{hasPhotos}}" hint-placeholder-val="{{ false }}">
         <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08)">
           <span style="display: flex; align-items: center; gap: 8px">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B49CFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0"></path></svg>
             <span style="font-size: 13px; font-weight: 600; flex-grow: 1">{{photos.title}}</span>
-            <button type="button" style="height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: rgba(180,156,255,0.18); color: #D9CCFF; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer">Open all in Ocula</button>
+            <button type="button" style="height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: rgba(180,156,255,0.18); color: #D9CCFF; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer">Open all in Oplix</button>
           </span>
           <span style="font-size: 11.5px; color: #A7ADBC">{{photos.how}}</span>
           <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px">
@@ -191,14 +191,14 @@ class Component extends DCLogic {
     const apps = [
       ['Google Chrome', 'blue', 48], ['Calculator', 'green', 6], ['Calendar', 'red', 9], ['Camera', 'teal', 2],
       ['Capta', 'amber', 18], ['Visual Studio Code', 'sky', 30], ['Microsoft Edge', 'teal', 4], ['Notepad', 'gold', 20],
-      ['Word', 'sky', 15], ['Ocula', 'violet', 22], ['File Explorer', 'amber', 26], ['Excel', 'green', 11],
+      ['Word', 'sky', 15], ['Oplix', 'violet', 22], ['File Explorer', 'amber', 26], ['Excel', 'green', 11],
       ['Windows Terminal', 'slate', 14], ['Photos', 'violet', 3], ['Spotify', 'green', 12], ['Outlook', 'blue', 16]
     ].map(([name, c, uses]) => ({ name, bg: G[c], uses }));
 
     const synonyms = {
       'browser': ['Google Chrome', 'Microsoft Edge'], 'web': ['Google Chrome', 'Microsoft Edge'],
       'text editor': ['Notepad', 'Visual Studio Code'], 'editor': ['Notepad', 'Visual Studio Code'],
-      'photo viewer': ['Ocula', 'Photos'], 'screenshot': ['Capta'], 'snip': ['Capta'],
+      'photo viewer': ['Oplix', 'Photos'], 'screenshot': ['Capta'], 'snip': ['Capta'],
       'email': ['Outlook'], 'music': ['Spotify'], 'spreadsheet': ['Excel']
     };
     const aliases = { 'w': 'Word', 'x': 'Excel', 'nas': 'Synology DSM (bookmark)' };
@@ -353,7 +353,7 @@ class Component extends DCLogic {
         files.filter(([, t, d]) => (!type || t === type) && d <= maxDays).forEach(([name, t, d, folder]) => add({
           name, sub: `${folder} · ${d === 0 ? 'Today' : d === 1 ? 'Yesterday' : d + ' days ago'}`,
           kind: 'File', tile: t === 'photo' ? G.violet : t === 'pdf' ? G.red : G.sky, glyph: true, letter: false,
-          d: t === 'photo' ? P.image : P.file, initial: '', tag: t === 'photo' ? 'Opens in Ocula' : ''
+          d: t === 'photo' ? P.image : P.file, initial: '', tag: t === 'photo' ? 'Opens in Oplix' : ''
         }));
       }
 
@@ -402,7 +402,7 @@ class Component extends DCLogic {
     }
     const shownGames = games.slice(0, 3);
 
-    // ---------- Photos from Ocula's library ----------
+    // ---------- Photos from Oplix's library ----------
     const scene = {
       sunset: 'linear-gradient(180deg, #F6A35C 0%, #E0624A 45%, #2B3A6B 46%, #1D2A52 100%)',
       beach: 'linear-gradient(180deg, #9ED3F0 0%, #CDE9F5 50%, #E9D4A6 51%, #D8BC84 100%)',
@@ -412,7 +412,7 @@ class Component extends DCLogic {
       portrait: 'linear-gradient(180deg, #C9A88E 0%, #8A6A57 60%, #3E2F28 100%)',
       snow: 'linear-gradient(180deg, #DDE7F2 0%, #F4F7FB 60%, #B9C7D8 100%)'
     };
-    // tags come from Ocula: your own tags, approved suggestions, named People, camera and dates
+    // tags come from Oplix: your own tags, approved suggestions, named People, camera and dates
     const library = [
       ['sunset', ['sunset', 'water', 'beach', 'golden hour'], ['Maya'], 'Canon EOS 5D Mark IV', 5],
       ['sunset', ['sunset', 'water', 'pier'], [], 'Canon EOS 5D Mark IV', 4],
@@ -434,10 +434,10 @@ class Component extends DCLogic {
       if (pm && people.includes(pm[1])) {
         const who = pm[1][0].toUpperCase() + pm[1].slice(1);
         hits = library.filter((p) => p[2].includes(who)).map((p) => [p, 'People']);
-        how = `Faces you named “${who}” in Ocula. Matching happens only on this PC.`;
+        how = `Faces you named “${who}” in Oplix. Matching happens only on this PC.`;
       } else if (stars) {
         hits = library.filter((p) => p[4] >= parseInt(stars[1], 10)).map((p) => [p, '★'.repeat(p[4])]);
-        how = 'Ratings you gave in Ocula.';
+        how = 'Ratings you gave in Oplix.';
       } else if (/canon|iphone|5d|r6/.test(q)) {
         const cw = q.replace(/^photos? (?:from|with|on) /, '').split(/\s+/);
         hits = library.filter((p) => cw.every((w) => p[3].toLowerCase().includes(w))).map((p) => [p, p[3].replace('Canon EOS ', '')]);
@@ -447,19 +447,19 @@ class Component extends DCLogic {
         hits = library.map((p) => [p, words.filter((w) => p[1].some((t) => t.includes(w))).length / words.length])
           .filter(([, sc]) => sc > 0.49).sort((a, b) => b[1] - a[1])
           .map(([p, sc], i) => [p, Math.round(96 - i * 3 - (1 - sc) * 20) + '%']);
-        how = 'Scene search: Ocula looked at what’s in each photo, on this PC. Best matches first.';
+        how = 'Scene search: Oplix looked at what’s in each photo, on this PC. Best matches first.';
       }
       if (hits.length) photos = {
-        title: `${hits.length} photo${hits.length === 1 ? '' : 's'} in Ocula`, how,
+        title: `${hits.length} photo${hits.length === 1 ? '' : 's'} in Oplix`, how,
         items: hits.slice(0, 5).map(([p, badge]) => ({ bg: scene[p[0]], badge, label: `Photo tagged ${p[1].join(', ')}` }))
       };
     }
-    // photo files from the date filters now go to the Ocula strip instead of the list
-    if (photos) for (let i = results.length - 1; i >= 0; i--) if (results[i].tag === 'Opens in Ocula') results.splice(i, 1);
-    if (!photos && results.some((r) => r.tag === 'Opens in Ocula')) {
-      const ph = results.filter((r) => r.tag === 'Opens in Ocula');
-      photos = { title: `${ph.length} photos in Ocula`, how: 'Matched by date taken.', items: ph.map((r, i) => ({ bg: [scene.beach, scene.vball, scene.city][i % 3], badge: r.sub.split(' · ')[1], label: r.name })) };
-      for (let i = results.length - 1; i >= 0; i--) if (results[i].tag === 'Opens in Ocula') results.splice(i, 1);
+    // photo files from the date filters now go to the Oplix strip instead of the list
+    if (photos) for (let i = results.length - 1; i >= 0; i--) if (results[i].tag === 'Opens in Oplix') results.splice(i, 1);
+    if (!photos && results.some((r) => r.tag === 'Opens in Oplix')) {
+      const ph = results.filter((r) => r.tag === 'Opens in Oplix');
+      photos = { title: `${ph.length} photos in Oplix`, how: 'Matched by date taken.', items: ph.map((r, i) => ({ bg: [scene.beach, scene.vball, scene.city][i % 3], badge: r.sub.split(' · ')[1], label: r.name })) };
+      for (let i = results.length - 1; i >= 0; i--) if (results[i].tag === 'Opens in Oplix') results.splice(i, 1);
     }
 
     const shown = results.slice(0, (shownGames.length || photos) ? 3 : 7).map((r, i) => ({ ...r, hasTag: !!r.tag, bg: i === 0 && !answer && !shownGames.length && !photos ? 'rgba(138,168,255,0.16)' : 'transparent' }));

@@ -96,7 +96,7 @@ class Component extends DCLogic {
     const G = ['linear-gradient(145deg, #3F8CF0, #1C55B8)', 'linear-gradient(145deg, #8E6CF0, #5133B8)', 'linear-gradient(145deg, #4FAF7A, #26704A)',
       'linear-gradient(145deg, #F07A3E, #B84716)', 'linear-gradient(145deg, #E0A23A, #A9661A)', 'linear-gradient(145deg, #4E9BE8, #2560A8)',
       'linear-gradient(145deg, #454B5A, #1D2029)', 'linear-gradient(145deg, #E5604F, #A8352A)'];
-    const pinnedNames = [['File Explorer', true], ['Google Chrome', true], ['Ocula', true], ['Capta', true], ['Word', true], ['Excel', true], ['Terminal', false]];
+    const pinnedNames = [['File Explorer', true], ['Google Chrome', true], ['Oplix', true], ['Capta', true], ['Word', true], ['Excel', true], ['Terminal', false]];
     const pinned = pinnedNames.map(([name, hasJump], i) => ({ name, hasJump, initial: name[0], tile: G[i % G.length] }));
     const appNames = ['Calculator', 'Calendar', 'Camera', 'Capta', 'Discord', 'Excel', 'File Explorer', 'Google Chrome'];
     const allApps = [];
