@@ -63,7 +63,7 @@ public sealed class RecentPreviewTests
     }
 
     [Fact]
-    public void Both_lists_draw_previews()
+    public void Both_lists_and_the_grid_draw_previews()
     {
         var code = Source("MenuWindow.Recent.cs");
         Assert.Contains("App.Icons.RequestPreview(item, item.TargetPath, MenuLayout.RecentIconSize);", code);
@@ -71,7 +71,7 @@ public sealed class RecentPreviewTests
             Source(@"Services\RecentItems.cs"));
 
         var xaml = Source("MenuWindow.xaml");
-        Assert.Equal(2, Regex.Matches(xaml, @"<ImageBrush ImageSource=""\{x:Bind Preview, Mode=OneWay\}"" Stretch=""UniformToFill"" />").Count);
+        Assert.Equal(3, Regex.Matches(xaml, @"<ImageBrush ImageSource=""\{x:Bind Preview, Mode=OneWay\}"" Stretch=""UniformToFill"" />").Count);
     }
 
     private static string Source_path([CallerFilePath] string here = "") =>

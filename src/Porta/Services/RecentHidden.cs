@@ -37,6 +37,9 @@ public sealed class RecentHidden(string filePath)
 
     public void Remove(string path, DateTime nowUtc) => Change(r => r.Items[path.TrimEnd('\\')] = nowUtc);
 
+    /// <summary>Several at once, saved once.</summary>
+    public void Remove(IEnumerable<string> paths, DateTime nowUtc) => Change(r => { foreach (var path in paths) r.Items[path.TrimEnd('\\')] = nowUtc; });
+
     /// <summary>Hides everything opened until now. Only the time is kept, so the list of single items is emptied.</summary>
     public void Clear(DateTime nowUtc) => Change(r => { r.ClearedUtc = nowUtc; r.Items.Clear(); });
 

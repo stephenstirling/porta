@@ -35,6 +35,9 @@ public sealed class PortaSettings
     /// <summary>Real previews (photos, video frames, documents) in Recent and recent files in search, like File Explorer. When off, no file is read for them.</summary>
     public bool ShowRecentPreviews { get; set; } = true;
 
+    /// <summary>Recent pictures and videos as a grid of tiles above the list. Only with previews on, so nobody who has them off gets them.</summary>
+    public bool RecentPictureGrid { get; set; } = true;
+
     /// <summary>The user's name in the right-hand list opens their folder.</summary>
     public bool ShowUserFolderLink { get; set; } = true;
 

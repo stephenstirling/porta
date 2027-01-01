@@ -9,33 +9,84 @@ namespace Porta.Services;
 public static class RecentFiles
 {
     /// <summary>The newest ones, without those removed or cleared in Porta and those in an excluded folder.</summary>
-    public static List<RecentItem> Load(int count, IEnumerable<string> excludedFolders, RecentHidden hidden)
-    {
-        var folder = Environment.GetFolderPath(Environment.SpecialFolder.Recent);
-        if (!Directory.Exists(folder)) return [];
+    public static List<RecentItem> Load(int count, IEnumerable<string> excludedFolders, RecentHidden hidden) =>
+        Shown(excludedFolders, hidden)
+            .Select(x => (x.Link, x.Target, Kind: KindOf(x.Target)))
+            .Where(x => x.Kind is not null)
+            .Take(count)
+            .Select(x => Item(x.Link, x.Target, x.Kind == true))
+            .ToList();
 
+    /// <summary>How many of the newest shortcuts are looked through for pictures.</summary>
+    private const int PictureScan = 150;
+
+    /// <summary>
+    /// The same items for the picture grid: tiles for the pictures and videos, and up to <paramref name="files"/> other files.
+    /// Once the list is full, looking further back for pictures stops after <paramref name="budgetMs"/> until
+    /// <see cref="Warm"/> has read the shortcuts, so opening the menu never waits for that.
+    /// </summary>
+    public static (List<RecentItem> Tiles, List<RecentItem> Files) LoadWithPictures(int files, IEnumerable<string> excludedFolders, RecentHidden hidden, int budgetMs = 20)
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var pictures = new List<RecentItem>();
+        var others = new List<RecentItem>();
+        int seen = 0;
+        foreach (var (link, target) in Shown(excludedFolders, hidden))
+        {
+            bool full = others.Count >= files;
+            if (full && (++seen > PictureScan || (!_warmed && watch.ElapsedMilliseconds > budgetMs))) break;
+            var item = Item(link, target, isFolder: false);
+            if (RecentPictures.Belongs(item))
+            {
+                if (KindOf(target) == false) pictures.Add(item);
+            }
+            else if (!full && KindOf(target) is { } folder) others.Add(folder ? Item(link, target, true) : item);
+        }
+        PictureLooks.Learn(RecentPictures.Together(pictures).Take(2 * RecentPictures.MaxTiles));
+        return (RecentPictures.Tiles(pictures, PictureLooks.Alike), others);
+    }
+
+    /// <summary>Reads the newest shortcuts in the background, so the first opening of the menu finds them read.</summary>
+    public static Task Warm() => Sta.Run(() =>
+    {
+        foreach (var link in Links().Take(PictureScan))
+            if (KnownTarget(link) is { } target) KindOf(target);
+        return _warmed = true;
+    });
+
+    /// <summary>The shortcuts are read, so the same pictures are found each time, however busy the PC is.</summary>
+    private static volatile bool _warmed;
+
+    /// <summary>Windows' Recent folder; a test uses one of its own.</summary>
+    public static string Folder { get; set; } = Environment.GetFolderPath(Environment.SpecialFolder.Recent);
+
+    private static IEnumerable<FileInfo> Links()
+    {
+        if (!Directory.Exists(Folder)) return [];
+        return new DirectoryInfo(Folder).EnumerateFiles("*.lnk").OrderByDescending(f => f.LastWriteTimeUtc);
+    }
+
+    /// <summary>Newest first, read one by one as they are asked for. Whether the target still exists isn't checked yet.</summary>
+    private static IEnumerable<(FileInfo Link, string Target)> Shown(IEnumerable<string> excludedFolders, RecentHidden hidden)
+    {
         var excluded = excludedFolders.Select(RecentItems.NormalizeFolder).OfType<string>().ToList();
         var cleared = hidden.ClearedUtc;
-        return Directory.EnumerateFiles(folder, "*.lnk")
-            .Select(path => new FileInfo(path))
-            .OrderByDescending(f => f.LastWriteTimeUtc)
+        return Links()
             .TakeWhile(f => f.LastWriteTimeUtc > cleared) // the shortcuts of a cleared list aren't read
             .Select(f => (Link: f, Target: KnownTarget(f)))
             .Where(x => x.Target is not null && !hidden.Hides(x.Target, x.Link.LastWriteTimeUtc) && !RecentItems.IsExcluded(x.Target, excluded))
-            .Select(x => (x.Link, Target: x.Target!, Kind: KindOf(x.Target!)))
-            .Where(x => x.Kind is not null)
-            .Take(count)
-            .Select(x => new RecentItem
-            {
-                Name = Path.GetFileNameWithoutExtension(x.Link.Name),
-                LinkPath = x.Link.FullName,
-                TargetPath = x.Target,
-                IsFolder = x.Kind == true,
-                OpenedAt = x.Link.LastWriteTime,
-                When = Ago(x.Link.LastWriteTime),
-            })
-            .ToList();
+            .Select(x => (x.Link, x.Target!));
     }
+
+    private static RecentItem Item(FileInfo link, string target, bool isFolder) => new()
+    {
+        Name = Path.GetFileNameWithoutExtension(link.Name),
+        LinkPath = link.FullName,
+        TargetPath = target,
+        IsFolder = isFolder,
+        OpenedAt = link.LastWriteTime,
+        When = Ago(link.LastWriteTime),
+    };
 
     /// <summary>
     /// Skips app and web links that Windows also drops in Recent (ms-gamingoverlay, ms-screenclip,
@@ -52,25 +103,22 @@ public static class RecentFiles
         return target.EndsWith(".url", StringComparison.OrdinalIgnoreCase) ? null : target;
     }
 
-    /// <summary>True for a folder, false for a file, null when it no longer exists.</summary>
-    private static bool? KindOf(string target)
-    {
-        if (target.StartsWith(@"\\")) return false; // network: don't wait on a NAS that's asleep
-        return File.Exists(target) ? false : Directory.Exists(target) ? true : null;
-    }
+    /// <summary>True for a folder, false for a file, null when it no longer exists. Never waits for a network drive.</summary>
+    private static bool? KindOf(string target) => FileChecks.Current.KindOf(target);
 
     private static readonly Dictionary<string, (DateTime Written, string? Target)> Targets = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Remembered until the shortcut changes, so passing over many hidden items stays quick. Used on the UI thread only.</summary>
+    /// <summary>Remembered until the shortcut changes, so passing over many items stays quick. Any STA thread.</summary>
     private static string? KnownTarget(FileInfo link)
     {
-        if (Targets.TryGetValue(link.FullName, out var known) && known.Written == link.LastWriteTimeUtc) return known.Target;
+        lock (Targets)
+            if (Targets.TryGetValue(link.FullName, out var known) && known.Written == link.LastWriteTimeUtc) return known.Target;
         var target = FileOrFolder(link);
-        Targets[link.FullName] = (link.LastWriteTimeUtc, target);
+        lock (Targets) Targets[link.FullName] = (link.LastWriteTimeUtc, target);
         return target;
     }
 
-    internal static string? TargetPath(string linkPath)
+    public static string? TargetPath(string linkPath)
     {
         try
         {
@@ -81,7 +129,7 @@ public static class RecentFiles
             Marshal.ReleaseComObject(link);
             return sb.ToString();
         }
-        catch (Exception ex) when (ex is COMException or UnauthorizedAccessException or FileNotFoundException)
+        catch (Exception ex) when (ex is COMException or UnauthorizedAccessException or IOException or ArgumentException) // a shortcut Windows can't load is passed over
         {
             return null;
         }

@@ -65,7 +65,7 @@ public sealed partial class MenuWindow
 
             // Menu
             case nameof(PortaSettings.ShowRecent): ApplyLayoutSettings(); UpdatePinnedAndRecentSplit(); break;
-            case nameof(PortaSettings.ShowRecentPreviews): RefreshRecent(); break;
+            case nameof(PortaSettings.RecentPictureGrid): RefreshRecent(); RefreshPathRows(); break; // also switches previews on or off
             case nameof(PortaSettings.ShowUserFolderLink):
             case nameof(PortaSettings.ShowControlPanel):
             case nameof(PortaSettings.ShowClockCard):

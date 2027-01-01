@@ -13,7 +13,7 @@ public class SettingsWindowTests
     private static readonly string[] FromThePopUp =
     [
         "Theme", "GlassOpacity", "GlassBlur", "KeepTextReadable", "GlassTint", "ColoredIcons", "CloseWhenClickedElsewhere", "OpenFromStartButton",
-        "SearchExplorerContextMenu", "StartAtSignIn", "StartEarly", "ShowRecent", "ShowRecentPreviews", "ShowUserFolderLink", "ShowControlPanel",
+        "SearchExplorerContextMenu", "StartAtSignIn", "StartEarly", "ShowRecent", "RecentPictureGrid", "ShowUserFolderLink", "ShowControlPanel",
         "ShowWindowsUpdateStatus", "ShowWeather", "WeatherPlace", "WeatherCelsius", "WeatherWarnings", "ShowClockCard", "ShowLockButton", "ShowSleepButton",
         "ShowUpdateOptions", "SearchWikipedia", "SearchIMDb", "SearchYouTube", "WikipediaPictures", "SearchEpicLibrary", "EpicCoverImages",
         "SearchBattleNetGames", "SearchRecentFiles", "SearchArchiveContents", "ShowQuickAnswers", "OnlineCurrencyRates", "SearchTheWeb", "WebSearchEngine",
@@ -51,9 +51,11 @@ public class SettingsWindowTests
             setting.Set!(settings, value);
             var read = JsonSerializer.Deserialize<PortaSettings>(JsonSerializer.Serialize(settings))!;
             Assert.Equal(value, setting.Get!(read));
-            Assert.Equal(before.Where(p => p.Key != key), Values(read).Where(p => p.Key != key)); // nothing else moved
+            Assert.Equal(before.Where(p => !Own(p.Key)), Values(read).Where(p => !Own(p.Key))); // nothing else moved
         }
 
+        // "Recent as" also switches previews on or off.
+        bool Own(string name) => name == key || (key == nameof(PortaSettings.RecentPictureGrid) && name == nameof(PortaSettings.ShowRecentPreviews));
         static Dictionary<string, string> Values(PortaSettings s) =>
             typeof(PortaSettings).GetProperties().ToDictionary(p => p.Name, p => JsonSerializer.Serialize(p.GetValue(s)));
     }

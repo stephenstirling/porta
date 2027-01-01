@@ -42,6 +42,7 @@ public abstract class IconItem : INotifyPropertyChanged
             _preview = value;
             OnChanged(nameof(Preview));
             OnChanged(nameof(PreviewVisibility));
+            OnChanged(nameof(PreviewOpacity));
             OnChanged(nameof(NoPreviewVisibility));
             OnChanged(nameof(InitialVisibility));
         }
@@ -51,6 +52,8 @@ public abstract class IconItem : INotifyPropertyChanged
     public int PreviewPixels { get; set; }
 
     public Visibility PreviewVisibility => _preview is null ? Visibility.Collapsed : Visibility.Visible;
+    /// <summary>For a picture that fades in over its place.</summary>
+    public double PreviewOpacity => _preview is null ? 0 : 1;
     public Visibility NoPreviewVisibility => _preview is null ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>The letter placeholder shows until the real icon (or a preview) arrives.</summary>

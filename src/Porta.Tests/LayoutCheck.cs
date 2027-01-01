@@ -21,7 +21,7 @@ internal static class StartupHook
     public static void Initialize()
     {
         if (Environment.GetEnvironmentVariable(Porta.Tests.LayoutCheck.ReportFolder) is null) return;
-        var ui = new Thread(Porta.Tests.LayoutCheck.Start);
+        var ui = new Thread(Environment.GetEnvironmentVariable(Porta.Tests.MenuGridCheck.Mode) is null ? Porta.Tests.LayoutCheck.Start : Porta.Tests.MenuGridCheck.Start);
         ui.SetApartmentState(ApartmentState.STA);
         ui.Start();
         ui.Join(80_000);

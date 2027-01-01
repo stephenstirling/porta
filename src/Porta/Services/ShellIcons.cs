@@ -48,6 +48,28 @@ public static class ShellIcons
     /// </summary>
     internal static Pixels? GetThumbnailPixels(string path, int size) => GetPixels(path, size, SIIGBF_THUMBNAILONLY | SIIGBF_CROPTOSQUARE);
 
+    /// <summary>The whole picture, at most this many pixels across.</summary>
+    internal static Pixels? GetWholeThumbnail(string path, int size) => GetPixels(path, size, SIIGBF_THUMBNAILONLY);
+
+    /// <summary>
+    /// The same for a tile that isn't square: the whole picture just large enough to fill it, cut to its shape. The first,
+    /// small answer gives the picture's proportions. Call only on the shared shell thread.
+    /// </summary>
+    internal static Pixels? GetTilePixels(string path, int width, int height)
+    {
+        int box = 2 * Math.Max(width, height);
+        var whole = GetPixels(path, box, SIIGBF_THUMBNAILONLY);
+        if (whole is null) return null;
+        double grow = Math.Max((double)width / whole.Width, (double)height / whole.Height);
+        int exact = Math.Min(1024, (int)Math.Ceiling(Math.Max(whole.Width, whole.Height) * grow));
+        // A picture smaller than the box came back at its own size, and isn't made larger here.
+        if (exact != box && (exact < box || Math.Max(whole.Width, whole.Height) >= box - 1)) whole = GetPixels(path, exact, SIIGBF_THUMBNAILONLY) ?? whole;
+        var (x, y, w, h) = Porta.Models.RecentPictures.Crop(whole.Width, whole.Height, width, height);
+        var cut = new byte[w * h * 4];
+        for (int row = 0; row < h; row++) Array.Copy(whole.Bgra, ((y + row) * whole.Width + x) * 4, cut, row * w * 4, w * 4);
+        return new Pixels(cut, w, h);
+    }
+
     /// <summary>Call from an STA thread. Returns null if Windows has no icon for the path.</summary>
     internal static Pixels? GetPixels(string parsingName, int size, int flags = SIIGBF_ICONONLY)
     {

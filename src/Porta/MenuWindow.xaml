@@ -609,7 +609,67 @@
                     <TextBlock x:Name="RecentEmpty" Grid.Row="2" Text="Files and folders you open will show here." Margin="4,8,4,0" TextWrapping="Wrap"
                                Visibility="Collapsed" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
 
-                    <ListView x:Name="RecentList" Grid.Row="2" SelectionMode="None" IsItemClickEnabled="True" ItemClick="Recent_ItemClick"
+                    <Grid Grid.Row="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <!-- Recent pictures and videos: four across, up to two rows. Each cell holds a tile and the gap after it; the last
+                         gap reaches into the panel's right padding. FitTiles sets ItemWidth from the panel's real width; 94 is the
+                         value at the normal size. -->
+                    <GridView x:Name="RecentTiles" Visibility="Collapsed" Margin="0,0,-8,8" Padding="0" VerticalAlignment="Top" SizeChanged="RecentTiles_SizeChanged"
+                              SelectionMode="None" IsItemClickEnabled="True" ItemClick="Recent_ItemClick" AutomationProperties.Name="Recent pictures"
+                              ContextRequested="Recent_ContextRequested" ContainerContentChanging="Recent_ContainerContentChanging"
+                              ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                        <GridView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="4" ItemWidth="94" ItemHeight="74" />
+                            </ItemsPanelTemplate>
+                        </GridView.ItemsPanel>
+                        <GridView.ItemContainerTransitions>
+                            <TransitionCollection />
+                        </GridView.ItemContainerTransitions>
+                        <GridView.ItemContainerStyle>
+                            <Style TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
+                                <Setter Property="Margin" Value="0,0,8,6" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="MinWidth" Value="0" />
+                                <Setter Property="MinHeight" Value="0" />
+                                <Setter Property="CornerRadius" Value="6" />
+                            </Style>
+                        </GridView.ItemContainerStyle>
+                        <GridView.ItemTemplate>
+                            <DataTemplate x:DataType="m:RecentItem">
+                                <Grid Height="68">
+                                    <!-- A session: the edges of two more pictures behind the first -->
+                                    <Border Margin="10,0,10,0" Height="20" VerticalAlignment="Top" CornerRadius="5" Opacity="0.6"
+                                            Background="{ThemeResource TextFillColorTertiaryBrush}" Visibility="{x:Bind SessionVisibility}" />
+                                    <Border Margin="5,2.5,5,0" Height="20" VerticalAlignment="Top" CornerRadius="5"
+                                            Background="{ThemeResource TextFillColorTertiaryBrush}" Visibility="{x:Bind SessionVisibility}" />
+                                    <Border Margin="{x:Bind TileMargin}" CornerRadius="6" Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}"
+                                            BorderThickness="1" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                                        <FontIcon Glyph="{x:Bind TileGlyph}" FontSize="18" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </Border>
+                                    <Border Margin="{x:Bind TileMargin}" CornerRadius="6" Opacity="{x:Bind PreviewOpacity, Mode=OneWay}" Loaded="TilePicture_Loaded">
+                                        <Border.Background>
+                                            <ImageBrush ImageSource="{x:Bind Preview, Mode=OneWay}" Stretch="UniformToFill" />
+                                        </Border.Background>
+                                    </Border>
+                                    <!-- White on black at 70%, so it reads on any picture -->
+                                    <Border Width="22" Height="22" CornerRadius="11" Background="#B3000000" Margin="6"
+                                            HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="{x:Bind PlayVisibility}">
+                                        <FontIcon Glyph="&#xF5B0;" FontSize="10" Foreground="White" />
+                                    </Border>
+                                    <Border CornerRadius="10" Height="20" Background="#B3000000" Margin="6" Padding="8,0"
+                                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="{x:Bind SessionVisibility}">
+                                        <TextBlock Text="{x:Bind More}" FontSize="12" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" />
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </GridView.ItemTemplate>
+                    </GridView>
+
+                    <ListView x:Name="RecentList" Grid.Row="1" AutomationProperties.Name="Recent files" SelectionMode="None" IsItemClickEnabled="True" ItemClick="Recent_ItemClick"
                               ContextRequested="Recent_ContextRequested" ContainerContentChanging="Recent_ContainerContentChanging">
                         <ListView.ItemTemplate>
                             <DataTemplate x:DataType="m:RecentItem">
@@ -635,6 +695,7 @@
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
+                    </Grid>
                 </Grid>
 
                 <!-- All apps, grouped A–Z -->
