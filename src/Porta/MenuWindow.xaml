@@ -220,7 +220,7 @@
                  it would land on. -->
             <DataTemplate x:Key="PinTileTemplate" x:DataType="m:PinTile">
                 <Grid Background="Transparent" RightTapped="PinTile_RightTapped" ToolTipService.ToolTip="{x:Bind Name}">
-                    <StackPanel Spacing="2" Padding="0,1,0,0" VerticalAlignment="Top">
+                    <StackPanel Spacing="1" Padding="0,1,0,0" VerticalAlignment="Top">
                         <Grid Width="40" Height="40" HorizontalAlignment="Center">
                             <Grid Visibility="{x:Bind AppVisibility}">
                                 <Border CornerRadius="9" Background="{ThemeResource SubtleFillColorSecondaryBrush}"
@@ -248,7 +248,7 @@
                                     BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" Visibility="{x:Bind OntoVisibility, Mode=OneWay}" />
                         </Grid>
                         <!-- 12 px names wrap; up to three lines fit the cell, so only a name longer than that ends in "…" -->
-                        <TextBlock Text="{x:Bind Name}" FontSize="12" HorizontalAlignment="Center" LineHeight="15" LineStackingStrategy="BlockLineHeight"
+                        <TextBlock Text="{x:Bind Name}" FontSize="12" HorizontalAlignment="Center" LineHeight="14" LineStackingStrategy="BlockLineHeight"
                                    TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="3" />
                     </StackPanel>
                     <Rectangle Width="3" RadiusX="1.5" RadiusY="1.5" Margin="0,8" HorizontalAlignment="Left" IsHitTestVisible="False"
@@ -259,7 +259,7 @@
             </DataTemplate>
 
             <!-- A group in Pinned: its heading (none for the ungrouped pins at the top; a text box while renaming) and its
-                 own grid. The three columns share the full width (PinTiles_SizeChanged sets ItemWidth; 128 is the value
+                 own grid. The four columns share the full width (PinTiles_SizeChanged sets ItemWidth; 92 is the value
                  at the normal size). -->
             <DataTemplate x:Key="PinSectionTemplate" x:DataType="m:PinSection">
                 <StackPanel>
@@ -284,17 +284,27 @@
                               ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
                         <GridView.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3" ItemWidth="128" ItemHeight="92" />
+                                <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="4" ItemWidth="92" ItemHeight="84" />
                             </ItemsPanelTemplate>
                         </GridView.ItemsPanel>
-                        <!-- An even 2 px around each item (the default is 0,0,4,4), so the cells sit symmetrically -->
+                        <!-- An even 2 px beside each item (the default is 0,0,4,4), so the cells sit symmetrically -->
                         <GridView.ItemContainerStyle>
                             <Style TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
-                                <Setter Property="Margin" Value="2" />
+                                <Setter Property="Margin" Value="2,0" />
+                                <Setter Property="VerticalContentAlignment" Value="Stretch" />
                             </Style>
                         </GridView.ItemContainerStyle>
                     </GridView>
                 </StackPanel>
+            </DataTemplate>
+
+            <DataTemplate x:Key="RecentAppTemplate" x:DataType="m:RecentApp">
+                <Grid Width="28" Height="28">
+                    <Border CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Visibility="{x:Bind InitialVisibility, Mode=OneWay}">
+                        <TextBlock Text="{x:Bind Initial}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <Image Source="{x:Bind Icon, Mode=OneWay}" Width="28" Height="28" />
+                </Grid>
             </DataTemplate>
 
             <DataTemplate x:Key="PathRowTemplate" x:DataType="m:PathEntry">
@@ -586,13 +596,14 @@
                                           SizeChanged="PinTiles_SizeChanged" ContainerContentChanging="PinTiles_ContainerContentChanging">
                                     <GridView.ItemsPanel>
                                         <ItemsPanelTemplate>
-                                            <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="3" ItemWidth="128" ItemHeight="92" />
+                                            <ItemsWrapGrid Orientation="Horizontal" MaximumRowsOrColumns="4" ItemWidth="92" ItemHeight="84" />
                                         </ItemsPanelTemplate>
                                     </GridView.ItemsPanel>
-                                    <!-- An even 2 px around each item (the default is 0,0,4,4), so the cells sit symmetrically -->
+                                    <!-- An even 2 px beside each item (the default is 0,0,4,4), so the cells sit symmetrically -->
                                     <GridView.ItemContainerStyle>
                                         <Style TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
-                                            <Setter Property="Margin" Value="2" />
+                                            <Setter Property="Margin" Value="2,0" />
+                                            <Setter Property="VerticalContentAlignment" Value="Stretch" />
                                         </Style>
                                     </GridView.ItemContainerStyle>
                                 </GridView>
@@ -600,12 +611,43 @@
                         </Border>
                     </Grid>
 
-                    <Grid x:Name="RecentHeader" Grid.Row="1" Height="22">
-                        <TextBlock Text="Recent" FontWeight="SemiBold" Margin="4,2,0,0" />
-                        <Button x:Name="ClearRecentButton" Content="Clear Recent…" Click="ClearRecent_Click" HorizontalAlignment="Right"
-                                Height="22" MinHeight="0" Padding="8,0" Margin="0,0,4,0" FontSize="12" CornerRadius="4"
-                                Background="Transparent" BorderThickness="0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    </Grid>
+                    <StackPanel Grid.Row="1">
+                        <!-- The apps used last that aren't pinned: one row, as many as fit -->
+                        <Grid x:Name="RecentAppsRow" Height="32" Margin="0,0,0,8" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="RecentAppsLabel" Text="Recent apps" FontWeight="SemiBold" MinWidth="88" Padding="4,0,0,0" VerticalAlignment="Center" />
+                            <ListView x:Name="RecentAppsList" Grid.Column="1" ItemTemplate="{StaticResource RecentAppTemplate}" Padding="0"
+                                      SelectionMode="None" IsItemClickEnabled="True" ItemClick="RecentApps_ItemClick" AutomationProperties.Name="Recent apps"
+                                      ContextRequested="RecentApps_ContextRequested" ContainerContentChanging="RecentApps_ContainerContentChanging"
+                                      ScrollViewer.HorizontalScrollMode="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                      ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                                <ListView.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <ItemsStackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ListView.ItemsPanel>
+                                <ListView.ItemContainerStyle>
+                                    <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                                        <Setter Property="Width" Value="40" />
+                                        <Setter Property="MinWidth" Value="40" />
+                                        <Setter Property="Height" Value="32" />
+                                        <Setter Property="MinHeight" Value="32" />
+                                        <Setter Property="Padding" Value="0" />
+                                        <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                    </Style>
+                                </ListView.ItemContainerStyle>
+                            </ListView>
+                        </Grid>
+                        <Grid x:Name="RecentHeader" Height="22">
+                            <TextBlock Text="Recent files" FontWeight="SemiBold" Margin="4,2,0,0" />
+                            <Button x:Name="ClearRecentButton" Content="Clear…" AutomationProperties.Name="Clear Recent files" Click="ClearRecent_Click" HorizontalAlignment="Right"
+                                    Height="22" MinHeight="0" Padding="8,0" Margin="0,0,4,0" FontSize="12" CornerRadius="4"
+                                    Background="Transparent" BorderThickness="0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </Grid>
+                    </StackPanel>
                     <TextBlock x:Name="RecentEmpty" Grid.Row="2" Text="Files and folders you open will show here." Margin="4,8,4,0" TextWrapping="Wrap"
                                Visibility="Collapsed" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
 

@@ -447,7 +447,7 @@ public sealed partial class SettingsWindow
         var content = new StackPanel { Spacing = 8 };
         content.Children.Add(new TextBlock
         {
-            Text = "Files and folders inside these folders never show up in Recent or in recent files and folders search.",
+            Text = "Files and folders inside these folders never show up in Recent files or in recent files and folders search.",
             TextWrapping = TextWrapping.Wrap,
         });
         content.Children.Add(list);

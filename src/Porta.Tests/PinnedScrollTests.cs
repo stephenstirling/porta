@@ -44,7 +44,7 @@ public sealed class PinnedScrollTests
     {
         // Ungrouped: four apps and a folder (a folder is one tile); a named group of two; an empty named group.
         var (content, grid) = Layout((false, 5), (true, 2), (true, 0));
-        Assert.Equal(2 * 92 + (36 + 92) + (36 + 44), content);
+        Assert.Equal(2 * 84 + (36 + 84) + (36 + 44), content);
         Assert.False(MenuLayout.PinnedNeedsScroll(content, grid));
 
         var (many, manyGrid) = Layout((false, 9), (true, 9), (true, 6));
@@ -71,7 +71,7 @@ public sealed class PinnedScrollTests
         var section = xaml[xaml.IndexOf("<DataTemplate x:Key=\"PinSectionTemplate\"", StringComparison.Ordinal)..];
         section = section[..section.IndexOf("</DataTemplate>", StringComparison.Ordinal)];
         Assert.Contains("Padding=\"0\" SelectionMode=\"None\"", section); // GridView's default adds 10 px at the bottom
-        Assert.Contains("ItemHeight=\"92\"", section);
+        Assert.Contains("ItemHeight=\"84\"", section);
 
         var code = Source("MenuWindow.xaml.cs");
         Assert.Contains("PinnedScroller.VerticalScrollBarVisibility = MenuLayout.PinnedNeedsScroll(content, grid)", code);

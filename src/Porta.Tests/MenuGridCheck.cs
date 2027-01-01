@@ -56,10 +56,12 @@ internal sealed partial class MenuGridCheck : App
         typeof(SettingsStore).GetField("_folder", Any)!.SetValue(Settings, Folder);
         (Settings.Current.ShowWeather, Settings.Current.ShowRecent, Settings.Current.ShowRecentPreviews, Settings.Current.RecentPictureGrid) = (false, true, true, true);
         MakeRecent();
+        MakeApps();
         typeof(App).GetMethod("BuildMenu", Any)!.Invoke(this, null);
         _menu = (MenuWindow)typeof(App).GetField("_menu", Any)!.GetValue(this)!;
         _root = Part<Grid>("Root");
         await RecentFiles.Warm();
+        typeof(MenuWindow).GetMethod("RebuildPinned", Any)!.Invoke(_menu, null);
         _menu.AppWindow.MoveAndResize(new(0, 0, MenuLayout.MenuWidth, MenuLayout.MenuHeight));
         _menu.AppWindow.Show(false);
         await Task.Delay(800);
@@ -120,7 +122,21 @@ internal sealed partial class MenuGridCheck : App
             if (t.Bottom > window.Bottom + 0.5 && t.Top < window.Bottom) problems.Add("a row is cut off");
         double gap = At(list).Top - tiles.Max(t => t.Bottom);
         if (Math.Abs(gap - MenuLayout.UnderTiles) > 1) problems.Add($"{gap:0.##} between the tiles and the list, not {MenuLayout.UnderTiles}");
-        if (Inside(list).OfType<ListViewItem>().Count() < 2) problems.Add("fewer than two files in the list");
+        if (Inside(list).OfType<ListViewItem>().Count(i => At(i).Bottom <= panel.ActualHeight + 0.5) < 3) problems.Add("fewer than three files in the list");
+
+        // Above: four pins and two, then the recent apps in one row.
+        var pins = Inside(Part<ScrollViewer>("PinnedScroller")).OfType<GridViewItem>().ToList();
+        var pinRows = pins.Select(At).GroupBy(t => Math.Round(t.Top)).OrderBy(g => g.Key).Select(g => g.Count()).ToList();
+        if (!pinRows.SequenceEqual([4, 2])) problems.Add($"pins in rows of {string.Join(" and ", pinRows)}, not 4 and 2");
+        var icons = pins.Select(p => At((FrameworkElement)Inside(p).First(d => d is Grid { Width: 40 })).Top).GroupBy(top => Math.Round(top)).Count();
+        if (icons != 2) problems.Add($"the pins' icons are at {icons} heights, not 2");
+        foreach (var name in pins.SelectMany(Inside).OfType<TextBlock>().Where(t => t.IsTextTrimmed)) problems.Add($"the name {name.Text} is cut off");
+        var (row, appList) = (At(Part<Grid>("RecentAppsRow")), Part<ListView>("RecentAppsList"));
+        var apps = Enumerable.Range(0, appList.Items.Count).Select(appList.ContainerFromIndex).OfType<ListViewItem>().Select(At).ToList(); // not the spare ones Windows keeps
+        int fit = MenuLayout.RecentAppsThatFit(panel.ActualWidth, 0);
+        if (apps.Count != fit || fit < 6) problems.Add($"{apps.Count} recent apps where {fit} fit");
+        if (apps.Any(a => a.Right > panel.ActualWidth + 0.5 || Math.Abs(a.Top - row.Top) > 0.5 || a.Bottom > row.Bottom + 0.5)) problems.Add("a recent app is cut off");
+        if (pins.Count > 0 && row.Top < pins.Max(p => At(p).Bottom) || row.Bottom > At(Part<Grid>("RecentHeader")).Top + 0.5) problems.Add("the recent apps overlap something");
         foreach (var v in Inside(panel).OfType<ScrollViewer>().Where(v => v.ScrollableHeight > 0.5 || v.ScrollableWidth > 0.5)) problems.Add($"{v.Name} scrolls");
         return problems;
     }
@@ -133,6 +149,26 @@ internal sealed partial class MenuGridCheck : App
             yield return child;
             foreach (var deeper in Inside(child)) yield return deeper;
         }
+    }
+
+    /// <summary>Sixteen made-up apps: six pinned, and all of them used.</summary>
+    private static void MakeApps()
+    {
+        string[] names = ["File Explorer", "Notes", "Visual Code Workshop", "Spreadsheets", "Photo Album", "Terminal", "Mail", "Calendar",
+            "Music", "Maps", "Calculator", "Paint", "Recorder", "Clock", "Camera", "Chess"];
+        var byId = (Dictionary<string, AppEntry>)typeof(AppCatalog).GetField("_byId", Any)!.GetValue(Catalog)!;
+        var used = new Dictionary<string, AppUsage.Entry>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in names)
+        {
+            var app = new AppEntry { Name = name, Id = "Sample." + name.Replace(" ", "") };
+            Catalog.Apps.Add(byId[app.Id] = app);
+            used[app.Id] = new AppUsage.Entry { Count = 1, LastUsed = DateTimeOffset.UtcNow.AddMinutes(-used.Count) };
+        }
+        typeof(AppCatalog).GetProperty(nameof(AppCatalog.IsLoaded))!.SetValue(Catalog, true);
+        typeof(AppUsage).GetField("_entries", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, used);
+        RecentApps.Hidden = new RecentHidden(Path.Combine(Folder, "recent-apps-hidden.json"));
+        Settings.ActiveProfile.Pins.Clear();
+        Settings.ActiveProfile.Pins.AddRange(Catalog.Apps.Take(6).Select(a => new PinItem { Kind = "App", AppId = a.Id }));
     }
 
     /// <summary>Ten pictures in folders of their own, and six other files, with shortcuts as Windows makes them.</summary>

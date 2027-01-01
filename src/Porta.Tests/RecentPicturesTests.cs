@@ -73,10 +73,11 @@ public sealed class RecentPicturesTests
     [InlineData(328, 6, 8, 2, 4)]
     [InlineData(328, 4, 8, 1, 6)]   // one row when that holds them all
     [InlineData(328, 0, 8, 0, 8)]   // no pictures: as before
-    [InlineData(236, 8, 8, 2, 2)]
-    [InlineData(200, 8, 8, 1, 3)]   // two rows would leave one file
+    [InlineData(289, 8, 8, 2, 3)]   // two rows of pins and the recent apps above
+    [InlineData(236, 8, 8, 1, 4)]   // two rows would leave fewer than three files
+    [InlineData(200, 8, 8, 1, 3)]   // three rows of pins
     [InlineData(200, 8, 1, 2, 1)]   // but there is only one
-    [InlineData(120, 8, 8, 1, 1)]   // the least Recent ever gets: still a file below
+    [InlineData(120, 8, 8, 0, 3)]   // the least Recent ever gets: everything in the list
     [InlineData(328, 8, 0, 2, 4)]   // only pictures
     public void The_grid_takes_up_to_two_rows_and_leaves_room_for_the_list(double space, int tiles, int files, int tileRows, int listRows) =>
         Assert.Equal((tileRows, listRows), MenuLayout.SplitRecent(space, tiles, files));
@@ -90,8 +91,7 @@ public sealed class RecentPicturesTests
                 {
                     var (tileRows, listRows) = MenuLayout.SplitRecent(space, tiles, files);
                     Assert.True(MenuLayout.TilesHeight(tileRows) + listRows * MenuLayout.RecentRowHeight <= space);
-                    if (files > 0) Assert.True(listRows > 0);
-                    if (tiles > 0) Assert.True(tileRows > 0);
+                    Assert.True(listRows >= Math.Min(files, 3));
                 }
     }
 

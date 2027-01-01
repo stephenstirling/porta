@@ -173,12 +173,17 @@ The app icon is the Keyhole (`Assets/Porta.ico`, with the source in `Assets/Port
 - Search that forgives: initials ("vsc"), letters in order ("phts"), words in any order ("code visual"), letters without
   their accents ("pokemon" finds Pokémon) and one typo all match. Apps you open often from Porta rank higher (counted in
   `%LOCALAPPDATA%\Porta\usage.json`, on this PC only). Arrow keys and Enter work.
-- **Recent**: right-click an item (or press Shift+F10) to open it, show it in its folder, copy its path, remove it from Recent, or hide
-  its folder. "Clear Recent…" empties the list. This only hides items in Porta, in Recent and in search: your files and Windows' own
+- **Recent files**: right-click an item (or press Shift+F10) to open it, show it in its folder, copy its path, remove it from the list, or hide
+  its folder. "Clear…" empties the list. This only hides items in Porta, here and in search: your files and Windows' own
   recent list stay as they are, and an item comes back when you open it again. What is hidden is kept in
   `%LOCALAPPDATA%\Porta\recent-hidden.json` on this PC only, and isn't part of settings backups.
+- **Recent apps** (`ShowRecentApps`, on by default, Settings > Menu > "Show recent apps"): a row of the apps you opened last that aren't
+  pinned or hidden from All apps. Right-click one to pin it or to remove it from the row until you open it again. Porta uses its own
+  record (`usage.json`), and, only while "track app launches" is on in Windows' privacy settings, also reads when Windows saw each app
+  opened from the taskbar, the desktop or File Explorer. It never changes that record or that setting. Removed apps are kept in
+  `%LOCALAPPDATA%\Porta\recent-apps-hidden.json`. All of it stays on this PC, and isn't part of settings backups.
 - Folder shortcuts, Windows Settings, Run, Lock, and a power menu (Sleep, Sign out, Restart, Shut down).
-- **Recent pictures** (Settings > Menu > "Recent as"): pictures and videos show as a grid above the list, up to two rows. Three or more
+- **Recent pictures** (Settings > Menu > "Recent files as"): pictures and videos show as a grid above the list, up to two rows. Three or more
   from one folder, each opened within five minutes of the one before, share a tile that opens the folder. Windows makes the small
   pictures on this PC; nothing is sent anywhere. "List only" keeps everything in one list, and "Small icons, no previews" reads no
   file for a preview.

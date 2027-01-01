@@ -34,6 +34,9 @@ public static class AppUsage
         Save();
     }
 
+    /// <summary>When it was last opened from Porta; null when it never was.</summary>
+    public static DateTime? LastUsed(string appId) => Entries.TryGetValue(appId, out var e) ? e.LastUsed.UtcDateTime : null;
+
     public static int Boost(string appId) =>
         Entries.TryGetValue(appId, out var e) ? Boost(e, DateTimeOffset.UtcNow) : 0;
 

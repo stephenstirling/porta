@@ -24,6 +24,7 @@ public sealed partial class MenuWindow
         {
             (tiles, files) = RecentFiles.LoadWithPictures(_recentRows, s.ExcludedFolders, RecentHidden.Current);
             var (tileRows, listRows) = MenuLayout.SplitRecent(_recentSpace, tiles.Count, files.Count);
+            if (tileRows == 0 && tiles.Count > 0) (tiles, files) = ([], RecentFiles.Load(_recentRows, s.ExcludedFolders, RecentHidden.Current));
             tiles = tiles.Take(tileRows * RecentPictures.Columns).ToList();
             files = files.Take(listRows).ToList();
         }
@@ -157,10 +158,10 @@ public sealed partial class MenuWindow
             Add("Copy path", "\uE8C8", "Ctrl+Shift+C", () => CopyRecent(item));
         }
         menu.Items.Add(new MenuFlyoutSeparator());
-        Add(item.IsSession ? $"Remove these {item.Session.Count} from Recent" : "Remove from Recent", "\uE711", "",
+        Add(item.IsSession ? $"Remove these {item.Session.Count} from Recent files" : "Remove from Recent files", "\uE711", "",
             () => HideFromRecent(item, () => RecentHidden.Current.Remove(item.IsSession ? item.Session.Select(p => p.TargetPath) : [item.TargetPath], DateTime.UtcNow)));
         if (item.FolderToHide is { } folder)
-            Add($"Hide this folder from Recent ({RecentItem.FolderName(folder)})", "\uED1A", "", () => HideFromRecent(item, () => ExcludeFolder(folder)));
+            Add($"Hide this folder from Recent files ({RecentItem.FolderName(folder)})", "\uED1A", "", () => HideFromRecent(item, () => ExcludeFolder(folder)));
         return menu;
     }
 
@@ -233,9 +234,9 @@ public sealed partial class MenuWindow
         _confirmDialog = new ContentDialog
         {
             XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
-            Title = "Clear Recent?",
+            Title = "Clear Recent files?",
             Content = "This empties the list in Porta. Your files and Windows' own recent list stay as they are. An item comes back when you open it again.",
-            PrimaryButtonText = "Clear Recent",
+            PrimaryButtonText = "Clear Recent files",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Close,
         };
