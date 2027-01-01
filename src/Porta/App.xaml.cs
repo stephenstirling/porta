@@ -36,6 +36,8 @@ public partial class App : Application
         // Porta lives in the background; hiding the menu must not quit the app.
         DispatcherShutdownMode = DispatcherShutdownMode.OnExplicitShutdown;
         UnhandledException += OnUnhandledException;
+        // An error on a background thread ends Porta whatever is done here; at least porta.log says why.
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Write("unexpected error in the background, Porta is closing: " + e.ExceptionObject);
     }
 
     /// <summary>
@@ -98,7 +100,9 @@ public partial class App : Application
         // The sign-in task starts Porta before Explorer: no taskbar to put an icon in yet, and no complete app list.
         await TaskbarReadyAsync();
         // The app list is read on its own thread, so it starts now and the rest is done meanwhile.
+        // First in line: Quick access, read next by the same thread, can hold folders on a sleeping network drive.
         var apps = Catalog.LoadAsync();
+        LaterStep("recent files for search", () => { if (Settings.Current.SearchRecentFiles) RecentItems.Enable(); });
         Task recentRead = Task.CompletedTask;
         if (Settings.Current is { ShowRecent: true, ShowRecentPreviews: true, RecentPictureGrid: true }) recentRead = RecentFiles.Warm();
         LaterStep("recent pictures", () => _menu!.WatchRecent(recentRead));
@@ -170,6 +174,7 @@ public partial class App : Application
         Interop.Native.GetCursorPos(out var pointer);
         Icons = new IconLoader(UiDispatcher, Interop.Native.ScaleAtPoint(pointer));
         Icons.ScaleChanged += () => { if (Catalog.IsLoaded) Catalog.RequestIcons(); };
+        Catalog.Preload(PinCache.Current.Read());
         _menu = new MenuWindow();
     }
 

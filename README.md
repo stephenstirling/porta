@@ -182,6 +182,8 @@ The app icon is the Keyhole (`Assets/Porta.ico`, with the source in `Assets/Port
   record (`usage.json`), and, only while "track app launches" is on in Windows' privacy settings, also reads when Windows saw each app
   opened from the taskbar, the desktop or File Explorer. It never changes that record or that setting. Removed apps are kept in
   `%LOCALAPPDATA%\Porta\recent-apps-hidden.json`. All of it stays on this PC, and isn't part of settings backups.
+- **Ready at once:** the names and icons of your pinned and recent apps are also kept in `%LOCALAPPDATA%\Porta\pins-cache.json`, on this PC
+  only, so they show right after a start, before Windows has listed the installed apps.
 - Folder shortcuts, Windows Settings, Run, Lock, and a power menu (Sleep, Sign out, Restart, Shut down).
 - **Recent pictures** (Settings > Menu > "Recent files as"): pictures and videos show as a grid above the list, up to two rows. Three or more
   from one folder, each opened within five minutes of the one before, share a tile that opens the folder. Windows makes the small

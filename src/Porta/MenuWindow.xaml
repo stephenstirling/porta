@@ -578,6 +578,8 @@
                         <ItemsControl x:Name="PinnedSections" ItemTemplate="{StaticResource PinSectionTemplate}"
                                       XYFocusKeyboardNavigation="Enabled" AutomationProperties.Name="Pinned" />
                     </ScrollViewer>
+                    <TextBlock x:Name="PinsLoading" Text="Loading your apps…" Visibility="Collapsed" Margin="8,8,0,0" FontSize="13"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" IsHitTestVisible="False" />
 
                     <!-- An open folder, over the grid and Recent, with its name editable at the top. Click outside it or press
                          Esc to close it; drag an app onto the dimmed area around it to take it out of the folder. -->

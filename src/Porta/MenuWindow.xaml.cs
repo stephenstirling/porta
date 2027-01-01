@@ -145,7 +145,6 @@ public sealed partial class MenuWindow : Window
         TypedList.ItemsSource = _typed;
         InsideList.ItemsSource = _inside;
         ArchiveList.ItemsSource = _archives;
-        if (App.Settings.Current.SearchRecentFiles) RecentItems.Enable();
         RecentItems.Loaded += () => DispatcherQueue.TryEnqueue(RefreshPathRows); // the list was rebuilt: show new matches
         QuickList.ItemsSource = _quick;
         WebList.ItemsSource = _web;
@@ -155,6 +154,7 @@ public sealed partial class MenuWindow : Window
         _ = LoadAccountAsync();
 
         App.Catalog.Loaded += OnCatalogLoaded;
+        ShowSavedPins();
         App.Settings.Restored += () => DispatcherQueue.TryEnqueue(() =>
         {
             RebuildPinned();
@@ -484,7 +484,10 @@ public sealed partial class MenuWindow : Window
     private void OnCatalogLoaded()
     {
         bool firstStart = App.Settings.EnsureStarterPins(App.Catalog);
-        RebuildPinned();
+        if (!PinsAreShown()) RebuildPinned(); // otherwise left alone: the menu may be open
+        else RefreshRecentApps();
+        ShowPinsLoading();
+        SavePinsSoon();
         if (firstStart) _ = OfferWindowsPinsAsync();
 
         RebuildAllApps();
@@ -554,7 +557,9 @@ public sealed partial class MenuWindow : Window
             else HideFolder(); // it was ungrouped, or turned back into its last app
         }
         RefreshRecentApps(); // without what is pinned now
+        ShowPinsLoading();
         UpdatePinnedAndRecentSplit();
+        SavePinsSoon();
     }
 
     /// <summary>The tile for a pin: an installed app, or a folder with at least one installed app.</summary>
@@ -1037,6 +1042,7 @@ public sealed partial class MenuWindow : Window
                       + (showRecent ? RecentHeaderHeight : 0)
                       + PinnedNotices.ActualHeight;
         var content = MenuLayout.PinnedContentHeight(_sections.Select(s => (s.Header is not null, s.Tiles.Count)));
+        if (PinsLoading.Visibility == Visibility.Visible) content = Math.Max(content, MenuLayout.PinnedCellHeight);
         var (grid, rows) = MenuLayout.SplitPinnedContentAndRecent(PinnedPanel.ActualHeight - used, content, showRecent);
         PinnedScroller.Height = grid;
         // The scroll bar only when the pins really don't fit; otherwise none at all, not even a thin one.

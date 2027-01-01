@@ -17,14 +17,15 @@ public sealed partial class MenuWindow
     private void RefreshRecentApps()
     {
         List<AppEntry> apps = [];
-        if (App.Settings.Current.ShowRecentApps && App.Catalog.IsLoaded)
-            apps = RecentApps.Pick(App.Catalog.Apps, AppUsage.LastUsed, RecentApps.ReadWindows(),
+        if (App.Settings.Current.ShowRecentApps)
+            apps = RecentApps.Pick(App.Catalog.Known, AppUsage.LastUsed, RecentApps.ReadWindows(),
                 id => App.Settings.IsPinned(id) || App.Settings.IsHidden(id), RecentApps.Hidden, MenuLayout.RecentAppsThatFit(PinnedPanel.ActualWidth, RecentAppsLabel.ActualWidth));
 
         if (!apps.SequenceEqual(_recentApps.Select(a => a.App)))
         {
             _recentApps.Clear();
             foreach (var app in apps) _recentApps.Add(RecentAppFor(app));
+            SavePinsSoon();
         }
         var shown = apps.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (RecentAppsRow.Visibility == shown) return;

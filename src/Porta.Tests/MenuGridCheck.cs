@@ -61,7 +61,7 @@ internal sealed partial class MenuGridCheck : App
         _menu = (MenuWindow)typeof(App).GetField("_menu", Any)!.GetValue(this)!;
         _root = Part<Grid>("Root");
         await RecentFiles.Warm();
-        typeof(MenuWindow).GetMethod("RebuildPinned", Any)!.Invoke(_menu, null);
+        await BeforeTheListIsRead();
         _menu.AppWindow.MoveAndResize(new(0, 0, MenuLayout.MenuWidth, MenuLayout.MenuHeight));
         _menu.AppWindow.Show(false);
         await Task.Delay(800);
@@ -86,6 +86,51 @@ internal sealed partial class MenuGridCheck : App
             typeof(MenuWindow).GetMethod("RefreshRecent", Any)!.Invoke(_menu, null);
             await Look($"{narrower} narrower");
         }
+
+        // A file is opened while Porta runs: Windows adds its shortcut, and tells Porta on another thread. An error there ends Porta.
+        typeof(MenuWindow).GetMethod("WatchRecent", Any)!.Invoke(_menu, [Task.CompletedTask]);
+        for (int i = 0; i < 10; i++)
+        {
+            File.WriteAllText(Path.Combine(RecentFiles.Folder, $"Opened now {i}.txt.lnk"), "x");
+            await Task.Delay(150);
+        }
+    }
+
+    /// <summary>The menu right after a start: Windows hasn't listed the apps, and only the cache knows the pins.</summary>
+    private async Task BeforeTheListIsRead()
+    {
+        _menu.AppWindow.MoveAndResize(new(0, 0, MenuLayout.MenuWidth, MenuLayout.MenuHeight));
+        _menu.AppWindow.Show(false);
+        await Task.Delay(300);
+        var sections = Part<System.Collections.ObjectModel.ObservableCollection<PinSection>>("_sections");
+        List<PinTile> Tiles() => sections.SelectMany(s => s.Tiles).ToList();
+        var saved = Tiles();
+        if (Catalog.IsLoaded) Say("the app list was there already, so this shows nothing");
+        if (!saved.Select(t => t.Name).SequenceEqual(Names.Take(5))) Say("before the app list: pins " + string.Join(", ", saved.Select(t => t.Name)));
+        if (saved.Count > 0 && saved[0].App?.Icon is null) Say("before the app list: a pin without its saved icon");
+        var loading = Part<TextBlock>("PinsLoading");
+        if (loading.Visibility == Visibility.Visible) Say("it says the apps are loading while pins show");
+        if (!Part<System.Collections.ObjectModel.ObservableCollection<RecentApp>>("_recentApps").Any(a => a.Name == "Maps")) Say("before the app list: the saved recent app is missing");
+
+        // No pin known yet: it says so, and the line has room.
+        var pins = Settings.ActiveProfile.Pins.ToList();
+        Settings.ActiveProfile.Pins.Clear();
+        Settings.ActiveProfile.Pins.Add(new PinItem { Kind = "App", AppId = "Sample.Unknown" });
+        typeof(MenuWindow).GetMethod("RebuildPinned", Any)!.Invoke(_menu, null);
+        _root.UpdateLayout();
+        if (loading.Visibility != Visibility.Visible || Part<ScrollViewer>("PinnedScroller").ActualHeight < loading.ActualHeight) Say("an empty Pinned says nothing while the apps load");
+        Settings.ActiveProfile.Pins.Clear();
+        Settings.ActiveProfile.Pins.AddRange(pins);
+        typeof(MenuWindow).GetMethod("RebuildPinned", Any)!.Invoke(_menu, null);
+
+        // The list arrives, with the sixth pin: the apps that were showing keep their icons.
+        saved = Tiles();
+        Catalog.Use(Names.Select(n => new AppEntry { Name = n, Id = IdOf(n) }));
+        var after = Tiles();
+        if (!after.Select(t => t.Name).SequenceEqual(Names.Take(6))) Say("after the app list: pins " + string.Join(", ", after.Select(t => t.Name)));
+        if (saved.Zip(after).Any(t => t.First.App != t.Second.App)) Say("the app list replaced pins that were showing");
+        if (!Settings.ActiveProfile.Pins.SequenceEqual(pins)) Say("the pins in the settings changed");
+        if (loading.Visibility == Visibility.Visible) Say("it still says the apps are loading");
     }
 
     private async Task Look(string at)
@@ -151,24 +196,22 @@ internal sealed partial class MenuGridCheck : App
         }
     }
 
-    /// <summary>Sixteen made-up apps: six pinned, and all of them used.</summary>
+    private static readonly string[] Names = ["File Explorer", "Notes", "Visual Code Workshop", "Spreadsheets", "Photo Album", "Terminal", "Mail", "Calendar",
+        "Music", "Maps", "Calculator", "Paint", "Recorder", "Clock", "Camera", "Chess"];
+    private static string IdOf(string name) => "Sample." + name.Replace(" ", "");
+
+    /// <summary>Sixteen made-up apps, all of them used. Six are pinned; the cache of the last start knows five of them and a recent one.</summary>
     private static void MakeApps()
     {
-        string[] names = ["File Explorer", "Notes", "Visual Code Workshop", "Spreadsheets", "Photo Album", "Terminal", "Mail", "Calendar",
-            "Music", "Maps", "Calculator", "Paint", "Recorder", "Clock", "Camera", "Chess"];
-        var byId = (Dictionary<string, AppEntry>)typeof(AppCatalog).GetField("_byId", Any)!.GetValue(Catalog)!;
-        var used = new Dictionary<string, AppUsage.Entry>(StringComparer.OrdinalIgnoreCase);
-        foreach (var name in names)
-        {
-            var app = new AppEntry { Name = name, Id = "Sample." + name.Replace(" ", "") };
-            Catalog.Apps.Add(byId[app.Id] = app);
-            used[app.Id] = new AppUsage.Entry { Count = 1, LastUsed = DateTimeOffset.UtcNow.AddMinutes(-used.Count) };
-        }
-        typeof(AppCatalog).GetProperty(nameof(AppCatalog.IsLoaded))!.SetValue(Catalog, true);
+        var used = Names.Select((name, i) => (name, i)).ToDictionary(n => IdOf(n.name),
+            n => new AppUsage.Entry { Count = 1, LastUsed = DateTimeOffset.UtcNow.AddMinutes(-n.i) }, StringComparer.OrdinalIgnoreCase);
         typeof(AppUsage).GetField("_entries", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, used);
         RecentApps.Hidden = new RecentHidden(Path.Combine(Folder, "recent-apps-hidden.json"));
+        Settings.Current.FirstRunDone = true;
         Settings.ActiveProfile.Pins.Clear();
-        Settings.ActiveProfile.Pins.AddRange(Catalog.Apps.Take(6).Select(a => new PinItem { Kind = "App", AppId = a.Id }));
+        Settings.ActiveProfile.Pins.AddRange(Names.Take(6).Select(n => new PinItem { Kind = "App", AppId = IdOf(n) }));
+        PinCache.Current = new PinCache(Path.Combine(Folder, "pins-cache.json"));
+        PinCache.Current.Write(Names.Take(5).Append("Maps").Select(n => (IdOf(n), n, (ShellIcons.Pixels?)new ShellIcons.Pixels(Enumerable.Repeat((byte)200, 40 * 40 * 4).ToArray(), 40, 40))));
     }
 
     /// <summary>Ten pictures in folders of their own, and six other files, with shortcuts as Windows makes them.</summary>

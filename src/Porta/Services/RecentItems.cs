@@ -209,7 +209,7 @@ public static class RecentItems
         lock (Gate) { pinned = _pinned; dirty = _pinnedDirty; }
         if (dirty)
         {
-            pinned = Sta.Shell(ReadPinnedFolders).GetAwaiter().GetResult(); // already off the UI thread
+            pinned = Sta.Shell(() => ReadPinnedFolders(drives), nameof(ReadPinnedFolders)).GetAwaiter().GetResult(); // already off the UI thread
             lock (Gate) { _pinned = pinned; _pinnedDirty = false; }
         }
         foreach (var (name, path) in pinned)
@@ -329,7 +329,7 @@ public static class RecentItems
     /// Folders the user pinned to Explorer's Quick access: the shell marks them with System.Home.IsPinned, which does
     /// not depend on the Windows language. Frequent (unpinned) items are ignored.
     /// </summary>
-    private static List<(string Name, string Path)> ReadPinnedFolders()
+    private static List<(string Name, string Path)> ReadPinnedFolders(Dictionary<string, bool> drives)
     {
         var pinned = new List<(string, string)>();
         try
@@ -348,10 +348,12 @@ public static class RecentItems
                     dynamic item = items.Item(i);
                     try
                     {
-                        if (!Convert.ToBoolean(item.ExtendedProperty("System.Home.IsPinned")) || !Convert.ToBoolean(item.IsFolder)) continue;
+                        // The path comes first: asking anything more about an item on a sleeping network drive waits for that drive.
                         string path = item.Path;
+                        if (string.IsNullOrWhiteSpace(path) || !DriveUsable(path, drives)) continue;
+                        if (!Convert.ToBoolean(item.ExtendedProperty("System.Home.IsPinned")) || !Convert.ToBoolean(item.IsFolder)) continue;
                         string name = item.Name;
-                        if (!string.IsNullOrWhiteSpace(path) && Path.IsPathRooted(path)) pinned.Add((name, path));
+                        if (Path.IsPathRooted(path)) pinned.Add((name, path));
                     }
                     catch (Exception ex) when (ex is COMException or FormatException or InvalidCastException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) { }
                     finally { if (Marshal.IsComObject(item)) Marshal.ReleaseComObject(item); }
