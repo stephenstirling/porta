@@ -74,7 +74,9 @@ public sealed partial class MenuWindow
         (soon.Interval, soon.IsRepeating) = (TimeSpan.FromSeconds(2), false);
         soon.Tick += (_, _) => PrepareRecent();
         _recentWatcher = new FileSystemWatcher(RecentFiles.Folder, "*.lnk") { NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite };
-        FileSystemEventHandler changed = (_, _) => DispatcherQueue.TryEnqueue(soon.Start);
+        // Not TryEnqueue(soon.Start): a method of a Windows object is passed on as that object, which isn't a callback. That
+        // throws here, on the watcher's own thread, and ends Porta.
+        FileSystemEventHandler changed = (_, _) => DispatcherQueue.TryEnqueue(() => soon.Start());
         _recentWatcher.Created += changed;
         _recentWatcher.Changed += changed;
         _recentWatcher.EnableRaisingEvents = true;
