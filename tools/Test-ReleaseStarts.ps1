@@ -1,6 +1,6 @@
 <#
   Smoke test for a release build: starts Porta.exe and refuses the build when it doesn't keep running.
-  Used by the release workflow before anything is published.
+  Used by the release workflow before anything is published, and on every pull request.
 
   Fails when:
     - Porta stops within -Seconds of starting (a crash, or it quit because its window couldn't be built);

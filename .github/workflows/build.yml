@@ -25,3 +25,8 @@ jobs:
       # Same publish as the release, so a problem there shows up here first.
       - name: Publish (self-contained, win-x64)
         run: dotnet publish src/Porta -c Release -r win-x64 --self-contained true -o "${{ runner.temp }}/porta-build"
+
+      # The release's own check: Porta keeps running, closes on --quit, and starts again after a crash.
+      - name: Check that it starts, closes and starts again after a crash
+        shell: pwsh
+        run: ./tools/Test-ReleaseStarts.ps1 -ExePath (Join-Path $env:RUNNER_TEMP "porta-build/Porta.exe") -Seconds 15
