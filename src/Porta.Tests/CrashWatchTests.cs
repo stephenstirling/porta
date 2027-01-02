@@ -95,6 +95,69 @@ public sealed class CrashWatchTests
         Assert.True(program.IndexOf("WinKey.Take(", StringComparison.Ordinal) < program.IndexOf("CrashWatch.Start(args)", StringComparison.Ordinal)); // the Win key first
         Assert.Contains("{StartupRegistration.StartupSwitch} {RestartedSwitch} ", Source(Path.Combine("Services", "CrashWatch.cs")));
         Assert.Contains("CrashWatch.Stop(); // Exit means exit\n        Exit();", Source("App.xaml.cs"));
-        Assert.Contains("CrashWatch.StopWaiting();", Source("Cli.cs"));
+        // Whoever comes second sees the other: --quit sets the signal and then looks for Porta; a restarted Porta is seen and then looks at the signal.
+        var quit = Source("Cli.cs")[Source("Cli.cs").IndexOf("private static int Quit()", StringComparison.Ordinal)..];
+        Assert.True(quit.IndexOf("CrashWatch.StopWaiting();", StringComparison.Ordinal) < quit.IndexOf("TryOpenExisting(", StringComparison.Ordinal));
+        int claim = program.IndexOf("Cli.Claim()", StringComparison.Ordinal), stopped = program.IndexOf("if (restarted && Services.CrashWatch.Stopped()) return 0;", StringComparison.Ordinal);
+        Assert.True(claim > 0 && claim < stopped && stopped < program.IndexOf("WinKey.Take(", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Never_an_older_version_than_the_one_Integra_has_installed()
+    {
+        const string Apps = @"C:\Sample\Integra\Apps\porta\", Old = Apps + @"1.0.0\Porta.exe", New = Apps + @"1.1.0\Porta.exe";
+        int waits = 0;
+        string? Start(string exe, params string?[] list) { waits = 0; return StartupRegistration.CopyToStart(exe, Apps, () => list[Math.Min(waits, list.Length - 1)], () => waits++); }
+        Assert.Equal(Old, Start(Old, Old));
+        Assert.Equal(New, Start(Old, New));
+        Assert.Equal(New, Start(Old, null, null, New)); // the list was being written
+        Assert.Equal(2, waits);
+        Assert.Null(Start(Old, [null]));                // not known: rather none than an old one
+        Assert.Equal(@"C:\Sample\Porta\Porta.exe", Start(@"C:\Sample\Porta\Porta.exe", [null])); // unzipped by hand
+    }
+
+    [Fact]
+    public void Handing_over_to_another_version_ends_the_watcher()
+    {
+        using var never = new ManualResetEvent(false);
+        var crashed = Ends(Crash);
+        _ = crashed.SafeHandle;
+        int asked = 0;
+        CrashWatch.Watch(crashed, never, () => { asked++; return null; }, () => false, _ => { }, TimeSpan.Zero, () => default);
+        Assert.Equal(1, asked);
+    }
+
+    [Fact]
+    public void Settings_and_pins_survive_a_crash_while_saving_and_a_file_in_use()
+    {
+        var folder = Directory.CreateTempSubdirectory("porta-settings-").FullName;
+        try
+        {
+            var store = new SettingsStore(folder);
+            store.Load();
+            store.Current.FirstRunDone = true;
+            store.Pin("sample.app");
+            var file = Path.Combine(folder, "settings.json");
+            var saved = File.ReadAllText(file);
+
+            File.WriteAllText(file + ".tmp", saved[..40]); // crashed halfway through the next save
+            var after = new SettingsStore(folder);
+            after.Load();
+            Assert.True(after.IsPinned("sample.app"));
+
+            using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                using var release = new Timer(_ => held.Dispose(), null, 500, Timeout.Infinite); // in use for a moment
+                var patient = new SettingsStore(folder);
+                patient.Load();
+                Assert.True(patient.IsPinned("sample.app"));
+            }
+
+            using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None)) // and for longer: rather no Porta than one with the defaults
+                Assert.Throws<IOException>(new SettingsStore(folder).Load);
+            Assert.Equal(saved, File.ReadAllText(file)); // not replaced by the defaults
+            Assert.False(File.Exists(file + ".damaged"));
+        }
+        finally { Directory.Delete(folder, recursive: true); }
     }
 }

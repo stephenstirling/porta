@@ -108,7 +108,7 @@ Both the Win key and the Start button work through a Windows "hook" that only ex
 crashes (even if you end it in Task Manager), Windows removes the hook by itself and the normal Start menu is back.**
 Ctrl+Esc isn't taken over: it still opens the Windows Start menu.
 
-**If Porta closes unexpectedly** (a crash), it starts itself again within a few seconds, at most three times in ten minutes, and
+**If Porta closes unexpectedly** (a crash), it starts itself again within a few seconds, at most three times in ten minutes, always as the version Integra has installed, and
 writes why to `porta.log`. A second, small `Porta.exe` in Task Manager waits for that. It never does this after **Exit Porta**,
 `Porta.exe --quit`, or when you end Porta in Task Manager: then Porta stays closed and the normal Windows Start menu is back. To start
 Porta again: open Integra and click **Open** on Porta, or run `Porta.exe` from its folder (`%LocalAppData%\Integra\Apps\porta\<version>`).

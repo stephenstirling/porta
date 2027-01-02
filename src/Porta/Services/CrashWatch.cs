@@ -31,7 +31,7 @@ public static class CrashWatch
     /// <summary>Has this copy watched: by the watcher that started it again, or by a new one.</summary>
     public static void Start(string[] args)
     {
-        _stop = new EventWaitHandle(false, EventResetMode.ManualReset, StopName);
+        _stop ??= new EventWaitHandle(false, EventResetMode.ManualReset, StopName);
         if (Id(args, RestartedSwitch) is { } id && Find(id) is { } known)
         {
             _watcher = Task.FromResult<Process?>(known);
@@ -57,7 +57,18 @@ public static class CrashWatch
         catch (Exception ex) when (ex is AggregateException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
     }
 
-    /// <summary>For --quit while no Porta runs: one that is about to start again doesn't.</summary>
+    /// <summary>
+    /// For a restarted Porta, after <see cref="Cli.Claim"/>: --quit came while it was starting. The watcher holds the signal as long
+    /// as it lives, so no signal means it was stopped too. Together with the order in --quit, one of the two always sees the other.
+    /// </summary>
+    public static bool Stopped()
+    {
+        if (!EventWaitHandle.TryOpenExisting(StopName, out var stop)) return true;
+        _stop = stop;
+        return stop.WaitOne(0);
+    }
+
+    /// <summary>For --quit: Porta doesn't start again, whether it runs, has just crashed or is starting again.</summary>
     public static void StopWaiting()
     {
         if (!EventWaitHandle.TryOpenExisting(StopName, out var stop)) return;
@@ -73,17 +84,32 @@ public static class CrashWatch
         if (Id(args, WatchSwitch) is not { } id || Find(id) is not { } porta) return 0;
         if (!EventWaitHandle.TryOpenExisting(StopName, out var stop)) return 0; // gone already
         using (stop)
-            Watch(porta, stop, () => Launch(StartupRegistration.IntegraCurrentCopy() ?? Environment.ProcessPath!,
-                    $"{StartupRegistration.StartupSwitch} {RestartedSwitch} {Environment.ProcessId}"),
+            Watch(porta, stop, StartAgain,
                 () => Cli.IsRunning() || GetSystemMetrics(ShuttingDown) != 0, Log.Write, Pause, () => TimeSpan.FromMilliseconds(Environment.TickCount64));
         return 0;
     }
 
+    /// <summary>Starts this version again. When Integra has another one by now, that starts instead, with a watcher of its own, and this one is done (null).</summary>
+    private static Process? StartAgain()
+    {
+        var exe = Environment.ProcessPath!;
+        if (StartupRegistration.CopyToStart(exe) is not { } copy)
+        {
+            Log.Write("Porta isn't started again: Integra's list doesn't say which version is installed");
+            return null;
+        }
+        if (copy.Equals(Path.GetFullPath(exe), StringComparison.OrdinalIgnoreCase))
+            return Launch(copy, $"{StartupRegistration.StartupSwitch} {RestartedSwitch} {Environment.ProcessId}");
+        Log.Write("Integra has installed another version: starting that one");
+        Launch(copy, StartupRegistration.StartupSwitch).Dispose();
+        return null;
+    }
+
     /// <param name="stop">Set when Porta closes on purpose.</param>
-    /// <param name="start">Starts Porta again.</param>
+    /// <param name="start">Starts Porta again; null when there is nothing more to watch.</param>
     /// <param name="leaveIt">After the pause: another Porta runs, or Windows is shutting down.</param>
     /// <param name="clock">Only goes forward.</param>
-    public static void Watch(Process porta, WaitHandle stop, Func<Process> start, Func<bool> leaveIt, Action<string> log, TimeSpan pause, Func<TimeSpan> clock)
+    public static void Watch(Process porta, WaitHandle stop, Func<Process?> start, Func<bool> leaveIt, Action<string> log, TimeSpan pause, Func<TimeSpan> clock)
     {
         var restarts = new Queue<TimeSpan>();
         while (true)
@@ -110,7 +136,11 @@ public static class CrashWatch
             log($"Porta closed unexpectedly: {Reason(code)}. Starting it again ({restarts.Count + 1} of {MaxRestarts} in {Window.TotalMinutes:0} minutes)");
             if (stop.WaitOne(pause) || leaveIt()) return;
             restarts.Enqueue(clock());
-            try { porta = start(); }
+            try
+            {
+                if (start() is not { } again) return;
+                porta = again;
+            }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or FileNotFoundException)
             {
                 log("couldn't start Porta again: " + ex.Message);

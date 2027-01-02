@@ -107,6 +107,11 @@ public static class Program
             return 0;
         }
 
+        // AppInstance only knows copies of this same exe; this also sees another version.
+        bool first = Cli.Claim();
+        if (atSignIn && !first) return alreadyRunning;
+        if (restarted && Services.CrashWatch.Stopped()) return 0; // closed on purpose meanwhile, such as by Integra for an update
+
         Services.StartTimes.Mark("only copy running");
 
         // The Win key first, before anything slow. It needs the settings (it may be switched off there). A tap from
@@ -132,8 +137,7 @@ public static class Program
         App.InitialSearchQuery ??= PortaSearchProtocol.QueryFromActivation(AppInstance.GetCurrent().GetActivatedEventArgs());
         instance.Activated += (_, activation) => App.ShowMenuFromAnotherLaunch(activation);
 
-        // From here on `Porta.exe --status` sees Porta as running and `--quit` can reach it. The UI queue is
-        // created a moment later; a quit that arrives first waits for it.
+        // From here on `Porta.exe --quit` is answered. The UI queue is created a moment later; a quit that arrives first waits for it.
         DispatcherQueue? ui = null;
         Cli.ListenForQuit(() =>
         {

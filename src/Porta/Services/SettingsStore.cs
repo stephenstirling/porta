@@ -7,8 +7,12 @@ public sealed class SettingsStore
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
-    private readonly string _folder =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Porta");
+    private readonly string _folder;
+
+    public SettingsStore() : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Porta")) { }
+
+    /// <summary>For tests: settings in another folder.</summary>
+    public SettingsStore(string folder) => _folder = folder;
 
     private string FilePath => Path.Combine(_folder, "settings.json");
 
@@ -23,9 +27,15 @@ public sealed class SettingsStore
         {
             if (File.Exists(FilePath))
             {
-                Current = JsonSerializer.Deserialize<PortaSettings>(File.ReadAllText(FilePath), Json) ?? new();
+                Current = JsonSerializer.Deserialize<PortaSettings>(ReadPatiently(FilePath), Json) ?? new();
                 LoadedExistingFile = true;
             }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Not damaged, only in use. Running with the defaults would replace pins and settings, so Porta doesn't start.
+            Log.Write("settings.json can't be read, so Porta isn't starting: " + ex.Message);
+            throw;
         }
         catch
         {
@@ -106,6 +116,16 @@ public sealed class SettingsStore
         settings.Version = Math.Max(settings.Version, 6);
         // Folders and groups: older files have only apps, which load ungrouped and unchanged.
         foreach (var profile in settings.Profiles ?? []) PinLayout.Normalize(profile.Pins ??= []);
+    }
+
+    /// <summary>Another program, such as a virus scanner or a backup, can hold the file for a moment.</summary>
+    private static string ReadPatiently(string path)
+    {
+        for (int i = 0; ; i++)
+        {
+            try { return File.ReadAllText(path); }
+            catch (Exception ex) when (i < 50 && (ex is IOException or UnauthorizedAccessException)) { Thread.Sleep(100); }
+        }
     }
 
     public void Save()
