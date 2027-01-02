@@ -21,6 +21,15 @@ public sealed record WeatherReport(double Temperature, int Code, bool IsDay, dou
 {
     /// <summary>The hours, days and details for the card; null when Open-Meteo left any of it out (the row still works).</summary>
     public WeatherForecast? Forecast { get; init; }
+
+    /// <summary>The cloud cover now in percent, from Open-Meteo.</summary>
+    public int? Clouds { get; init; }
+
+    /// <summary>The station that measured the weather now; null when it is Open-Meteo's estimate.</summary>
+    public string? Station { get; init; }
+
+    /// <summary>When the weather now was measured or estimated, in the place's own time.</summary>
+    public DateTime? At { get; init; }
 }
 
 /// <summary>What the weather row shows, worked out from Open-Meteo's answer (WMO weather codes).</summary>
@@ -125,16 +134,20 @@ public static class WeatherText
     /// <summary>First line: "41° Partly cloudy".</summary>
     public static string Headline(WeatherReport report) => $"{Degrees(report.Temperature)} {Words(report.Code, report.IsDay)}";
 
-    /// <summary>Second line: "Townname · H 45° L 32°".</summary>
-    public static string Details(string place, WeatherReport report) => $"{place} {HighLow(report)}";
-
-    /// <summary>"· H 45° L 32°": shown in full after the town, which is shortened when it's too long.</summary>
-    public static string HighLow(WeatherReport report) => $"· H {Degrees(report.High)} L {Degrees(report.Low)}";
+    /// <summary>"· H 45° L 32°", or from mid-afternoon "· H 45° Tonight 28°": shown in full after the town, which is shortened when it's too long.</summary>
+    public static string HighLow(WeatherReport report, DateTime placeNow)
+    {
+        var range = ForecastText.Today(report, placeNow);
+        return $"· H {Degrees(range.High)} {(range.Tonight ? "Tonight" : "L")} {Degrees(range.Low)}";
+    }
 
     /// <summary>The row when there's no place to use: location off or refused, and no ZIP code or city set.</summary>
     public const string NoPlaceHeadline = "Weather", NoPlaceDetails = "Set your location";
 
     /// <summary>What a screen reader says for the row.</summary>
-    public static string Spoken(string place, WeatherReport report) =>
-        $"Weather in {place}: {Headline(report)}, high {Degrees(report.High)}, low {Degrees(report.Low)}";
+    public static string Spoken(string place, WeatherReport report, DateTime placeNow)
+    {
+        var range = ForecastText.Today(report, placeNow);
+        return $"Weather in {place}: {Headline(report)}, high {Degrees(range.High)}, {(range.Tonight ? "tonight's low" : "low")} {Degrees(range.Low)}";
+    }
 }

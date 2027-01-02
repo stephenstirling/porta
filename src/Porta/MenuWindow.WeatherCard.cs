@@ -35,7 +35,8 @@ public sealed partial class MenuWindow
         var report = now.Report;
         var forecast = report.Forecast;
         var place = now.PlaceTime(DateTime.UtcNow);
-        var updated = ForecastText.Updated(DateTime.UtcNow - now.ReadAt);
+        var updated = "Forecast: Open-Meteo, u" + ForecastText.Updated(DateTime.UtcNow - now.ReadAt)[1..];
+        var source = ForecastText.Source(report, culture);
 
         var kind = WeatherText.KindFor(report.Code);
         CardPicture.Child = CardIcon(kind, report.IsDay, _highContrast ? 80 : WeatherArt.LargeSize);
@@ -43,12 +44,15 @@ public sealed partial class MenuWindow
         CardCondition.Text = WeatherText.Words(report.Code, report.IsDay);
         CardFeelsLike.Text = forecast is null ? "" : ForecastText.FeelsLike(forecast);
         CardPlace.Text = now.Place.Name;
-        CardHighLow.Text = WeatherText.HighLow(report);
+        var today = ForecastText.Today(report, place);
+        CardHighLow.Text = $"High {WeatherText.Degrees(today.High)} · {(today.Tonight ? "Tonight" : "Low")} {WeatherText.Degrees(today.Low)}";
+        CardSource.Text = source;
+        ToolTipService.SetToolTip(CardSource, report.Station is { Length: > 0 } station ? "Weather station: " + station : null);
         BuildCardAlerts(now);
         CardUpdated.Text = updated;
         // Read as one sentence; the pieces are for the eye.
         AutomationProperties.SetName(CardTemperature,
-            $"{WeatherText.Spoken(now.Place.Name, report)}. {CardFeelsLike.Text}. {updated}");
+            $"{WeatherText.Spoken(now.Place.Name, report, place)}. {CardFeelsLike.Text}. {source}. {updated}");
 
         CardForecast.Visibility = forecast is null ? Visibility.Collapsed : Visibility.Visible;
         CardHours.Children.Clear();
@@ -56,18 +60,17 @@ public sealed partial class MenuWindow
         CardDays.Children.Clear();
         if (forecast is null) return;
 
-        foreach (var hour in ForecastText.NextHours(forecast, place, report.Code))
+        foreach (var slot in ForecastText.HourList(forecast, place, report.Code))
         {
+            if (slot.Sun is { } sun) { AddHourColumn(SunColumn(sun, culture)); continue; }
+            var hour = slot.Hour!;
             var time = CardText(ForecastText.Hour(hour.Time, culture), 11, "CardSecondary", ForecastText.SpokenHour(hour, culture));
             var column = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
             column.Children.Add(time);
             column.Children.Add(CardIcon(WeatherText.KindFor(hour.Code), hour.IsDay, WeatherArt.ListSize));
             column.Children.Add(CardText(WeatherText.Degrees(hour.Temperature), 12));
             column.Children.Add(CardText(ForecastText.Chance(hour.Chance), 11, "CardRain"));
-            foreach (var child in column.Children.OfType<TextBlock>()) child.HorizontalAlignment = HorizontalAlignment.Center;
-            Grid.SetColumn(column, CardHours.ColumnDefinitions.Count);
-            CardHours.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            CardHours.Children.Add(column);
+            AddHourColumn(column);
         }
 
         var days = ForecastText.NextDays(forecast, place);
@@ -84,6 +87,36 @@ public sealed partial class MenuWindow
         AutomationProperties.SetName(CardHumidity, "Humidity " + CardHumidity.Text);
         AutomationProperties.SetName(CardSunrise, "Sunrise " + CardSunrise.Text);
         AutomationProperties.SetName(CardSunset, "Sunset " + CardSunset.Text);
+    }
+
+    private void AddHourColumn(StackPanel column)
+    {
+        foreach (var child in column.Children.OfType<TextBlock>()) child.HorizontalAlignment = HorizontalAlignment.Center;
+        Grid.SetColumn(column, CardHours.ColumnDefinitions.Count);
+        CardHours.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        CardHours.Children.Add(column);
+    }
+
+    /// <summary>A sunrise or sunset between the hours: its time, the sun on the horizon and the word.</summary>
+    private StackPanel SunColumn(SunTime sun, CultureInfo culture)
+    {
+        var word = sun.Rises ? "Sunrise" : "Sunset";
+        var column = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+        column.Children.Add(CardText(ForecastText.ShortTime(sun.Time, culture), 11, "CardSecondary", $"{word} at {sun.Time.ToString("t", culture)}"));
+        column.Children.Add(SunIcon(sun.Rises));
+        var name = CardText(word, 11, "CardSecondary");
+        name.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+        name.LineHeight = 16; // level with the temperatures
+        column.Children.Add(name);
+        return column;
+    }
+
+    private FrameworkElement SunIcon(bool rises)
+    {
+        if (_highContrast) return SimpleShape(WeatherShapes.Horizon(rises), WeatherArt.ListSize);
+        int pixels = WeatherArt.Pixels(WeatherArt.ListSize, IconScale);
+        var back = IsLight ? CardLight : CardDark;
+        return DrawWeather(WeatherArt.Horizon(rises, IsLight, (back, back), pixels), pixels, IconScale);
     }
 
     private bool IsLight => Root.ActualTheme == ElementTheme.Light;
@@ -166,13 +199,15 @@ public sealed partial class MenuWindow
         return DrawWeather(WeatherArt.For(kind, isDay, IsLight, (back, back), pixels), pixels, IconScale);
     }
 
-    private Viewbox SimpleWeather(WeatherKind kind, bool isDay, double size) => new()
+    private Viewbox SimpleWeather(WeatherKind kind, bool isDay, double size) => SimpleShape(WeatherShapes.For(kind, isDay), size);
+
+    private Viewbox SimpleShape(string data, double size) => new()
     {
         Width = size, Height = size,
         Child = new Canvas
         {
             Width = WeatherShapes.Box, Height = WeatherShapes.Box,
-            Children = { new Microsoft.UI.Xaml.Shapes.Path { Data = Shape(WeatherShapes.For(kind, isDay)), Fill = WeatherRow.Foreground } },
+            Children = { new Microsoft.UI.Xaml.Shapes.Path { Data = Shape(data), Fill = WeatherRow.Foreground } },
         },
     };
 

@@ -1966,12 +1966,13 @@ public sealed partial class MenuWindow : Window
 
         ApplyWeatherIcon(WeatherText.KindFor(now.Report.Code), now.Report.IsDay);
         WeatherHeadline.Text = WeatherText.Headline(now.Report);
-        var extra = ForecastText.Extra(now.Report, now.PlaceTime(DateTime.UtcNow), System.Globalization.CultureInfo.CurrentCulture);
+        var placeNow = now.PlaceTime(DateTime.UtcNow);
+        var extra = ForecastText.Extra(now.Report, placeNow, System.Globalization.CultureInfo.CurrentCulture);
         WeatherDetails.Text = extra?.Short ?? now.Place.Name;
-        WeatherHighLow.Text = WeatherText.HighLow(now.Report); // always there, and never shortened
+        WeatherHighLow.Text = WeatherText.HighLow(now.Report, placeNow); // always there, and never shortened
         var alert = ApplyWeatherAlertLine(now);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WeatherRow,
-            (alert is null ? "" : alert + ". ") + WeatherText.Spoken(now.Place.Name, now.Report) + (extra is null ? "" : ". " + extra.Spoken));
+            (alert is null ? "" : alert + ". ") + WeatherText.Spoken(now.Place.Name, now.Report, placeNow) + (extra is null ? "" : ". " + extra.Spoken));
         RefreshOpenWeatherCard();
     }
 

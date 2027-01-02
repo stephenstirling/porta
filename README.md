@@ -108,7 +108,9 @@ Both the Win key and the Start button work through a Windows "hook" that only ex
 crashes (even if you end it in Task Manager), Windows removes the hook by itself and the normal Start menu is back.**
 Ctrl+Esc isn't taken over: it still opens the Windows Start menu.
 
-**If Porta stops** (a crash, or ending it in Task Manager), the normal Windows Start menu is back straight away. To start
+**If Porta closes unexpectedly** (a crash), it starts itself again within a few seconds, at most three times in ten minutes, and
+writes why to `porta.log`. A second, small `Porta.exe` in Task Manager waits for that. It never does this after **Exit Porta**,
+`Porta.exe --quit`, or when you end Porta in Task Manager: then Porta stays closed and the normal Windows Start menu is back. To start
 Porta again: open Integra and click **Open** on Porta, or run `Porta.exe` from its folder (`%LocalAppData%\Integra\Apps\porta\<version>`).
 It also starts again by itself at your next sign-in. (Windows' own Start search doesn't find Porta: it has no Start menu shortcut.)
 
@@ -295,6 +297,12 @@ These search features go online, and only while they're switched on:
   with neither, the row says "Set your location" and sends nothing.
   The location is never guessed from your internet connection. Clicking the row opens the card and sends nothing;
   **Full forecast** on the card opens a weather search for the town in your chosen search engine. The forecast is kept only in memory.
+  For places in the US and its territories, the weather **now** (temperature, sky and "feels like") is the latest reading of the
+  nearest station of the US National Weather Service (`api.weather.gov`, official, free, no account), read together with the
+  forecast. It is sent the same rounded coordinates once, and then asked for the stations of that map square and their latest
+  readings, which also shows the rough area, with the `Porta/<version>` User-Agent and nothing else. Stations more than 25 miles
+  away, readings over 90 minutes old and incomplete ones are skipped; then, and everywhere else, Open-Meteo's estimate is shown. The
+  card says which one it is, and from when. The **Weather warnings** switch doesn't turn these readings off; **Show weather** does.
   To turn it off, open Porta's settings (the sliders button at the bottom of the right panel) and switch off
   **Show weather**: Porta then never asks for the location and sends nothing.
 
@@ -307,7 +315,7 @@ These search features go online, and only while they're switched on:
   For a place anywhere else it is never contacted. **Details** on the card opens the National Weather Service's page for the
   place in your browser. If a check fails, the card says so straight away, and the row once checks have kept failing for over an hour while the PC was
   awake and online. Because Porta only looks when the menu opens,
-  **don't rely on it for urgent warnings**. With this switch, or **Show weather**, off, nothing is sent there.
+  **don't rely on it for urgent warnings**. With this switch, or **Show weather**, off, Porta doesn't ask for warnings.
 
 Everything else, including your apps, games and files, stays on your PC. `>` commands are never sent anywhere.
 

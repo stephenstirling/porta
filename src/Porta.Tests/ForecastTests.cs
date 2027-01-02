@@ -23,7 +23,7 @@ public sealed class ForecastTests
         };
 
     private static string Second(WeatherReport report, CultureInfo? culture = null) =>
-        (ForecastText.Extra(report, Now, culture ?? Us)?.Short ?? "Townname") + " " + WeatherText.HighLow(report);
+        (ForecastText.Extra(report, Now, culture ?? Us)?.Short ?? "Townname") + " " + WeatherText.HighLow(report, Now.Date.AddHours(12)); // before mid-afternoon
 
     [Theory]
     [InlineData(63, "Rain 6 PM · H 65° L 50°")]
@@ -92,7 +92,7 @@ public sealed class ForecastTests
         var cold = Report(73, -18, At(20, 3)) with { Temperature = -10, High = -8, Low = -14, Unit = TemperatureUnit.Celsius };
         Assert.Equal("Snow until 20:00 · H -8° L -14°", Second(cold, German));
         Assert.Equal("Feels -18° · H -8° L -14°", Second(cold with { Code = 3, Forecast = cold.Forecast! with { Hours = [] } }, German));
-        Assert.Contains("WeatherHighLow.Text = WeatherText.HighLow(now.Report);", Source("MenuWindow.xaml.cs")); // whatever stands before it
+        Assert.Contains("WeatherHighLow.Text = WeatherText.HighLow(now.Report, placeNow);", Source("MenuWindow.xaml.cs")); // whatever stands before it
     }
 
     [Fact]

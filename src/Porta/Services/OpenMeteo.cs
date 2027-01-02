@@ -28,7 +28,7 @@ public static class OpenMeteo
     public static string ForecastUrl(double latitude, double longitude, TemperatureUnit unit) =>
         FormattableString.Invariant(
             $"https://api.open-meteo.com/v1/forecast?latitude={Rough(latitude):0.##}&longitude={Rough(longitude):0.##}") +
-        "&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m" +
+        "&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,cloud_cover" +
         "&hourly=temperature_2m,weather_code,is_day,precipitation_probability,cloud_cover" +
         "&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,sunrise,sunset" +
         $"&temperature_unit={(unit == TemperatureUnit.Celsius ? "celsius" : "fahrenheit&wind_speed_unit=mph")}" +
@@ -55,13 +55,18 @@ public static class OpenMeteo
             var root = doc.RootElement;
             var now = root.GetProperty("current");
             var daily = root.GetProperty("daily");
+            int? clouds = now.TryGetProperty("cloud_cover", out var cover) && cover.ValueKind == JsonValueKind.Number ? (int)Math.Round(cover.GetDouble()) : null;
             return new WeatherReport(
                 now.GetProperty("temperature_2m").GetDouble(),
-                now.GetProperty("weather_code").GetInt32(),
+                ForecastText.Now(now.GetProperty("weather_code").GetInt32(), clouds),
                 now.GetProperty("is_day").GetInt32() == 1,
                 daily.GetProperty("temperature_2m_max")[0].GetDouble(),
                 daily.GetProperty("temperature_2m_min")[0].GetDouble(),
-                unit) { Forecast = ParseDetails(root, now, daily) };
+                unit)
+            {
+                Forecast = ParseDetails(root, now, daily), Clouds = clouds,
+                At = now.TryGetProperty("time", out var time) && DateTime.TryParse(time.GetString(), CultureInfo.InvariantCulture, out var at) ? at : null,
+            };
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException or FormatException)
         {
@@ -87,7 +92,11 @@ public static class OpenMeteo
             return new WeatherForecast(TimeSpan.FromSeconds(root.GetProperty("utc_offset_seconds").GetInt32()),
                 now.GetProperty("apparent_temperature").GetDouble(), (int)Math.Round(now.GetProperty("relative_humidity_2m").GetDouble()),
                 now.GetProperty("wind_speed_10m").GetDouble(), (int)Math.Round(now.GetProperty("wind_direction_10m").GetDouble()),
-                Time(daily.GetProperty("sunrise")[0]), Time(daily.GetProperty("sunset")[0]), hours, days);
+                Time(daily.GetProperty("sunrise")[0]), Time(daily.GetProperty("sunset")[0]), hours, days)
+            {
+                SunTimes = [.. daily.GetProperty("sunrise").EnumerateArray().Select(t => new SunTime(Time(t), true)),
+                            .. daily.GetProperty("sunset").EnumerateArray().Select(t => new SunTime(Time(t), false))],
+            };
         }
         catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException or FormatException or ArgumentNullException)
         {
