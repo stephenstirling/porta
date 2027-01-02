@@ -65,8 +65,10 @@ public static class SettingsList
         [
             new("Recent",
             [
-                Switch(nameof(PortaSettings.ShowRecent), "Show recent items", s => s.ShowRecent, (s, on) => s.ShowRecent = on),
-                Choice(nameof(PortaSettings.RecentPictureGrid), "Recent as", ["Pictures and list", "List only", "Small icons, no previews"],
+                Switch(nameof(PortaSettings.ShowRecentApps), "Show recent apps", s => s.ShowRecentApps, (s, on) => s.ShowRecentApps = on,
+                    "A row of the apps you opened last and haven't pinned. Apps opened outside Porta are included while “track app launches” is on in Windows' privacy settings. Kept only on this PC."),
+                Switch(nameof(PortaSettings.ShowRecent), "Show recent files", s => s.ShowRecent, (s, on) => s.ShowRecent = on) with { Words = "items" },
+                Choice(nameof(PortaSettings.RecentPictureGrid), "Recent files as", ["Pictures and list", "List only", "Small icons, no previews"],
                     s => !s.ShowRecentPreviews ? 2 : s.RecentPictureGrid ? 0 : 1,
                     (s, i) => (s.ShowRecentPreviews, s.RecentPictureGrid) = (i != 2, i != 1)) with
                     { Words = "show previews thumbnails photos videos grid tiles", Note = "Pictures and videos as a grid, or everything in one list. “No previews” also covers recent files in search." },
@@ -105,7 +107,7 @@ public static class SettingsList
             [
                 Switch(nameof(PortaSettings.ShowQuickAnswers), "Quick answers", s => s.ShowQuickAnswers, (s, on) => s.ShowQuickAnswers = on) with { Words = "math maths calculator units" },
                 Switch(nameof(PortaSettings.SearchRecentFiles), "Search recent files and folders", s => s.SearchRecentFiles, (s, on) => s.SearchRecentFiles = on),
-                Part(ExcludeFolders, "Excluded folders", "These folders, and everything inside them, stay out of Recent and out of recent files in search."),
+                Part(ExcludeFolders, "Excluded folders", "These folders, and everything inside them, stay out of Recent files, here and in search."),
                 Switch(nameof(PortaSettings.SearchArchiveContents), "Search inside archives", s => s.SearchArchiveContents, (s, on) => s.SearchArchiveContents = on,
                     "Finds files inside archives in the folders chosen in Arca (Options › Search inside archives). Read from this PC only."),
                 Switch(nameof(PortaSettings.SearchEpicLibrary), "Epic library", s => s.SearchEpicLibrary, (s, on) => s.SearchEpicLibrary = on) with { Words = "games" },

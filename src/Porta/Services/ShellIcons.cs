@@ -7,12 +7,33 @@ namespace Porta.Services;
 /// <summary>Gets the real Windows icon for an app, file or shortcut, the same one Explorer shows.</summary>
 public static class ShellIcons
 {
-    internal sealed record Pixels(byte[] Bgra, int Width, int Height);
+    public sealed record Pixels(byte[] Bgra, int Width, int Height);
 
     [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b")]
     private interface IShellItemImageFactory
     {
         [PreserveSig] int GetImage(SIZE size, int flags, out IntPtr phbm);
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHCreateItemFromParsingName")]
+    private static extern int CreateShellItem(string path, IntPtr pbc, [In] ref Guid riid,
+        [MarshalAs(UnmanagedType.Interface)] out IShellItem item);
+
+    [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe")]
+    private interface IShellItem
+    {
+        void BindToHandler(IntPtr pbc, ref Guid handler, ref Guid riid, out IntPtr result);
+        void GetParent(out IShellItem parent);
+        [PreserveSig] int GetDisplayName(int form, [MarshalAs(UnmanagedType.LPWStr)] out string? name);
+    }
+
+    /// <summary>The name Windows shows for an app, file or folder. Null when Windows doesn't know it. Call from an STA thread.</summary>
+    public static string? NameOf(string parsingName)
+    {
+        var iid = typeof(IShellItem).GUID;
+        if (CreateShellItem(parsingName, IntPtr.Zero, ref iid, out var item) != 0) return null;
+        try { return item.GetDisplayName(0, out var name) == 0 && !string.IsNullOrWhiteSpace(name) ? name : null; }
+        finally { Marshal.ReleaseComObject(item); }
     }
 
     [StructLayout(LayoutKind.Sequential)] private struct SIZE { public int cx, cy; }

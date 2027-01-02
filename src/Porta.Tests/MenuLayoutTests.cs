@@ -17,7 +17,7 @@ public sealed class MenuLayoutTests
     private const double ItemMargin = 2;      // GridViewItem margin in the grid
     private const double ScrollBarWidth = 12;
     // A pinned item, top to bottom (MenuWindow.xaml): padding, icon tile, spacing, then the name's lines.
-    private const double ItemTopPadding = 1, IconTile = 40, IconToName = 2, NameLineHeight = 15, NameMaxLines = 3; // WinUI's scroll bar at its widest (while the pointer is over it)
+    private const double ItemTopPadding = 1, IconTile = 40, IconToName = 1, NameLineHeight = 14, NameMaxLines = 3; // WinUI's scroll bar at its widest (while the pointer is over it)
 
     private sealed record Layout(double LeftPanel, double GridWidth, double Cell, double GridHeight);
 
@@ -38,38 +38,38 @@ public sealed class MenuLayoutTests
     [InlineData(1.0)]
     [InlineData(1.25)]
     [InlineData(1.5)]
-    public void Three_columns_fill_the_panel_with_small_even_margins(double scale)
+    public void Four_columns_fill_the_panel_with_small_even_margins(double scale)
     {
         var l = For(scale);
 
         Assert.Equal(420, l.LeftPanel, 0.5);
-        Assert.True(3 * l.Cell <= l.GridWidth);
-        Assert.True(l.GridWidth - 3 * l.Cell < 3, "the columns fill the width; at most 2 px are left over");
+        Assert.True(4 * l.Cell <= l.GridWidth);
+        Assert.True(l.GridWidth - 4 * l.Cell < 4, "the columns fill the width; at most 3 px are left over");
 
         // From the panel's edge to the edge of an item's highlight: 16 to 20 px on both sides.
         double leftMargin = MenuLayout.LeftPanelSidePadding + ItemMargin;
-        double rightMargin = l.LeftPanel - MenuLayout.LeftPanelSidePadding - 3 * l.Cell + ItemMargin;
+        double rightMargin = l.LeftPanel - MenuLayout.LeftPanelSidePadding - 4 * l.Cell + ItemMargin;
         Assert.InRange(leftMargin, 16, 20);
         Assert.InRange(rightMargin, 16, 22);
 
-        Assert.True(l.Cell >= 112, "room for the 40 px icon tile and a two-line name");
+        Assert.True(l.Cell >= 92, "room for the 40 px icon tile and names of two or three lines");
     }
 
     [Theory]
     [InlineData(1.0, 6)]
     [InlineData(1.25, 6)]
-    [InlineData(1.5, 5)]   // the window is shortened to fit above the taskbar at 150% on a 1080-line screen
+    [InlineData(1.5, 6)]   // the window is shortened to fit above the taskbar at 150% on a 1080-line screen
     public void About_six_rows_show_before_the_grid_scrolls(double scale, int rows)
     {
-        // Within a pixel: at 125% rounding leaves 551.6 px for six 92 px rows, which still show.
+        // Within a pixel: at 125% rounding leaves 551.6 px, which still show.
         Assert.Equal(rows, (int)((For(scale).GridHeight + 1) / MenuLayout.PinnedCellHeight));
     }
 
     [Theory]
     [InlineData(1, 1)]
-    [InlineData(7, 3)]
-    [InlineData(30, 10)]
-    public void Pins_fill_rows_of_three(int pins, int rows)
+    [InlineData(7, 2)]
+    [InlineData(30, 8)]
+    public void Pins_fill_rows_of_four(int pins, int rows)
     {
         Assert.Equal(rows, MenuLayout.PinnedRows(pins));
         foreach (var scale in new[] { 1.0, 1.25, 1.5 })
@@ -80,10 +80,23 @@ public sealed class MenuLayoutTests
     }
 
     [Fact]
+    public void Four_pins_fit_whatever_width_the_panel_has()
+    {
+        foreach (double scale in new[] { 1, 1.25, 1.5, 1.75, 2, 2.25 })
+            for (double panel = 300; panel < 460; panel += 0.25)
+            {
+                double cell = MenuLayout.PinnedCellWidth(panel, scale);
+                Assert.True(4 * cell <= panel + 0.01);
+                Assert.Equal(Math.Round(cell * scale), cell * scale, 6);
+            }
+        Assert.Contains("grid.XamlRoot?.RasterizationScale ?? 1)", File.ReadAllText(Path.Combine(SourceDir(), "..", "Porta", "MenuWindow.xaml.cs")));
+    }
+
+    [Fact]
     public void A_three_line_name_fits_the_cell_without_being_cut()
     {
         double item = ItemTopPadding + IconTile + IconToName + NameMaxLines * NameLineHeight;
-        Assert.True(item <= MenuLayout.PinnedCellHeight - 2 * ItemMargin, $"item {item} px, cell leaves {MenuLayout.PinnedCellHeight - 2 * ItemMargin} px");
+        Assert.True(item <= MenuLayout.PinnedCellHeight, $"item {item} px, cell {MenuLayout.PinnedCellHeight} px");
     }
 
     // The pinned grid and Recent share what's left under the "Recent" heading: at 100% on a 1080-line screen about
@@ -92,7 +105,7 @@ public sealed class MenuLayoutTests
 
     [Theory]
     [InlineData(1, 1, 10)]    // one row of pins: Recent fills the rest with 10 rows
-    [InlineData(7, 3, 5)]     // three rows of pins: Recent shrinks to 5
+    [InlineData(7, 2, 8)]     // two rows of pins: Recent shrinks to 8
     [InlineData(30, 4, 3)]    // many pins: Recent keeps its 3 rows, the grid shows 4 rows and scrolls
     public void Recent_fills_the_space_the_pins_leave_but_keeps_three_rows(int pins, int gridRows, int recentRows)
     {
@@ -212,7 +225,7 @@ public sealed class MenuLayoutTests
         Assert.Contains($"<Setter Property=\"Margin\" Value=\"12,{roomy.DividerGap}\" />", xaml);
         Assert.Matches($"x:Name=\"PinnedScroller\" Margin=\"0,0,-{gutter},0\" Padding=\"0,0,{gutter},0\"", xaml);
         Assert.Matches($"MaximumRowsOrColumns=\"{MenuLayout.PinnedColumns}\" ItemWidth=\"\\d+\" ItemHeight=\"{MenuLayout.PinnedCellHeight}\"", xaml);
-        Assert.Matches($"<Setter Property=\"Margin\" Value=\"{ItemMargin}\" />", xaml);
+        Assert.Matches($"<Setter Property=\"Margin\" Value=\"{ItemMargin},0\" />", xaml);
         Assert.Matches(new Regex($"x:Name=\"SearchBox\"[^>]*Height=\"{SearchBox}\""), xaml);
         Assert.Contains($"<StackPanel Spacing=\"{IconToName}\" Padding=\"0,{ItemTopPadding},0,0\"", xaml);
         Assert.Contains($"<Grid Width=\"{IconTile}\" Height=\"{IconTile}\" HorizontalAlignment=\"Center\">", xaml);

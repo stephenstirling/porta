@@ -55,11 +55,11 @@ public static class MenuLayout
     /// <summary>Icon sizes as drawn: pinned apps, app rows (All apps, search), and Recent and the file and folder rows in search.</summary>
     public const int PinnedIconSize = 40, RowIconSize = 24, PathRowIconSize = 28, RecentIconSize = 28;
 
-    public const int PinnedColumns = 3;
-    public const int PinnedCellHeight = 92;   // icon tile and up to three lines of name
+    public const int PinnedColumns = 4;
+    public const int PinnedCellHeight = 84;   // icon tile and up to three lines of name
 
-    /// <summary>Each column's width: the grid's width shared evenly, so the columns always fill it.</summary>
-    public static double PinnedCellWidth(double gridWidth) => Math.Floor(Math.Max(0, gridWidth) / PinnedColumns);
+    /// <summary>Each column's width: the grid's width shared evenly, in whole pixels of the screen so that rounding never pushes the last column down.</summary>
+    public static double PinnedCellWidth(double gridWidth, double scale = 1) => Math.Floor(Math.Max(0, gridWidth) * scale / PinnedColumns + 0.001) / scale;
 
     public static int PinnedRows(int pins) => (Math.Max(0, pins) + PinnedColumns - 1) / PinnedColumns;
 
@@ -84,6 +84,14 @@ public static class MenuLayout
     public const int RecentRowHeight = 40;
     public const int RecentMinRows = 3;
 
+    /// <summary>The "Recent apps" row: its height with the space under it, one icon's cell, the icon, and the least its label takes.</summary>
+    public const int RecentAppsHeight = 32, UnderRecentApps = 8, RecentAppCell = 40, RecentAppIconSize = 28, RecentAppsLabelWidth = 88;
+    public const int RecentAppsMost = 7;
+
+    /// <summary>How many icons fit beside the label, so that the row never scrolls or cuts one off.</summary>
+    public static int RecentAppsThatFit(double panel, double label) =>
+        Math.Clamp((int)((panel - Math.Max(label, RecentAppsLabelWidth)) / RecentAppCell + 0.001), 0, RecentAppsMost);
+
     /// <summary>A tile in Recent's picture grid, the space between tiles, and the space under the grid.</summary>
     public const int TileHeight = 68, TileGapX = 8, TileGapY = 6, UnderTiles = 8;
     /// <summary>
@@ -101,13 +109,14 @@ public static class MenuLayout
     public static double TilesHeight(int rows) => rows == 0 ? 0 : rows * TileHeight + (rows - 1) * TileGapY + UnderTiles;
 
     /// <summary>
-    /// Shares Recent's space between rows of tiles and rows of the list: up to two rows of tiles, but only one when two
-    /// would leave the other files less than two rows. At least one other file always shows, and nothing scrolls.
+    /// Shares Recent's space between rows of tiles and rows of the list: up to two rows of tiles, as many as leave
+    /// room for three other files (or all of them, when there are fewer). Nothing scrolls. Without room for any tiles the
+    /// pictures go in the list.
     /// </summary>
     public static (int TileRows, int ListRows) SplitRecent(double space, int tiles, int files)
     {
         int rows = Math.Min(RecentPictures.MaxRows, (tiles + RecentPictures.Columns - 1) / RecentPictures.Columns);
-        while (rows > 0 && space - TilesHeight(rows) < (files == 0 ? 0 : rows == 2 && files > 1 ? 2 * RecentRowHeight : RecentRowHeight)) rows--;
+        while (rows > 0 && space - TilesHeight(rows) < Math.Min(files, RecentMinRows) * RecentRowHeight) rows--;
         return (rows, Math.Max(0, (int)((space - TilesHeight(rows)) / RecentRowHeight)));
     }
 

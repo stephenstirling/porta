@@ -23,10 +23,10 @@ public class SettingsWindowTests
     public static TheoryData<string> Saved => new(SettingsList.All.Where(s => s.Set is not null).Select(s => s.Key));
 
     [Fact]
-    public void All_45_settings_of_the_pop_up_and_Mode_and_Accent_color_are_in_the_window_once()
+    public void All_45_settings_of_the_pop_up_and_the_ones_added_since_are_in_the_window_once()
     {
         Assert.Equal(46, FromThePopUp.Length);
-        Assert.Equal(FromThePopUp.Append("AccentColor").Order(), SettingsList.All.Where(s => s.Kind != SettingKind.Part).Select(s => s.Key).Order());
+        Assert.Equal(FromThePopUp.Append("AccentColor").Append("ShowRecentApps").Order(), SettingsList.All.Where(s => s.Kind != SettingKind.Part).Select(s => s.Key).Order());
         Assert.Equal(["Appearance", "Menu", "Search this PC", "Search online", "Opening", "About"], SettingsList.Sections.Select(s => s.Name));
         foreach (var button in new[] { SettingsList.ResetAppearance, SettingsList.ExcludeFolders, SettingsList.EbayKeys, SettingsList.ForumButtons, SettingsList.Version, SettingsList.Updates })
             Assert.Single(SettingsList.All, s => s.Key == button);

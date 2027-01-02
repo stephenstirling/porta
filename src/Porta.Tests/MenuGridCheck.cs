@@ -56,10 +56,12 @@ internal sealed partial class MenuGridCheck : App
         typeof(SettingsStore).GetField("_folder", Any)!.SetValue(Settings, Folder);
         (Settings.Current.ShowWeather, Settings.Current.ShowRecent, Settings.Current.ShowRecentPreviews, Settings.Current.RecentPictureGrid) = (false, true, true, true);
         MakeRecent();
+        MakeApps();
         typeof(App).GetMethod("BuildMenu", Any)!.Invoke(this, null);
         _menu = (MenuWindow)typeof(App).GetField("_menu", Any)!.GetValue(this)!;
         _root = Part<Grid>("Root");
         await RecentFiles.Warm();
+        await BeforeTheListIsRead();
         _menu.AppWindow.MoveAndResize(new(0, 0, MenuLayout.MenuWidth, MenuLayout.MenuHeight));
         _menu.AppWindow.Show(false);
         await Task.Delay(800);
@@ -84,6 +86,51 @@ internal sealed partial class MenuGridCheck : App
             typeof(MenuWindow).GetMethod("RefreshRecent", Any)!.Invoke(_menu, null);
             await Look($"{narrower} narrower");
         }
+
+        // A file is opened while Porta runs: Windows adds its shortcut, and tells Porta on another thread. An error there ends Porta.
+        typeof(MenuWindow).GetMethod("WatchRecent", Any)!.Invoke(_menu, [Task.CompletedTask]);
+        for (int i = 0; i < 10; i++)
+        {
+            File.WriteAllText(Path.Combine(RecentFiles.Folder, $"Opened now {i}.txt.lnk"), "x");
+            await Task.Delay(150);
+        }
+    }
+
+    /// <summary>The menu right after a start: Windows hasn't listed the apps, and only the cache knows the pins.</summary>
+    private async Task BeforeTheListIsRead()
+    {
+        _menu.AppWindow.MoveAndResize(new(0, 0, MenuLayout.MenuWidth, MenuLayout.MenuHeight));
+        _menu.AppWindow.Show(false);
+        await Task.Delay(300);
+        var sections = Part<System.Collections.ObjectModel.ObservableCollection<PinSection>>("_sections");
+        List<PinTile> Tiles() => sections.SelectMany(s => s.Tiles).ToList();
+        var saved = Tiles();
+        if (Catalog.IsLoaded) Say("the app list was there already, so this shows nothing");
+        if (!saved.Select(t => t.Name).SequenceEqual(Names.Take(5))) Say("before the app list: pins " + string.Join(", ", saved.Select(t => t.Name)));
+        if (saved.Count > 0 && saved[0].App?.Icon is null) Say("before the app list: a pin without its saved icon");
+        var loading = Part<TextBlock>("PinsLoading");
+        if (loading.Visibility == Visibility.Visible) Say("it says the apps are loading while pins show");
+        if (!Part<System.Collections.ObjectModel.ObservableCollection<RecentApp>>("_recentApps").Any(a => a.Name == "Maps")) Say("before the app list: the saved recent app is missing");
+
+        // No pin known yet: it says so, and the line has room.
+        var pins = Settings.ActiveProfile.Pins.ToList();
+        Settings.ActiveProfile.Pins.Clear();
+        Settings.ActiveProfile.Pins.Add(new PinItem { Kind = "App", AppId = "Sample.Unknown" });
+        typeof(MenuWindow).GetMethod("RebuildPinned", Any)!.Invoke(_menu, null);
+        _root.UpdateLayout();
+        if (loading.Visibility != Visibility.Visible || Part<ScrollViewer>("PinnedScroller").ActualHeight < loading.ActualHeight) Say("an empty Pinned says nothing while the apps load");
+        Settings.ActiveProfile.Pins.Clear();
+        Settings.ActiveProfile.Pins.AddRange(pins);
+        typeof(MenuWindow).GetMethod("RebuildPinned", Any)!.Invoke(_menu, null);
+
+        // The list arrives, with the sixth pin: the apps that were showing keep their icons.
+        saved = Tiles();
+        Catalog.Use(Names.Select(n => new AppEntry { Name = n, Id = IdOf(n) }));
+        var after = Tiles();
+        if (!after.Select(t => t.Name).SequenceEqual(Names.Take(6))) Say("after the app list: pins " + string.Join(", ", after.Select(t => t.Name)));
+        if (saved.Zip(after).Any(t => t.First.App != t.Second.App)) Say("the app list replaced pins that were showing");
+        if (!Settings.ActiveProfile.Pins.SequenceEqual(pins)) Say("the pins in the settings changed");
+        if (loading.Visibility == Visibility.Visible) Say("it still says the apps are loading");
     }
 
     private async Task Look(string at)
@@ -120,7 +167,21 @@ internal sealed partial class MenuGridCheck : App
             if (t.Bottom > window.Bottom + 0.5 && t.Top < window.Bottom) problems.Add("a row is cut off");
         double gap = At(list).Top - tiles.Max(t => t.Bottom);
         if (Math.Abs(gap - MenuLayout.UnderTiles) > 1) problems.Add($"{gap:0.##} between the tiles and the list, not {MenuLayout.UnderTiles}");
-        if (Inside(list).OfType<ListViewItem>().Count() < 2) problems.Add("fewer than two files in the list");
+        if (Inside(list).OfType<ListViewItem>().Count(i => At(i).Bottom <= panel.ActualHeight + 0.5) < 3) problems.Add("fewer than three files in the list");
+
+        // Above: four pins and two, then the recent apps in one row.
+        var pins = Inside(Part<ScrollViewer>("PinnedScroller")).OfType<GridViewItem>().ToList();
+        var pinRows = pins.Select(At).GroupBy(t => Math.Round(t.Top)).OrderBy(g => g.Key).Select(g => g.Count()).ToList();
+        if (!pinRows.SequenceEqual([4, 2])) problems.Add($"pins in rows of {string.Join(" and ", pinRows)}, not 4 and 2");
+        var icons = pins.Select(p => At((FrameworkElement)Inside(p).First(d => d is Grid { Width: 40 })).Top).GroupBy(top => Math.Round(top)).Count();
+        if (icons != 2) problems.Add($"the pins' icons are at {icons} heights, not 2");
+        foreach (var name in pins.SelectMany(Inside).OfType<TextBlock>().Where(t => t.IsTextTrimmed)) problems.Add($"the name {name.Text} is cut off");
+        var (row, appList) = (At(Part<Grid>("RecentAppsRow")), Part<ListView>("RecentAppsList"));
+        var apps = Enumerable.Range(0, appList.Items.Count).Select(appList.ContainerFromIndex).OfType<ListViewItem>().Select(At).ToList(); // not the spare ones Windows keeps
+        int fit = MenuLayout.RecentAppsThatFit(panel.ActualWidth, 0);
+        if (apps.Count != fit || fit < 6) problems.Add($"{apps.Count} recent apps where {fit} fit");
+        if (apps.Any(a => a.Right > panel.ActualWidth + 0.5 || Math.Abs(a.Top - row.Top) > 0.5 || a.Bottom > row.Bottom + 0.5)) problems.Add("a recent app is cut off");
+        if (pins.Count > 0 && row.Top < pins.Max(p => At(p).Bottom) || row.Bottom > At(Part<Grid>("RecentHeader")).Top + 0.5) problems.Add("the recent apps overlap something");
         foreach (var v in Inside(panel).OfType<ScrollViewer>().Where(v => v.ScrollableHeight > 0.5 || v.ScrollableWidth > 0.5)) problems.Add($"{v.Name} scrolls");
         return problems;
     }
@@ -133,6 +194,24 @@ internal sealed partial class MenuGridCheck : App
             yield return child;
             foreach (var deeper in Inside(child)) yield return deeper;
         }
+    }
+
+    private static readonly string[] Names = ["File Explorer", "Notes", "Visual Code Workshop", "Spreadsheets", "Photo Album", "Terminal", "Mail", "Calendar",
+        "Music", "Maps", "Calculator", "Paint", "Recorder", "Clock", "Camera", "Chess"];
+    private static string IdOf(string name) => "Sample." + name.Replace(" ", "");
+
+    /// <summary>Sixteen made-up apps, all of them used. Six are pinned; the cache of the last start knows five of them and a recent one.</summary>
+    private static void MakeApps()
+    {
+        var used = Names.Select((name, i) => (name, i)).ToDictionary(n => IdOf(n.name),
+            n => new AppUsage.Entry { Count = 1, LastUsed = DateTimeOffset.UtcNow.AddMinutes(-n.i) }, StringComparer.OrdinalIgnoreCase);
+        typeof(AppUsage).GetField("_entries", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, used);
+        RecentApps.Hidden = new RecentHidden(Path.Combine(Folder, "recent-apps-hidden.json"));
+        Settings.Current.FirstRunDone = true;
+        Settings.ActiveProfile.Pins.Clear();
+        Settings.ActiveProfile.Pins.AddRange(Names.Take(6).Select(n => new PinItem { Kind = "App", AppId = IdOf(n) }));
+        PinCache.Current = new PinCache(Path.Combine(Folder, "pins-cache.json"));
+        PinCache.Current.Write(Names.Take(5).Append("Maps").Select(n => (IdOf(n), n, (ShellIcons.Pixels?)new ShellIcons.Pixels(Enumerable.Repeat((byte)200, 40 * 40 * 4).ToArray(), 40, 40))));
     }
 
     /// <summary>Ten pictures in folders of their own, and six other files, with shortcuts as Windows makes them.</summary>

@@ -44,9 +44,9 @@ public sealed class PinnedAreaTests
     [Fact]
     public void Headings_and_empty_groups_are_counted_so_the_grid_still_fits_and_Recent_shares_the_space()
     {
-        // 7 ungrouped pins (3 rows), a "Work" group with 2 (1 row), an empty group (its drop strip)
+        // 7 ungrouped pins (2 rows), a "Work" group with 2 (1 row), an empty group (its drop strip)
         var height = MenuLayout.PinnedContentHeight([(false, 7), (true, 2), (true, 0)]);
-        Assert.Equal(3 * 92 + (36 + 92) + (36 + 44), height);
+        Assert.Equal(2 * 84 + (36 + 84) + (36 + 44), height);
         Assert.Equal(0, MenuLayout.PinnedContentHeight([(false, 0)]));
 
         // With lots of pins the grid stops where Recent keeps its three rows, and scrolls.

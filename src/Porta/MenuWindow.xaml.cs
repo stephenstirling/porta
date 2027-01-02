@@ -125,6 +125,8 @@ public sealed partial class MenuWindow : Window
 
         PinnedSections.ItemsSource = _sections;
         FolderTiles.ItemsSource = _folderTiles;
+        RecentAppsList.ItemsSource = _recentApps;
+        App.Icons.ScaleChanged += RedrawRecentApps;
         RecentTiles.ItemsSource = _recentTiles;
         RecentList.ItemsSource = _recent;
         ResultsList.ItemsSource = _results;
@@ -143,7 +145,6 @@ public sealed partial class MenuWindow : Window
         TypedList.ItemsSource = _typed;
         InsideList.ItemsSource = _inside;
         ArchiveList.ItemsSource = _archives;
-        if (App.Settings.Current.SearchRecentFiles) RecentItems.Enable();
         RecentItems.Loaded += () => DispatcherQueue.TryEnqueue(RefreshPathRows); // the list was rebuilt: show new matches
         QuickList.ItemsSource = _quick;
         WebList.ItemsSource = _web;
@@ -153,6 +154,7 @@ public sealed partial class MenuWindow : Window
         _ = LoadAccountAsync();
 
         App.Catalog.Loaded += OnCatalogLoaded;
+        ShowSavedPins();
         App.Settings.Restored += () => DispatcherQueue.TryEnqueue(() =>
         {
             RebuildPinned();
@@ -224,6 +226,7 @@ public sealed partial class MenuWindow : Window
         App.Icons.SetScale(Native.ScaleAtPoint(pointer));
         ResetView();
         if (!string.IsNullOrWhiteSpace(initialQuery)) SearchBox.Text = initialQuery.Trim();
+        RefreshRecentApps();
         RefreshRecent();
         RefreshPictureIfChanged();
         if (App.Catalog.IsLoaded) App.Games.RefreshIfStale(App.Catalog.Apps);
@@ -481,7 +484,10 @@ public sealed partial class MenuWindow : Window
     private void OnCatalogLoaded()
     {
         bool firstStart = App.Settings.EnsureStarterPins(App.Catalog);
-        RebuildPinned();
+        if (!PinsAreShown()) RebuildPinned(); // otherwise left alone: the menu may be open
+        else RefreshRecentApps();
+        ShowPinsLoading();
+        SavePinsSoon();
         if (firstStart) _ = OfferWindowsPinsAsync();
 
         RebuildAllApps();
@@ -550,7 +556,10 @@ public sealed partial class MenuWindow : Window
             if (Pins.Contains(_openFolder) && _openFolder.Kind == PinLayout.Folder) RefreshFolderTiles();
             else HideFolder(); // it was ungrouped, or turned back into its last app
         }
+        RefreshRecentApps(); // without what is pinned now
+        ShowPinsLoading();
         UpdatePinnedAndRecentSplit();
+        SavePinsSoon();
     }
 
     /// <summary>The tile for a pin: an installed app, or a folder with at least one installed app.</summary>
@@ -573,11 +582,11 @@ public sealed partial class MenuWindow : Window
         else if (tile.App is { } app) Launch(app);
     }
 
-    /// <summary>The three columns share each grid's width evenly, so they fill the panel at any size or scaling.</summary>
+    /// <summary>The four columns share each grid's width evenly, so they fill the panel at any size or scaling.</summary>
     private void PinTiles_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (sender is GridView grid && grid.ItemsPanelRoot is ItemsWrapGrid panel)
-            panel.ItemWidth = MenuLayout.PinnedCellWidth(e.NewSize.Width - grid.Padding.Left - grid.Padding.Right);
+            panel.ItemWidth = MenuLayout.PinnedCellWidth(e.NewSize.Width - grid.Padding.Left - grid.Padding.Right, grid.XamlRoot?.RasterizationScale ?? 1);
     }
 
     /// <summary>Screen readers say the app's name, or the folder's name and how many apps it holds.</summary>
@@ -1012,12 +1021,16 @@ public sealed partial class MenuWindow : Window
         DispatcherQueue.TryEnqueue(RebuildPinned); // the folder tile's preview follows; a folder left with one app closes
     }
 
-    private const double RecentHeaderHeight = 22; // the "Recent" heading and its margin
+    private const double RecentHeaderHeight = 22; // the "Recent files" heading and its margin
 
     private int _recentRows = MenuLayout.RecentMinRows;
     private double _recentSpace = MenuLayout.RecentMinRows * MenuLayout.RecentRowHeight;
 
-    private void PinnedPanel_SizeChanged(object sender, SizeChangedEventArgs e) => UpdatePinnedAndRecentSplit();
+    private void PinnedPanel_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        RefreshRecentApps(); // as many as fit the width
+        UpdatePinnedAndRecentSplit();
+    }
 
     /// <summary>Gives the pinned grid the rows its pins need and Recent the rest, reloading Recent when its row count changes.</summary>
     private void UpdatePinnedAndRecentSplit()
@@ -1025,9 +1038,11 @@ public sealed partial class MenuWindow : Window
         if (PinnedPanel.ActualHeight <= 0) return;
         bool showRecent = App.Settings.Current.ShowRecent;
         double used = 3 * PinnedPanel.RowSpacing
+                      + (RecentAppsRow.Visibility == Visibility.Visible ? MenuLayout.RecentAppsHeight + MenuLayout.UnderRecentApps : 0)
                       + (showRecent ? RecentHeaderHeight : 0)
                       + PinnedNotices.ActualHeight;
         var content = MenuLayout.PinnedContentHeight(_sections.Select(s => (s.Header is not null, s.Tiles.Count)));
+        if (PinsLoading.Visibility == Visibility.Visible) content = Math.Max(content, MenuLayout.PinnedCellHeight);
         var (grid, rows) = MenuLayout.SplitPinnedContentAndRecent(PinnedPanel.ActualHeight - used, content, showRecent);
         PinnedScroller.Height = grid;
         // The scroll bar only when the pins really don't fit; otherwise none at all, not even a thin one.
@@ -2754,6 +2769,7 @@ public sealed partial class MenuWindow : Window
         {
             App.Settings.SetHidden(app.Id, !hidden);
             RebuildAllApps();
+            RefreshRecentApps();
         };
 
         var uninstall = new MenuFlyoutItem { Text = "Uninstall", Icon = new FontIcon { Glyph = "\uE74D" } };
