@@ -19,7 +19,7 @@ public sealed record ArtFill(bool Round, double X, double Y, double Radius, para
 /// <summary>One shape of a picture, in the screen's own pixels. <paramref name="Outline"/> ones have to stand out from the panel. With a Stroke only its line is drawn.</summary>
 public sealed record ArtPart(string Data, ArtFill Fill, double Opacity = 1, double Stroke = 0, bool Outline = false);
 
-/// <summary>A picture from back to front, and how far it reaches sideways, its glow included, from the left edge of its box.</summary>
+/// <summary>A picture from back to front, and how far it reaches sideways from the left edge of its box.</summary>
 public sealed record WeatherPicture(IReadOnlyList<ArtPart> Parts, double Left, double Right);
 
 /// <summary>
@@ -62,6 +62,10 @@ public static class WeatherArt
             if (new Painter(isDay, light, panel, pixels, depth).Paint(kind) is { } picture) return picture;
         return new Painter(isDay, light, panel, pixels, 0).Paint(kind)!;
     }
+
+    /// <summary>The sun half above the horizon with an arrow up or down, for a sunrise or sunset between the hours.</summary>
+    public static WeatherPicture Horizon(bool rises, bool light, (Rgb Darkest, Rgb Lightest) panel, int pixels) =>
+        new Painter(true, PanelIcons.UsesLight(panel, light), panel, pixels, 0).Horizon(rises);
 
     private sealed class Painter(bool day, bool light, (Rgb Darkest, Rgb Lightest) panel, int px, double depth)
     {
@@ -123,34 +127,39 @@ public static class WeatherArt
 
         // ---------- Pieces ----------
 
+        /// <summary>A flat, warm disc with eight even, rounded rays. No glow: on dark glass even a soft one looks like a brown disc.</summary>
         private void Sun(double ux, double uy, double ur, double reach)
         {
-            double x = Half(ux * px), y = Half(uy * px), r = ur * px, end = reach * px;
-            Glow(x, y, end * 1.06, light ? 0xFFB52E : 0xFFC23A, light ? .34 : .36);
-            int count = _large ? 16 : 8;
-            double w = Math.Max(.72, r * (_large ? .075 : .135)), from = r + Math.Max(_large ? 0 : 1.1, r * .17);
+            double x = Half(ux * px), y = Half(uy * px), r = ur * px * 1.06, end = reach * px;
+            double w = Math.Max(.8, r * .135), from = r + Math.Max(1.2, r * .26) + w, to = end - w; // w: half a ray's width, and its rounded end
             var rays = new StringBuilder();
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < 8; i++)
             {
-                double a = i * 2 * Math.PI / count, to = i % 2 == 0 ? end : from + (end - from) * (_large ? .55 : .78);
-                rays.Append($"M{At(x, y, a, from, -w)} L{At(x, y, a, to, -w * .45)} L{At(x, y, a, to, w * .45)} L{At(x, y, a, from, w)} Z ");
+                double a = i * Math.PI / 4;
+                rays.Append($"M{At(x, y, a, from, -w)} L{At(x, y, a, to, -w)} A{N(w)},{N(w)} 0 0 1 {At(x, y, a, to, w)} L{At(x, y, a, from, w)} A{N(w)},{N(w)} 0 0 1 {At(x, y, a, from, -w)} Z ");
             }
             Grow(x - end, x + end);
-            Outline(rays.ToString(), light ? Down(Edge(0, 0xC87300), Edge(1, 0xB86500)) : Down(Edge(0, 0xFFE07A), Edge(1, 0xFFB52E)));
-            if (light) Outline(Oval(x, y, r + Math.Max(.5, r * .03)), Flat(Edge(0, 0xBF6B00))); // a thin darker rim: the disc itself is too bright to stand out
-            const int Side = 0xD9690A;
-            double disc = light ? r - Math.Max(.45, r * .03) : r, shade = (light ? .2 : .24) * depth;
-            Add(Oval(x, y, disc), light
-                ? Round(.34, .3, .78, Plain(0, 0xFFF3B8), Plain(.4, 0xFFD95C), Plain(.78, 0xFFC64C), Plain(1, 0xF0A02E))
-                : Round(.34, .3, .78, Edge(0, 0xFFFAD6), Edge(.38, 0xFFE06A), Edge(.76, 0xFFC036, Side, .24), Edge(1, 0xF3931B, Side, .24)), outline: !light);
-            // The shaded side, a crescent at the lower right.
-            double q = r * (light ? .94 : 1);
-            if (shade > 0) Add($"M{At(x, y, -.5, q, 0)} A{N(q)},{N(q)} 0 0 1 {At(x, y, 2.07, q, 0)} A{N(q * 1.5)},{N(q * 1.5)} 0 0 0 {At(x, y, -.5, q, 0)} Z", Flat(Plain(0, Side)), shade);
-            if (r >= 6) Add(Oval(x - r * .34, y - r * .42, r * .3, r * .17, -38), Round(.5, .5, .5, new(0, White, .95), new(1, White, 0)));
-            if (!_large) return;
-            Add(Oval(x + r * .18, y + r * .2, r * .16, r * .1), Flat(Plain(0, 0xEBA32E)), .35);
-            Add(Oval(x - r * .12, y + r * .46, r * .12, r * .07), Flat(Plain(0, 0xEBA32E)), .3);
-            Add(Oval(x + r * .44, y - r * .12, r * .09, r * .06), Flat(Plain(0, 0xEBA32E)), .3);
+            Outline(rays.ToString(), Flat(Edge(0, light ? 0xD27A00 : 0xFFB631)));
+            if (light) Outline(Oval(x, y, r), Flat(Edge(0, 0xC87300))); // a thin darker rim: the disc itself is too bright to stand out
+            double disc = light ? r - Math.Max(.7, r * .05) : r;
+            Add(Oval(x, y, disc), light ? Down(Plain(0, 0xFFD25A), Plain(1, 0xFFBA40)) : Down(Edge(0, 0xFFD765), Edge(1, 0xFFB22E)), outline: !light);
+        }
+
+        /// <summary>In a box 24 units wide and high.</summary>
+        public WeatherPicture Horizon(bool rises)
+        {
+            double k = px / 24.0, x = px / 2.0, y = Math.Round(17 * k), r = 5.5 * k, h = Math.Max(1, Math.Round(1.8 * k)), line = y + Math.Max(1, Math.Round(2 * k));
+            var grey = Flat(Edge(0, light ? 0x5B6B80 : 0xB9C5D6));
+            string P(double a, double b) => $"{N(x + a * k)},{N((rises ? b : 9.5 - b) * k)}";
+            Outline($"M{P(0, 1.5)} L{P(3.2, 5.2)} L{P(.9, 5.2)} L{P(.9, 8)} L{P(-.9, 8)} L{P(-.9, 5.2)} L{P(-3.2, 5.2)} Z", grey);
+            var rays = new StringBuilder();
+            foreach (double a in new[] { Math.PI, 1.2 * Math.PI, 1.8 * Math.PI, 2 * Math.PI })
+                rays.Append($"M{At(x, y - k, a, 7.5 * k, -.8 * k)} L{At(x, y - k, a, 10 * k, -.8 * k)} L{At(x, y - k, a, 10 * k, .8 * k)} L{At(x, y - k, a, 7.5 * k, .8 * k)} Z ");
+            Outline(rays.ToString(), Flat(Edge(0, light ? 0xD27A00 : 0xFFB631)));
+            Outline($"M{N(x - r)},{N(y)} A{N(r)},{N(r)} 0 0 1 {N(x + r)},{N(y)} Z", Flat(Edge(0, light ? 0xC87300 : 0xFFC84A)));
+            Outline($"M{N(2 * k)},{N(line)} H{N(22 * k)} V{N(line + h)} H{N(2 * k)} Z", grey);
+            Grow(2 * k, 22 * k);
+            return new(_parts, _left, _right);
         }
 
         /// <summary>The crescent is 48 units tall and about 47 wide.</summary>
@@ -159,7 +168,6 @@ public static class WeatherArt
             double k = size * px / 48, x = ux * px + 2.2 * k, y = uy * px;
             string P(double a, double b) => $"{N(x + a * k)},{N(y + b * k)}";
             const int Side = 0x6F6236;
-            Glow(x + 19.8 * k, y + 24 * k, 26 * k, light ? 0xE3B23C : 0xFFF1B0, light ? .24 : .2);
             var crescent = $"M{P(18, 0)} A{N(24 * k)},{N(24 * k)} 0 1 0 {P(46, 32)} A{N(20.5 * k)},{N(20.5 * k)} 0 0 1 {P(18, 0)} Z";
             Grow(x - 1.4 * k, x + 46 * k);
             Add(crescent, light
@@ -183,7 +191,6 @@ public static class WeatherArt
         private void Star(double ux, double uy, double ur)
         {
             double x = Middle(ux * px), y = Middle(uy * px), r = Math.Max(1.9, ur * px), q = r * .14;
-            if (r >= 3.4) Glow(x, y, r * 1.15, light ? 0xC99A2A : 0xFFF6CF, .4);
             Grow(x - r, x + r);
             Outline($"M{N(x)},{N(y - r)} Q{N(x + q)},{N(y - q)} {N(x + r)},{N(y)} Q{N(x + q)},{N(y + q)} {N(x)},{N(y + r)} Q{N(x - q)},{N(y + q)} {N(x - r)},{N(y)} Q{N(x - q)},{N(y - q)} {N(x)},{N(y - r)} Z",
                 Flat(Edge(0, light ? 0x8F6A12 : 0xFFF8D8)));
@@ -286,20 +293,12 @@ public static class WeatherArt
         {
             double k = uh * px / 40, x = ux * px, y = uy * px;
             string P(double a, double b) => $"{N(x + a * k)},{N(y + b * k)}";
-            if (px >= 36) Glow(x - k, y + 20 * k, 24 * k, light ? 0xE59A10 : 0xFFD65A, light ? .22 : .34);
             double shine = (light ? .15 : .6) * depth;
             Grow(x - 14 * k, x + 15 * k);
             Outline($"M{P(3, 0)} L{P(-14, 21)} L{P(-2, 21)} L{P(-9, 40)} L{P(15, 15)} L{P(2.5, 15)} L{P(11, 0)} Z", light
                 ? Down(Edge(0, 0xB87408, White, shine), Edge(1, 0x9A5F06))
                 : Down(Edge(0, 0xFFF3B0), Edge(.5, 0xFFD552), Edge(1, 0xF5A21E)));
             if (k >= .33 && shine > 0) Add($"M{P(3, 0)} L{P(-14, 21)} L{P(-8, 21)} L{P(7, 0)} Z", Flat(new ArtStop(0, White)), shine);
-        }
-
-        private void Glow(double x, double y, double r, int colour, double alpha)
-        {
-            var c = PanelIcons.From(colour);
-            Grow(x - r, x + r);
-            Add(Oval(x, y, r), Round(.5, .5, .5, new(0, c, alpha), new(.45, c, alpha * .55), new(1, c, 0)));
         }
 
         // ---------- Colours ----------

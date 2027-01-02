@@ -43,7 +43,7 @@ public sealed class WindowsPinsTests
         var store = Source("Services/SettingsStore.cs");
         Assert.Contains("if (Current.FirstRunDone) return false;", store);
         Assert.Contains("bool noPinsYet = ActiveProfile.Pins.Count == 0;", store);
-        Assert.Contains("return noPinsYet;", store);
+        Assert.Contains("return noPinsYet && !Temporary;", store);
 
         var menu = Source("MenuWindow.xaml.cs");
         Assert.Contains("if (firstStart) _ = OfferWindowsPinsAsync();", menu);

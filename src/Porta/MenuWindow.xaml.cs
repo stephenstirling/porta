@@ -1036,6 +1036,8 @@ public sealed partial class MenuWindow : Window
     private void UpdatePinnedAndRecentSplit()
     {
         if (PinnedPanel.ActualHeight <= 0) return;
+        // The room there is. PinnedPanel's own height isn't that: once its content is too high it stays so when the menu gets lower.
+        double height = ViewSpace.ActualHeight;
         bool showRecent = App.Settings.Current.ShowRecent;
         double used = 3 * PinnedPanel.RowSpacing
                       + (RecentAppsRow.Visibility == Visibility.Visible ? MenuLayout.RecentAppsHeight + MenuLayout.UnderRecentApps : 0)
@@ -1043,12 +1045,12 @@ public sealed partial class MenuWindow : Window
                       + PinnedNotices.ActualHeight;
         var content = MenuLayout.PinnedContentHeight(_sections.Select(s => (s.Header is not null, s.Tiles.Count)));
         if (PinsLoading.Visibility == Visibility.Visible) content = Math.Max(content, MenuLayout.PinnedCellHeight);
-        var (grid, rows) = MenuLayout.SplitPinnedContentAndRecent(PinnedPanel.ActualHeight - used, content, showRecent);
+        var (grid, rows) = MenuLayout.SplitPinnedContentAndRecent(height - used, content, showRecent);
         PinnedScroller.Height = grid;
         // The scroll bar only when the pins really don't fit; otherwise none at all, not even a thin one.
         PinnedScroller.VerticalScrollBarVisibility = MenuLayout.PinnedNeedsScroll(content, grid)
             ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
-        double space = Math.Max(PinnedPanel.ActualHeight - used - grid, rows * MenuLayout.RecentRowHeight);
+        double space = Math.Max(height - used - grid, rows * MenuLayout.RecentRowHeight);
         if (showRecent && (rows != _recentRows || Math.Abs(space - _recentSpace) > 0.5))
         {
             _recentRows = rows;
@@ -1966,12 +1968,13 @@ public sealed partial class MenuWindow : Window
 
         ApplyWeatherIcon(WeatherText.KindFor(now.Report.Code), now.Report.IsDay);
         WeatherHeadline.Text = WeatherText.Headline(now.Report);
-        var extra = ForecastText.Extra(now.Report, now.PlaceTime(DateTime.UtcNow), System.Globalization.CultureInfo.CurrentCulture);
+        var placeNow = now.PlaceTime(DateTime.UtcNow);
+        var extra = ForecastText.Extra(now.Report, placeNow, System.Globalization.CultureInfo.CurrentCulture);
         WeatherDetails.Text = extra?.Short ?? now.Place.Name;
-        WeatherHighLow.Text = WeatherText.HighLow(now.Report); // always there, and never shortened
+        WeatherHighLow.Text = WeatherText.HighLow(now.Report, placeNow); // always there, and never shortened
         var alert = ApplyWeatherAlertLine(now);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WeatherRow,
-            (alert is null ? "" : alert + ". ") + WeatherText.Spoken(now.Place.Name, now.Report) + (extra is null ? "" : ". " + extra.Spoken));
+            (alert is null ? "" : alert + ". ") + WeatherText.Spoken(now.Place.Name, now.Report, placeNow) + (extra is null ? "" : ". " + extra.Spoken));
         RefreshOpenWeatherCard();
     }
 
@@ -2148,6 +2151,8 @@ public sealed partial class MenuWindow : Window
     /// <summary>A new copy asks once; settings from an older Porta, already switched on, get a one-time notice instead.</summary>
     private void ShowStartupQuestion()
     {
+        ShowSettingsNotice();
+        if (App.Settings.Temporary) return;
         if (App.Settings.Current.StartAtSignIn is null)
         {
             StartupInfoBar.Title = "Start Porta when you sign in?";
@@ -2166,6 +2171,26 @@ public sealed partial class MenuWindow : Window
             StartupInfoBar.IsOpen = true;
         }
     }
+
+    private bool _settingsNoticeShown;
+
+    /// <summary>What happened to the settings at this start, if anything.</summary>
+    private void ShowSettingsNotice()
+    {
+        if (_settingsNoticeShown) return; // once: it stays until the user closes it
+        _settingsNoticeShown = true;
+        var settings = App.Settings;
+        if (SettingsNotice(settings.Temporary, settings.WasDamaged, settings.RecoveredFrom) is not var (title, message)) return;
+        SettingsInfoBar.Title = title;
+        SettingsInfoBar.Message = message;
+        SettingsInfoBar.IsOpen = true;
+    }
+
+    public static (string Title, string Message)? SettingsNotice(bool temporary, bool damaged, DateTime? recoveredFrom) =>
+        temporary ? ("Porta is running without your settings", "Changes aren't saved. To use your own settings and pins, exit Porta and open it again.")
+        : !damaged ? null
+        : recoveredFrom is { } from ? ("Your settings file was damaged", $"Porta went back to its copy from {from:g}.")
+        : ("Your settings file was damaged", "Porta had no good copy of it, so it started with its standard settings.");
 
     private void StartupYes_Click(object sender, RoutedEventArgs e) => SetStartAtSignIn(true);
     private void StartupNo_Click(object sender, RoutedEventArgs e) => SetStartAtSignIn(false);

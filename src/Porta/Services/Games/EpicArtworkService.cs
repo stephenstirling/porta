@@ -13,9 +13,7 @@ namespace Porta.Services.Games;
 public static class EpicArtworkService
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(6) };
-    private static readonly string CacheFolder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Porta", "EpicArtwork");
+    private static readonly string CacheFolder = PortaFolder.File("EpicArtwork");
 
     public static void Request(GameEntry game, string catalogNamespace, string catalogItemId)
     {

@@ -14,8 +14,7 @@ public sealed class PinCache(string file)
     /// <param name="Icon">The pixels as the screen takes them, compressed. Null when Windows had no icon.</param>
     private sealed record Saved(string Id, string Name, int Width, int Height, byte[]? Icon);
 
-    public static PinCache Current { get; set; } = new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Porta", "pins-cache.json"));
+    public static PinCache Current { get; set; } = new(PortaFolder.File("pins-cache.json"));
 
     /// <summary>The apps as last saved, with their icons. Empty when there is no cache or it can't be read. UI thread.</summary>
     public List<AppEntry> Read()

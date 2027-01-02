@@ -57,7 +57,7 @@ public sealed partial class MenuWindow
     /// <summary>Saves the pinned and recent apps for the next start: once per start, and when they change. In the background.</summary>
     private async void SavePinsSoon()
     {
-        if (!App.Catalog.IsLoaded) return;
+        if (!App.Catalog.IsLoaded || App.Settings.Temporary) return;
         int size = IconLoader.PixelsFor(MenuLayout.PinnedIconSize, App.Icons.Scale);
         var apps = PinnedIds().Select(id => App.Catalog.TryGet(id, out var app) ? app : null).OfType<AppEntry>()
             .Concat(_recentApps.Select(a => a.App)).Distinct().Select(a => (a.Id, a.Name, a.ShellPath)).ToList();

@@ -78,6 +78,9 @@ internal sealed partial class MenuGridCheck : App
             screen.Content = _root;
             screen.SiteBridge.Show();
         }
+        int frame = MenuLayout.MenuHeight - inside.Height;
+        if (screen is not null) _resize = h => screen.SiteBridge.MoveAndResize(new(0, 0, (int)(inside.Width * _scale), (int)(h * _scale)));
+        else _resize = h => _menu.AppWindow.Resize(new(MenuLayout.MenuWidth, h + frame));
         foreach (int narrower in new[] { 0, 7, 24 })
         {
             if (screen is not null) screen.SiteBridge.MoveAndResize(new(0, 0, (int)((inside.Width - narrower) * _scale), (int)(inside.Height * _scale)));
@@ -87,6 +90,8 @@ internal sealed partial class MenuGridCheck : App
             await Look($"{narrower} narrower");
         }
 
+        await NoticeWithoutRecent(inside.Height);
+
         // A file is opened while Porta runs: Windows adds its shortcut, and tells Porta on another thread. An error there ends Porta.
         typeof(MenuWindow).GetMethod("WatchRecent", Any)!.Invoke(_menu, [Task.CompletedTask]);
         for (int i = 0; i < 10; i++)
@@ -95,6 +100,35 @@ internal sealed partial class MenuGridCheck : App
             await Task.Delay(150);
         }
     }
+
+    /// <summary>With Recent files off, Pinned must follow when the menu gets lower: a notice under the pins was below the menu's edge.</summary>
+    private async Task NoticeWithoutRecent(int height)
+    {
+        Settings.Current.ShowRecent = false;
+        typeof(MenuWindow).GetMethod("RefreshRecent", Any)!.Invoke(_menu, null);
+        _resize(height + 300);
+        await Task.Delay(400);
+        _resize(height);
+        var notice = Part<InfoBar>("SettingsInfoBar");
+        (notice.Title, notice.Message) = MenuWindow.SettingsNotice(true, false, null)!.Value;
+        notice.IsOpen = true;
+        string problem = "";
+        for (int look = 0; look < 6; look++)
+        {
+            await Task.Delay(100 + 200 * look);
+            _root.UpdateLayout();
+            var at = notice.TransformToVisual(_root).TransformBounds(new Rect(0, 0, notice.ActualWidth, notice.ActualHeight));
+            problem = at.Height > 40 && at.Bottom <= _root.ActualHeight ? "" : $"the notice is at {at.Top:0} to {at.Bottom:0} in a menu {_root.ActualHeight:0} high";
+            if (problem.Length == 0) break;
+        }
+        if (problem.Length > 0) Say("without Recent files: " + problem);
+        await Look("notice", measure: false);
+        notice.IsOpen = false;
+        Settings.Current.ShowRecent = true;
+        typeof(MenuWindow).GetMethod("RefreshRecent", Any)!.Invoke(_menu, null);
+    }
+
+    private Action<int> _resize = _ => { };
 
     /// <summary>The menu right after a start: Windows hasn't listed the apps, and only the cache knows the pins.</summary>
     private async Task BeforeTheListIsRead()
@@ -133,10 +167,10 @@ internal sealed partial class MenuGridCheck : App
         if (loading.Visibility == Visibility.Visible) Say("it still says the apps are loading");
     }
 
-    private async Task Look(string at)
+    private async Task Look(string at, bool measure = true)
     {
         List<string> problems = [];
-        for (int look = 0; look < 6; look++) // a slow PC may still be moving things into place
+        for (int look = 0; measure && look < 6; look++) // a slow PC may still be moving things into place
         {
             await Task.Delay(100 + 200 * look);
             _root.UpdateLayout();

@@ -46,10 +46,29 @@ internal static class Cli
         }
     }
 
-    /// <summary>Called once by the running copy: from now on, <c>Porta.exe --quit</c> reaches <paramref name="onQuit"/>.</summary>
+    private static EventWaitHandle? _quit;
+
+    /// <summary>From now on this copy is the running Porta: --status sees it, and a --quit waits for <see cref="ListenForQuit"/>. False when a Porta from any folder was first.</summary>
+    public static bool Claim()
+    {
+        _quit = new EventWaitHandle(false, EventResetMode.AutoReset, QuitSignalName, out bool first);
+        return first;
+    }
+
+    /// <summary>Between <see cref="Claim"/> and <see cref="ListenForQuit"/>, while Porta waits for an answer: a --quit ends the process. Dispose to stop that.</summary>
+    public static IDisposable EndOnQuit() => new QuitWatch(_quit!);
+
+    private sealed class QuitWatch : IDisposable
+    {
+        private readonly RegisteredWaitHandle _wait;
+        public QuitWatch(WaitHandle quit) => _wait = ThreadPool.RegisterWaitForSingleObject(quit, (_, _) => Environment.Exit(0), null, Timeout.Infinite, executeOnlyOnce: true);
+        public void Dispose() => _wait.Unregister(null);
+    }
+
+    /// <summary>Called once by the running copy, after <see cref="Claim"/>: <c>Porta.exe --quit</c> reaches <paramref name="onQuit"/>.</summary>
     public static void ListenForQuit(Action onQuit)
     {
-        var signal = new EventWaitHandle(false, EventResetMode.AutoReset, QuitSignalName);
+        var signal = _quit!;
         var thread = new Thread(() =>
         {
             signal.WaitOne();
@@ -69,6 +88,8 @@ internal static class Cli
 
     private static int Quit()
     {
+        // First, so a Porta that crashes now or is just starting again doesn't come back: it looks at this after Claim().
+        Services.CrashWatch.StopWaiting();
         if (!EventWaitHandle.TryOpenExisting(QuitSignalName, out var signal))
         {
             Print("Porta is not running.");

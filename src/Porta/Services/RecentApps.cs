@@ -10,8 +10,7 @@ namespace Porta.Services;
 public static class RecentApps
 {
     /// <summary>What was removed from the row. An app returns once it is opened again.</summary>
-    public static RecentHidden Hidden { get; set; } = new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Porta", "recent-apps-hidden.json"));
+    public static RecentHidden Hidden { get; set; } = new(PortaFolder.File("recent-apps-hidden.json"));
 
     /// <summary>The newest first. Apps that were never opened, were removed, or are left out don't count.</summary>
     public static List<AppEntry> Pick(IEnumerable<AppEntry> apps, Func<string, DateTime?> fromPorta,

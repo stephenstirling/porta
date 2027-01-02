@@ -19,8 +19,7 @@ public static class AppUsage
     /// never enough to turn a weak match (letters picked out, a typo) into a top result.</summary>
     public const int MaxBoost = 200;
 
-    private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Porta", "usage.json");
+    private static readonly string FilePath = PortaFolder.File("usage.json");
 
     private static Dictionary<string, Entry>? _entries;
 

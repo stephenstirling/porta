@@ -526,7 +526,7 @@
                         AutomationProperties.Name="All apps" />
             </Grid>
 
-            <Grid Grid.Row="2">
+            <Grid x:Name="ViewSpace" Grid.Row="2" SizeChanged="PinnedPanel_SizeChanged">
                 <!-- Pinned + Recent -->
                 <!-- The grid takes the rows its pins need and Recent fills the rest (at least 3 rows; PinnedPanel_SizeChanged) -->
                 <Grid x:Name="PinnedPanel" RowSpacing="6" SizeChanged="PinnedPanel_SizeChanged">
@@ -539,6 +539,8 @@
 
                     <!-- Asked once: "Start Porta when you sign in?" (or, for settings from an older Porta, a one-time notice that it's on) -->
                     <StackPanel x:Name="PinnedNotices" Grid.Row="3" SizeChanged="PinnedPanel_SizeChanged">
+                        <!-- Started without the user's settings, or the settings file was damaged. -->
+                        <InfoBar x:Name="SettingsInfoBar" IsOpen="False" Severity="Warning" Margin="4,0,4,4" />
                         <InfoBar x:Name="StartupInfoBar" IsOpen="False" IsClosable="False" Severity="Informational" Margin="4,0,4,4">
                             <StackPanel x:Name="StartupAnswerButtons" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
                                 <Button Content="Yes" Style="{StaticResource AccentButtonStyle}" MinWidth="72" Click="StartupYes_Click" />
@@ -1123,13 +1125,12 @@
                                 </Grid>
                                 <Grid Margin="0,8,0,0" ColumnSpacing="12">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                    <Grid HorizontalAlignment="Left" ColumnSpacing="3">
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="CardPlace" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" AutomationProperties.AccessibilityView="Raw" />
-                                        <TextBlock x:Name="CardHighLow" Grid.Column="1" FontSize="12" FontWeight="SemiBold" AutomationProperties.AccessibilityView="Raw" />
-                                    </Grid>
-                                    <TextBlock x:Name="CardUpdated" Grid.Column="1" FontSize="12" Style="{StaticResource CardSecondary}" AutomationProperties.AccessibilityView="Raw" />
+                                    <TextBlock x:Name="CardPlace" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" AutomationProperties.AccessibilityView="Raw" />
+                                    <TextBlock x:Name="CardHighLow" Grid.Column="1" FontSize="12" FontWeight="SemiBold" AutomationProperties.AccessibilityView="Raw" />
                                 </Grid>
+                                <!-- When and by whom the weather now was measured or estimated; its tooltip names the station. -->
+                                <TextBlock x:Name="CardSource" FontSize="11" Margin="0,3,0,0" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"
+                                           Style="{StaticResource CardSecondary}" AutomationProperties.AccessibilityView="Raw" />
                                 <StackPanel x:Name="CardForecast">
                                     <Border Style="{StaticResource CardLine}" Margin="0,12,0,10" />
                                     <Grid x:Name="CardHours" />
@@ -1147,6 +1148,8 @@
                                     </Grid>
                                 </StackPanel>
                                 <Button x:Name="FullForecastButton" Content="Full forecast" HorizontalAlignment="Stretch" Margin="0,10,0,0" Click="FullForecast_Click" />
+                                <TextBlock x:Name="CardUpdated" FontSize="11" Margin="0,6,0,0" HorizontalAlignment="Center"
+                                           Style="{StaticResource CardSecondary}" AutomationProperties.AccessibilityView="Raw" />
                             </StackPanel>
                         </Flyout>
                     </FlyoutBase.AttachedFlyout>

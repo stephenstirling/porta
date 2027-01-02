@@ -149,7 +149,7 @@ public sealed class WeatherAlertTests
     {
         Assert.NotEqual(AlertText.Triangle, AlertText.Circle);
         var report = new WeatherReport(49, 45, true, 58, 44, TemperatureUnit.Fahrenheit);
-        Assert.Equal("· H 58° L 44°", WeatherText.HighLow(report));
+        Assert.Equal("· H 58° L 44°", WeatherText.HighLow(report, new DateTime(2026, 6, 15, 12, 0, 0)));
         var xaml = Source("MenuWindow.xaml");
         Assert.Contains("x:Name=\"WeatherHeadline\" TextTrimming=\"CharacterEllipsis\" MaxWidth=\"180\" HorizontalAlignment=\"Left\"", xaml); // or a long line under it pushes it aside
         foreach (var name in new[] { "WeatherHighLow", "CardHighLow" })

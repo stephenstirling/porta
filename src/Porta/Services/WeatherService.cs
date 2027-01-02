@@ -67,7 +67,7 @@ public static class WeatherService
     private static async Task RefreshAsync(string? typed, TemperatureUnit unit, bool sameSettings)
     {
         var result = await ReadAsync(WindowsLocationAsync, OpenMeteo.GeocodeAsync, OpenMeteo.ForecastAsync,
-                                     TownName, typed, RegionInfo.CurrentRegion.TwoLetterISORegionName, unit);
+                                     TownName, typed, RegionInfo.CurrentRegion.TwoLetterISORegionName, unit, WeatherStations.ReadAsync);
         (Current, NeedsPlace) = (Next(Current, result, sameSettings, DateTime.UtcNow), result.NeedsPlace);
     }
 
@@ -78,24 +78,28 @@ public static class WeatherService
     /// <summary>
     /// Finds the place (Windows' location first, then the typed ZIP code or city) and reads its weather. No place gives
     /// NoPlace (the row asks for one); any failure gives Failed (the row hides), and the reason is logged.
+    /// <paramref name="station"/> gives a measured reading near the place or null, and never throws.
     /// </summary>
     public static async Task<WeatherResult> ReadAsync(
         Func<Task<(double Latitude, double Longitude)?>> windowsLocation,
         Func<string, string, Task<WeatherPlace?>> geocode,
         Func<WeatherPlace, TemperatureUnit, Task<WeatherReport?>> forecast,
         Func<double, double, (string Name, string Country)?> townName,
-        string? typed, string country, TemperatureUnit unit)
+        string? typed, string country, TemperatureUnit unit,
+        Func<WeatherPlace, Task<StationReading?>>? station = null)
     {
         try
         {
             var lookup = await FindPlaceAsync(windowsLocation, geocode, townName, typed, country);
             if (lookup.Place is not { } place) return lookup.NeedsPlace ? WeatherResult.NoPlace : WeatherResult.Failed;
+            var measuring = station?.Invoke(place); // at the same time
             var report = await forecast(place, unit);
             if (report is null)
             {
                 Log.Write("weather: Open-Meteo's answer was missing something");
                 return WeatherResult.Failed;
             }
+            if (measuring is not null && await measuring is { } reading) report = WeatherStations.Apply(report, reading);
             return new WeatherResult(new WeatherNow(place, report, DateTime.UtcNow), NeedsPlace: false);
         }
         catch (Exception ex)

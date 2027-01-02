@@ -25,6 +25,11 @@ public static class WeatherShapes
         _ => Cloud,
     });
 
+    /// <summary>The sun on the horizon with an arrow up (sunrise) or down (sunset).</summary>
+    public static string Horizon(bool rises) =>
+        (rises ? "F1 M10,1.2 L12.7,4.3 H10.8 V6.6 H9.2 V4.3 H7.3 Z" : "F1 M10,6.6 L7.3,3.5 H9.2 V1.2 H10.8 V3.5 H12.7 Z") +
+        " M5.4,14 A4.6,4.6 0 0 1 14.6,14 Z M1.4,12.6 H3.8 V14 H1.4 Z M16.2,12.6 H18.6 V14 H16.2 Z M1.7,16 H18.3 V17.6 H1.7 Z";
+
     private const string Sun = "M16.5,9 L19.2,9.2 L19.2,10.8 L16.5,11 Z M15.3,13.89 L17.07,15.94 L15.94,17.07 L13.89,15.3 Z M11,16.5 L10.8,19.2 L9.2,19.2 L9,16.5 Z M6.11,15.3 L4.06,17.07 L2.93,15.94 L4.7,13.89 Z M3.5,11 L0.8,10.8 L0.8,9.2 L3.5,9 Z M4.7,6.11 L2.93,4.06 L4.06,2.93 L6.11,4.7 Z M9,3.5 L9.2,0.8 L10.8,0.8 L11,3.5 Z M13.89,4.7 L15.94,2.93 L17.07,4.06 L15.3,6.11 Z M5.2,10 A4.8,4.8 0 1 1 14.8,10 A4.8,4.8 0 1 1 5.2,10 Z";
 
     private const string Moon = "M8.35,0.9 A9,9 0 1 0 18.85,12.9 A7.69,7.69 0 0 1 8.35,0.9 Z";

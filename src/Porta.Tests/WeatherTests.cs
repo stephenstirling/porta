@@ -106,7 +106,7 @@ public sealed class WeatherTests
     public void The_two_lines()
     {
         Assert.Equal("41° Partly cloudy", WeatherText.Headline(Mild));
-        Assert.Equal("Townname · H 45° L 32°", WeatherText.Details("Townname", Mild));
+        Assert.Equal("Townname · H 45° L 32°", "Townname " + WeatherText.HighLow(Mild, new DateTime(2026, 1, 5, 12, 0, 0)));
         Assert.Equal("0°", WeatherText.Degrees(-0.4));
         Assert.Equal("-3°", WeatherText.Degrees(-2.5));
     }
@@ -129,7 +129,7 @@ public sealed class WeatherTests
     [Fact]
     public void Only_rough_coordinates_or_the_typed_text_are_sent()
     {
-        Assert.Equal("https://api.open-meteo.com/v1/forecast?latitude=40.71&longitude=-74.01&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m" +
+        Assert.Equal("https://api.open-meteo.com/v1/forecast?latitude=40.71&longitude=-74.01&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,cloud_cover" +
                      "&hourly=temperature_2m,weather_code,is_day,precipitation_probability,cloud_cover" +
                      "&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,sunrise,sunset" +
                      "&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_hours=168&forecast_days=7",

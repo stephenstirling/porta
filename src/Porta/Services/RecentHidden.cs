@@ -15,8 +15,7 @@ public sealed class RecentHidden(string filePath)
         public Dictionary<string, DateTime> Items { get; set; } = [];
     }
 
-    public static RecentHidden Current { get; } = new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Porta", "recent-hidden.json"));
+    public static RecentHidden Current { get; } = new(PortaFolder.File("recent-hidden.json"));
 
     private readonly object _gate = new();
     private Record? _record;

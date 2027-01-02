@@ -208,6 +208,7 @@ public partial class App : Application
     /// </summary>
     public static void ApplyStartAtSignIn()
     {
+        if (Settings.Temporary) return;
         if (Settings.Current.StartAtSignIn is bool on) StartupRegistration.Apply(on);
     }
 
@@ -216,8 +217,9 @@ public partial class App : Application
         SignInTask.Wanted(Settings.Current.StartAtSignIn, Settings.Current.StartEarly, StartupRegistration.IsTurnedOffInWindows());
 
     /// <summary>Creates, renews or removes the sign-in task in the background. Null when done, otherwise what to tell the user.</summary>
-    public static Task<string?> SyncSignInTaskAsync(bool askedByUser) => 
-        Sta.Shell(() => SignInTask.Sync(EarlyStartWanted, askedByUser)); // "dynamic" COM, so on that one thread
+    public static Task<string?> SyncSignInTaskAsync(bool askedByUser) => Settings.Temporary
+        ? Task.FromResult<string?>(askedByUser ? SettingsStore.NotNow : null)
+        : Sta.Shell(() => SignInTask.Sync(EarlyStartWanted, askedByUser)); // "dynamic" COM, so on that one thread
 
     /// <summary>Completes when Explorer's taskbar exists: at once, except right after sign-in. After a minute Porta goes on without it.</summary>
     private static async Task TaskbarReadyAsync()
@@ -237,7 +239,10 @@ public partial class App : Application
     }
 
     /// <summary>The search link, and the File Explorer search commands or their removal. Only the installed copy changes them.</summary>
-    public static void ApplyExplorerContextMenuSetting() => WindowsLinks.Apply(Settings.Current.SearchExplorerContextMenu);
+    public static void ApplyExplorerContextMenuSetting()
+    {
+        if (!Settings.Temporary) WindowsLinks.Apply(Settings.Current.SearchExplorerContextMenu);
+    }
 
     /// <summary>Called when the user starts Porta again while it is already running.</summary>
     public static void ShowMenuFromAnotherLaunch(AppActivationArguments activation)
@@ -301,7 +306,7 @@ public partial class App : Application
 
     private async Task BackUpSettingsAsync()
     {
-        if (_menu is null) return;
+        if (_menu is null || NotWithoutSettings()) return;
         var picker = new Windows.Storage.Pickers.FileSavePicker
         {
             SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.DocumentsLibrary,
@@ -323,9 +328,16 @@ public partial class App : Application
         }
     }
 
+    /// <summary>Started without the user's settings: a backup would hold the standard ones, and a restore would replace the user's own.</summary>
+    private bool NotWithoutSettings()
+    {
+        if (Settings.Temporary) Notify("Not available right now", SettingsStore.NotNow);
+        return Settings.Temporary;
+    }
+
     private async Task RestoreSettingsAsync()
     {
-        if (_menu is null) return;
+        if (_menu is null || NotWithoutSettings()) return;
         var picker = new Windows.Storage.Pickers.FileOpenPicker
         {
             SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.DocumentsLibrary,
@@ -357,6 +369,7 @@ public partial class App : Application
         WinKey.Release();
         _startButton.Dispose(); // now, not when the process ends: a closing Porta must not keep clicks it can't answer
         _tray?.Dispose();
+        CrashWatch.Stop(); // Exit means exit
         Exit();
     }
 }

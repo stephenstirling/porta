@@ -33,7 +33,7 @@ public static class NationalWeatherService
     /// <summary>The official page for the place, with its warnings in full.</summary>
     public static string PageUrl(WeatherPlace place) => "https://forecast.weather.gov/MapClick.php?lat=" + Point(place, "&lon=");
 
-    private static string Point(WeatherPlace place, string between) =>
+    internal static string Point(WeatherPlace place, string between) =>
         OpenMeteo.Rough(place.Latitude).ToString("0.##", CultureInfo.InvariantCulture) + between +
         OpenMeteo.Rough(place.Longitude).ToString("0.##", CultureInfo.InvariantCulture);
 

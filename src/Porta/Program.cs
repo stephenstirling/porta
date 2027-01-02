@@ -54,6 +54,9 @@ public static class Program
         // --version, --status and --quit answer and exit before any UI or WinRT start-up.
         if (Cli.TryRun(args) is int exitCode) return exitCode;
 
+        // The second, windowless Porta that starts a crashed one again.
+        if (Services.CrashWatch.TryWatch(args) is int watched) return watched;
+
         // Integra runs this after installing, updating or going back a version. No window, and Porta doesn't start.
         if (args.Any(a => a.Equals(Services.WindowsLinks.RegisterSwitch, StringComparison.OrdinalIgnoreCase)))
             return Services.WindowsLinks.Apply(Services.SettingsStore.Peek()?.SearchExplorerContextMenu) ? 0 : 1;
@@ -77,11 +80,13 @@ public static class Program
         WinRT.ComWrappersSupport.InitializeComWrappers();
 
         // Started at sign-in: an old version Integra has since replaced hands over to the current one.
+        bool restarted = args.Any(a => a.Equals(Services.CrashWatch.RestartedSwitch, StringComparison.OrdinalIgnoreCase)); // after a crash; comes with --startup
+        int alreadyRunning = restarted ? Services.CrashWatch.NotNeeded : 0;
         bool atSignIn = args.Any(a => a.Equals(Services.StartupRegistration.StartupSwitch, StringComparison.OrdinalIgnoreCase));
         // The second of the two sign-in starts. AppInstance below only sees copies of the same exe, and the task and the
         // Run entry could name two versions for a while.
-        if (atSignIn && Cli.IsRunning()) return 0;
-        if (atSignIn && Services.StartupRegistration.IntegraCurrentCopy() is { } current)
+        if (atSignIn && Cli.IsRunning()) return alreadyRunning;
+        if (atSignIn && !restarted && Services.StartupRegistration.IntegraCurrentCopy() is { } current)
         {
             Process.Start(new ProcessStartInfo(current,
                 early ? $"{Services.StartupRegistration.StartupSwitch} {Services.SignInTask.EarlySwitch}" : Services.StartupRegistration.StartupSwitch)
@@ -95,12 +100,17 @@ public static class Program
         var instance = AppInstance.FindOrRegisterForKey("Porta.Main");
         if (!instance.IsCurrent)
         {
-            if (atSignIn) return 0; // already running: a sign-in start must not open the menu
+            if (atSignIn) return alreadyRunning; // already running: a sign-in start must not open the menu
             var activation = AppInstance.GetCurrent().GetActivatedEventArgs();
             // Redirect on a worker thread; waiting on the STA thread can deadlock.
             Task.Run(() => instance.RedirectActivationToAsync(activation).AsTask()).Wait();
             return 0;
         }
+
+        // AppInstance only knows copies of this same exe; this also sees another version.
+        bool first = Cli.Claim();
+        if (atSignIn && !first) return alreadyRunning;
+        if (restarted && Services.CrashWatch.Stopped()) return 0; // closed on purpose meanwhile, such as by Integra for an update
 
         Services.StartTimes.Mark("only copy running");
 
@@ -108,9 +118,13 @@ public static class Program
         // here on is remembered and opens the menu once it exists.
         try
         {
-            App.Settings.Load();
+            if (!Services.SettingsProblem.Load(App.Settings))
+            {
+                Services.CrashWatch.StopWaiting(); // the user closed the message: not a crash to start again from
+                return 0;
+            }
             Services.StartTimes.Mark(early ? "settings read (started by the sign-in task)" : "settings read");
-            if (early && !App.EarlyStartWanted())
+            if (early && !App.Settings.Temporary && !App.EarlyStartWanted())
             {
                 Services.Log.Write("started by the sign-in task, but that is switched off in Porta: closing");
                 return 0;
@@ -127,14 +141,15 @@ public static class Program
         App.InitialSearchQuery ??= PortaSearchProtocol.QueryFromActivation(AppInstance.GetCurrent().GetActivatedEventArgs());
         instance.Activated += (_, activation) => App.ShowMenuFromAnotherLaunch(activation);
 
-        // From here on `Porta.exe --status` sees Porta as running and `--quit` can reach it. The UI queue is
-        // created a moment later; a quit that arrives first waits for it.
+        // From here on `Porta.exe --quit` is answered. The UI queue is created a moment later; a quit that arrives first waits for it.
         DispatcherQueue? ui = null;
         Cli.ListenForQuit(() =>
         {
             while (Volatile.Read(ref ui) is null) Thread.Sleep(50);
             ui!.TryEnqueue(App.Quit);
         });
+
+        Services.CrashWatch.Start(args);
 
         XamlCheckProcessRequirements();
         Application.Start(p =>

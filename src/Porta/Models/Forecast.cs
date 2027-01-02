@@ -13,7 +13,20 @@ public sealed record DayTimes(string Short, string Spoken);
 
 /// <summary>What the weather card shows beyond the row. Times are the place's own; UtcOffset turns the PC's clock into them.</summary>
 public sealed record WeatherForecast(TimeSpan UtcOffset, double FeelsLike, int Humidity, double Wind, int WindFrom,
-    DateTime Sunrise, DateTime Sunset, IReadOnlyList<HourForecast> Hours, IReadOnlyList<DayForecast> Days);
+    DateTime Sunrise, DateTime Sunset, IReadOnlyList<HourForecast> Hours, IReadOnlyList<DayForecast> Days)
+{
+    /// <summary>Every sunrise and sunset of the forecast.</summary>
+    public IReadOnlyList<SunTime> SunTimes { get; init; } = [new(Sunrise, true), new(Sunset, false)];
+}
+
+/// <summary>A sunrise, or else a sunset, in the place's own time.</summary>
+public sealed record SunTime(DateTime Time, bool Rises);
+
+/// <summary>One place in the card's hourly list: an hour, or a sunrise or sunset between two.</summary>
+public sealed record HourSlot(HourForecast? Hour, SunTime? Sun);
+
+/// <summary>Today's high, and today's low or the one of the coming night.</summary>
+public sealed record TodayRange(double High, double Low, bool Tonight);
 
 /// <summary>What takes the town's place on the row, before the high and low: short for the eye, in full for a screen reader.</summary>
 public sealed record RowExtra(string Short, string Spoken);
@@ -36,6 +49,31 @@ public static class ForecastText
 
     /// <summary>The weather code for a cloud cover in percent: sunny, mostly sunny, partly cloudy or cloudy.</summary>
     public static int CodeFor(int? clouds) => clouds switch { < 13 => 0, < 38 => 1, < 75 => 2, _ => 3 };
+
+    /// <summary>The weather now from Open-Meteo: in dry weather by its cloud cover, so a partly cloudy sky is never "Sunny".</summary>
+    public static int Now(int code, int? clouds) => code is >= 0 and <= 3 && clouds is not null ? CodeFor(clouds) : code;
+
+    /// <summary>From this hour until midnight the low is the one still to come: the coldest hour up to 8 AM.</summary>
+    public const int TonightFrom = 15, TonightUntil = 8;
+
+    public static TodayRange Today(WeatherReport report, DateTime placeNow)
+    {
+        double high = report.High, low = report.Low;
+        // An answer from before midnight: the new day's own values.
+        if (report.Forecast is { Days: [var first, ..] } f && first.Date.Date != placeNow.Date && f.Days.FirstOrDefault(d => d.Date.Date == placeNow.Date) is { } today)
+            (high, low) = (today.High, today.Low);
+        if (placeNow.Hour < TonightFrom || report.Forecast is not { } forecast) return new(high, low, false);
+        var until = placeNow.Date.AddDays(1).AddHours(TonightUntil);
+        var night = forecast.Hours.Where(h => h.Time > placeNow && h.Time <= until).ToArray();
+        return night.Length == 0 || night.Max(h => h.Time) < until ? new(high, low, false) : new(high, night.Min(h => h.Temperature), true);
+    }
+
+    /// <summary>"Measured at 3:53 PM · National Weather Service", or "Estimated at 3:45 PM · Open-Meteo": where the weather now comes from.</summary>
+    public static string Source(WeatherReport report, CultureInfo culture)
+    {
+        var at = report.At is { } time ? " at " + time.ToString("t", culture) : "";
+        return report.Station is null ? $"Estimated{at} · Open-Meteo" : $"Measured{at} · National Weather Service";
+    }
 
     /// <summary>
     /// The same for a day. The forecast's code is the day's most notable hour, so a dry day goes by its average cloud cover
@@ -106,6 +144,20 @@ public static class ForecastText
         }
         return hours;
     }
+
+    /// <summary>The next hours with the sunrise or sunset between them, which takes one of the places.</summary>
+    public static IReadOnlyList<HourSlot> HourList(WeatherForecast forecast, DateTime placeNow, int codeNow)
+    {
+        var hours = NextHours(forecast, placeNow, codeNow);
+        if (hours.Count == 0) return [];
+        return hours.Select(h => (h.Time, Slot: new HourSlot(h, null)))
+            .Concat(forecast.SunTimes.Where(s => s.Time > placeNow && s.Time <= hours[^1].Time).Select(s => (s.Time, Slot: new HourSlot(null, s))))
+            .OrderBy(x => x.Time).ThenBy(x => x.Slot.Sun is null).Take(Hours).Select(x => x.Slot).ToArray();
+    }
+
+    /// <summary>"4:42", or "16:42" where Windows uses a 24-hour clock: the word under it says which half of the day.</summary>
+    public static string ShortTime(DateTime time, CultureInfo culture) =>
+        culture.DateTimeFormat.ShortTimePattern.Contains('H') ? time.ToString("t", culture) : time.ToString("h:mm", culture);
 
     /// <summary>The days after today, as the card shows them.</summary>
     public static IReadOnlyList<DayForecast> NextDays(WeatherForecast forecast, DateTime placeNow) =>

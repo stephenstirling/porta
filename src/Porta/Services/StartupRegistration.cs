@@ -96,6 +96,24 @@ public static class StartupRegistration
             ? current : null;
     }
 
+    /// <summary>
+    /// What to start after a crash: the version Integra's list names, never an older one Integra keeps. Null when the list doesn't
+    /// say, also after trying for two seconds: Integra may just be writing it. A copy Integra didn't install is itself.
+    /// </summary>
+    public static string? CopyToStart(string exe) => CopyToStart(exe, IntegraAppsFolder, IntegraInstalledCopy, () => Thread.Sleep(400));
+
+    public static string? CopyToStart(string exe, string integraFolder, Func<string?> installed, Action wait)
+    {
+        exe = Path.GetFullPath(exe);
+        if (!exe.StartsWith(integraFolder, StringComparison.OrdinalIgnoreCase)) return exe;
+        for (int i = 0; ; i++)
+        {
+            if (installed() is { } current) return current;
+            if (i == 5) return null;
+            wait();
+        }
+    }
+
     private static string IntegraAppsFolder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Integra", "Apps", "porta") + Path.DirectorySeparatorChar;
 
