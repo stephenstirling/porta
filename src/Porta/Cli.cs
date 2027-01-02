@@ -55,6 +55,16 @@ internal static class Cli
         return first;
     }
 
+    /// <summary>Between <see cref="Claim"/> and <see cref="ListenForQuit"/>, while Porta waits for an answer: a --quit ends the process. Dispose to stop that.</summary>
+    public static IDisposable EndOnQuit() => new QuitWatch(_quit!);
+
+    private sealed class QuitWatch : IDisposable
+    {
+        private readonly RegisteredWaitHandle _wait;
+        public QuitWatch(WaitHandle quit) => _wait = ThreadPool.RegisterWaitForSingleObject(quit, (_, _) => Environment.Exit(0), null, Timeout.Infinite, executeOnlyOnce: true);
+        public void Dispose() => _wait.Unregister(null);
+    }
+
     /// <summary>Called once by the running copy, after <see cref="Claim"/>: <c>Porta.exe --quit</c> reaches <paramref name="onQuit"/>.</summary>
     public static void ListenForQuit(Action onQuit)
     {

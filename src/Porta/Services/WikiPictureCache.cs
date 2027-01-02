@@ -17,8 +17,7 @@ public static class WikiPictureCache
     private const long MaxFileBytes = 1024 * 1024;
     private const long MaxCacheBytes = 20 * 1024 * 1024;
 
-    private static readonly string Folder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Porta", "WikiPictures");
+    private static readonly string Folder = PortaFolder.File("WikiPictures");
 
     private static readonly ConcurrentDictionary<string, string> Known = new(); // link -> file on disk
     private static readonly SemaphoreSlim OneAtATime = new(3);

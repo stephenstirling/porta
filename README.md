@@ -162,7 +162,10 @@ or the .NET 10 SDK on its own.
 Porta starts in the background. Tap the **Win key** (or click the door icon in the system tray) to open it.
 The tray menu also has a **Buy me a coffee** link. To quit, right-click the tray icon and choose **Exit Porta**; the normal Windows Start menu comes straight back.
 
-Settings are saved to `%LocalAppData%\Porta\settings.json`.
+Settings are saved to `%LocalAppData%\Porta\settings.json`. Porta keeps a copy of the last good ones beside it, in
+`settings.last-good.json`, and goes back to that if the file is damaged (the damaged one stays as `settings.json.damaged`). If
+another program keeps the file in use, Porta says so, and you can try again or start without your settings this time. Then Porta
+runs on its standard settings and saves none, so your own settings and pins stay as they are.
 
 The app icon is the Keyhole (`Assets/Porta.ico`, with the source in `Assets/Porta.svg`). The tray uses a single-color version that switches between white and black to match the taskbar.
 

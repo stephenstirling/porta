@@ -52,7 +52,7 @@ public static class AccountPicture
             var reference = await user.GetPictureAsync(Windows.System.UserPictureSize.Size424x424);
             if (reference is null) return null;
 
-            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Porta");
+            var folder = PortaFolder.Path;
             Directory.CreateDirectory(folder);
             var target = Path.Combine(folder, "account-picture.png");
 

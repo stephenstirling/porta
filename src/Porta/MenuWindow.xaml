@@ -526,7 +526,7 @@
                         AutomationProperties.Name="All apps" />
             </Grid>
 
-            <Grid Grid.Row="2">
+            <Grid x:Name="ViewSpace" Grid.Row="2" SizeChanged="PinnedPanel_SizeChanged">
                 <!-- Pinned + Recent -->
                 <!-- The grid takes the rows its pins need and Recent fills the rest (at least 3 rows; PinnedPanel_SizeChanged) -->
                 <Grid x:Name="PinnedPanel" RowSpacing="6" SizeChanged="PinnedPanel_SizeChanged">
@@ -539,6 +539,8 @@
 
                     <!-- Asked once: "Start Porta when you sign in?" (or, for settings from an older Porta, a one-time notice that it's on) -->
                     <StackPanel x:Name="PinnedNotices" Grid.Row="3" SizeChanged="PinnedPanel_SizeChanged">
+                        <!-- Started without the user's settings, or the settings file was damaged. -->
+                        <InfoBar x:Name="SettingsInfoBar" IsOpen="False" Severity="Warning" Margin="4,0,4,4" />
                         <InfoBar x:Name="StartupInfoBar" IsOpen="False" IsClosable="False" Severity="Informational" Margin="4,0,4,4">
                             <StackPanel x:Name="StartupAnswerButtons" Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
                                 <Button Content="Yes" Style="{StaticResource AccentButtonStyle}" MinWidth="72" Click="StartupYes_Click" />

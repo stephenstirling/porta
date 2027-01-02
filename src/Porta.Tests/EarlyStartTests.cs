@@ -52,7 +52,7 @@ public class EarlyStartTests
     [Fact]
     public void The_hook_goes_in_after_the_one_copy_check_and_the_settings_and_before_any_UI()
     {
-        InOrder(Source("Program.cs"), "if (!instance.IsCurrent)", "App.Settings.Load();", "Interop.WinKey.Take(", "Application.Start(");
+        InOrder(Source("Program.cs"), "if (!instance.IsCurrent)", "SettingsProblem.Load(App.Settings)", "Interop.WinKey.Take(", "Application.Start(");
     }
 
     [Fact]

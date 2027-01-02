@@ -105,7 +105,7 @@ public sealed class WindowsLinksTests : IDisposable
         var program = File.ReadAllText(Source("Program.cs"));
         int register = program.IndexOf("WindowsLinks.RegisterSwitch", StringComparison.Ordinal);
         Assert.InRange(register, 0, program.IndexOf("WinRT.ComWrappersSupport", StringComparison.Ordinal));
-        Assert.InRange(register, 0, program.IndexOf("App.Settings.Load();", StringComparison.Ordinal)); // which may write
+        Assert.InRange(register, 0, program.IndexOf("SettingsProblem.Load(App.Settings)", StringComparison.Ordinal)); // which may write
         Assert.Contains("bool links = WindowsLinks.Remove();", File.ReadAllText(Source(@"Services\SignInTask.cs")));
     }
 

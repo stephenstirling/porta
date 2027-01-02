@@ -61,7 +61,7 @@ public class SignInTaskTests
     {
         var program = Source("Program.cs");
         InOrder(program, "SignInTask.CleanupSwitch", "if (early && Services.StartupRegistration.IsTurnedOffInWindows())", "if (atSignIn && Cli.IsRunning()) return alreadyRunning;", "IntegraCurrentCopy()", "AppInstance.FindOrRegisterForKey",
-            "if (atSignIn) return alreadyRunning;", "App.Settings.Load();", "if (early && !App.EarlyStartWanted())", "Interop.WinKey.Take(");
+            "if (atSignIn) return alreadyRunning;", "SettingsProblem.Load(App.Settings)", "if (early && !App.Settings.Temporary && !App.EarlyStartWanted())", "Interop.WinKey.Take(");
         // An old version hands over to the current one with the same switches.
         Assert.Contains("early ? $\"{Services.StartupRegistration.StartupSwitch} {Services.SignInTask.EarlySwitch}\"", program);
     }

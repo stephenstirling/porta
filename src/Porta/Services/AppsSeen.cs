@@ -13,8 +13,7 @@ public static class AppsSeen
 {
     public const int RecentDays = 7, RecentMax = 3;
 
-    private static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Porta", "apps-seen.json");
+    private static string FilePath => PortaFolder.File("apps-seen.json");
 
     /// <summary>
     /// The record brought up to date with the apps installed now. With no record yet, they all count as old. Apps no

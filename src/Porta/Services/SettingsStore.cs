@@ -9,45 +9,125 @@ public sealed class SettingsStore
 
     private readonly string _folder;
 
-    public SettingsStore() : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Porta")) { }
+    public SettingsStore() : this(PortaFolder.Path) { }
 
     /// <summary>For tests: settings in another folder.</summary>
     public SettingsStore(string folder) => _folder = folder;
 
     private string FilePath => Path.Combine(_folder, "settings.json");
 
+    /// <summary>The last settings that were good, for when settings.json is damaged.</summary>
+    private string LastGoodPath => Path.Combine(_folder, "settings.last-good.json");
+
     public PortaSettings Current { get; private set; } = new();
 
     /// <summary>Settings came from a file saved earlier, so this isn't a brand-new copy of Porta.</summary>
     public bool LoadedExistingFile { get; private set; }
 
-    public void Load()
+    /// <summary>"Start without my settings this time": Porta runs on its standard settings and saves none, so the user's own stay as they are.</summary>
+    public bool Temporary { get; private set; }
+
+    /// <summary>settings.json was damaged, and the copy from this time took its place. Null when there was no good copy.</summary>
+    public DateTime? RecoveredFrom { get; private set; }
+    public bool WasDamaged { get; private set; }
+
+    /// <summary>
+    /// Reads the saved settings. Damaged ones are replaced by the last good copy. Throws <see cref="IOException"/> or
+    /// <see cref="UnauthorizedAccessException"/> when a file is there but can't be read: running with the standard settings
+    /// would save those over the user's own, so that is for the user to say (<see cref="SettingsProblem"/>).
+    /// </summary>
+    /// <param name="patience">How long another program may hold the file.</param>
+    public void Load(TimeSpan patience)
+    {
+        if (ReadPatiently(FilePath, patience) is not { } text) Migrate(Current); // none yet: a new copy of Porta
+        else if (Parse(text) is { } saved)
+        {
+            Current = saved;
+            LoadedExistingFile = true;
+            KeepLastGood(text);
+        }
+        else UseLastGood(patience);
+
+        if (Current.Profiles.Count == 0) Current.Profiles.Add(new Profile { Name = "Personal" });
+        if (ApplyForumImport(Current, _folder)) Save();
+    }
+
+    public void Load() => Load(TimeSpan.FromSeconds(5));
+
+    /// <summary>After <see cref="Load()"/> couldn't read the file.</summary>
+    public void StartWithoutSettings()
+    {
+        Temporary = true;
+        LoadedExistingFile = false;
+        Current = new();
+    }
+
+    private void UseLastGood(TimeSpan patience)
+    {
+        var good = ReadPatiently(LastGoodPath, patience) is { } copy ? Parse(copy) : null;
+        WasDamaged = true;
+        try { File.Copy(FilePath, FilePath + ".damaged", overwrite: true); } // for inspection
+        catch (Exception ex) when (good is not null && ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Write("couldn't keep the damaged settings.json: " + ex.Message);
+        }
+        if (good is null)
+        {
+            Log.Write("settings.json is damaged and there is no good copy: starting with the standard settings");
+            Current = new();
+            Migrate(Current);
+            return;
+        }
+        RecoveredFrom = File.GetLastWriteTime(LastGoodPath);
+        Log.Write($"settings.json is damaged: using the last good copy, from {RecoveredFrom:yyyy-MM-dd HH:mm}");
+        Current = good;
+        LoadedExistingFile = true;
+        try { Save(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Write("couldn't put the good copy back as settings.json: " + ex.Message); // the next change, or start, does
+        }
+    }
+
+    /// <summary>Settings ready for use, or null when the text is damaged, such as cut short or all zeros after a power cut.</summary>
+    private static PortaSettings? Parse(string text)
     {
         try
         {
-            if (File.Exists(FilePath))
+            var settings = JsonSerializer.Deserialize<PortaSettings>(text, Json);
+            if (settings?.Profiles is null || settings.HiddenApps is null) return null;
+            Migrate(settings);
+            return settings;
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException or NullReferenceException) { return null; }
+    }
+
+    private static readonly object LastGoodGate = new();
+
+    /// <summary>The copy being written; for tests.</summary>
+    public Task LastGoodKept { get; private set; } = Task.CompletedTask;
+
+    /// <summary>In the background, and all the way to the disk, so a power cut can't damage both files. A copy missed because Porta closed is made at the next start.</summary>
+    private void KeepLastGood(string text) => LastGoodKept = LastGoodKept.ContinueWith(_ =>
+    {
+        try
+        {
+            lock (LastGoodGate)
             {
-                Current = JsonSerializer.Deserialize<PortaSettings>(ReadPatiently(FilePath), Json) ?? new();
-                LoadedExistingFile = true;
+                if (File.Exists(LastGoodPath) && File.ReadAllText(LastGoodPath) == text) return;
+                using (var file = new FileStream(LastGoodPath + ".tmp", FileMode.Create))
+                {
+                    file.Write(System.Text.Encoding.UTF8.GetBytes(text));
+                    file.Flush(flushToDisk: true);
+                }
+                File.Move(LastGoodPath + ".tmp", LastGoodPath, overwrite: true);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // Not damaged, only in use. Running with the defaults would replace pins and settings, so Porta doesn't start.
-            Log.Write("settings.json can't be read, so Porta isn't starting: " + ex.Message);
-            throw;
+            Log.Write("couldn't keep a copy of the settings: " + ex.Message);
         }
-        catch
-        {
-            // Keep the damaged file for inspection and start fresh rather than crashing.
-            File.Copy(FilePath, FilePath + ".damaged", overwrite: true);
-            Current = new();
-        }
-
-        Migrate(Current);
-        if (Current.Profiles.Count == 0) Current.Profiles.Add(new Profile { Name = "Personal" });
-        if (ApplyForumImport(Current, _folder)) Save();
-    }
+    }, TaskScheduler.Default);
 
     /// <summary>The settings as saved, without changing anything on disk: the defaults when there are none yet, null when they can't be read.</summary>
     public static PortaSettings? Peek()
@@ -118,22 +198,35 @@ public sealed class SettingsStore
         foreach (var profile in settings.Profiles ?? []) PinLayout.Normalize(profile.Pins ??= []);
     }
 
-    /// <summary>Another program, such as a virus scanner or a backup, can hold the file for a moment.</summary>
-    private static string ReadPatiently(string path)
+    /// <summary>Another program, such as a virus scanner or a backup, can hold the file for a moment. Null when there is no file.</summary>
+    private static string? ReadPatiently(string path, TimeSpan patience)
     {
-        for (int i = 0; ; i++)
+        var start = Environment.TickCount64;
+        while (true)
         {
             try { return File.ReadAllText(path); }
-            catch (Exception ex) when (i < 50 && (ex is IOException or UnauthorizedAccessException)) { Thread.Sleep(100); }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return null; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (Environment.TickCount64 - start >= patience.TotalMilliseconds)
+                {
+                    Log.Write($"{Path.GetFileName(path)} can't be read: {ex.Message}");
+                    throw;
+                }
+                Thread.Sleep(100);
+            }
         }
     }
 
     public void Save()
     {
+        if (Temporary) return;
         Directory.CreateDirectory(_folder);
         var temp = FilePath + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(Current, Json));
+        var text = JsonSerializer.Serialize(Current, Json);
+        File.WriteAllText(temp, text);
         File.Move(temp, FilePath, overwrite: true); // atomic replace, so a crash never leaves half a file
+        KeepLastGood(text);
     }
 
     // ---------- Hidden apps ----------
@@ -151,8 +244,13 @@ public sealed class SettingsStore
     // ---------- Backup and restore ----------
 
     /// <summary>Writes every Porta setting (pins, folders, profiles, hidden apps, preferences) to a file.</summary>
-    public void ExportTo(string path) =>
+    public void ExportTo(string path)
+    {
+        if (Temporary) throw new IOException(NotNow);
         File.WriteAllText(path, JsonSerializer.Serialize(new Backup("Porta", 1, DateTimeOffset.Now, Current), Json));
+    }
+
+    public const string NotNow = "Porta is running without your settings. Exit Porta and open it again first.";
 
     /// <summary>
     /// Replaces the current settings with a backup. The current settings are kept first as
@@ -161,6 +259,7 @@ public sealed class SettingsStore
     /// </summary>
     public void ImportFrom(string path)
     {
+        if (Temporary) throw new InvalidDataException(NotNow);
         Backup? backup;
         try
         {
@@ -236,7 +335,7 @@ public sealed class SettingsStore
 
         Current.FirstRunDone = true;
         Save();
-        return noPinsYet;
+        return noPinsYet && !Temporary;
     }
 
     /// <summary>Windows' pins, in Windows' order, in place of the starter set.</summary>

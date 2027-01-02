@@ -12,8 +12,7 @@ public static class Log
 {
     private const long MaxBytes = 1024 * 1024;
     private static readonly object Gate = new();
-    private static readonly string Folder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Porta");
+    private static readonly string Folder = PortaFolder.Path;
     public static string FilePath { get; } = Path.Combine(Folder, "porta.log");
 
     public static void Write(string message)

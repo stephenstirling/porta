@@ -118,9 +118,13 @@ public static class Program
         // here on is remembered and opens the menu once it exists.
         try
         {
-            App.Settings.Load();
+            if (!Services.SettingsProblem.Load(App.Settings))
+            {
+                Services.CrashWatch.StopWaiting(); // the user closed the message: not a crash to start again from
+                return 0;
+            }
             Services.StartTimes.Mark(early ? "settings read (started by the sign-in task)" : "settings read");
-            if (early && !App.EarlyStartWanted())
+            if (early && !App.Settings.Temporary && !App.EarlyStartWanted())
             {
                 Services.Log.Write("started by the sign-in task, but that is switched off in Porta: closing");
                 return 0;

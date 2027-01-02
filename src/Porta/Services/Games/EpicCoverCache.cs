@@ -19,8 +19,7 @@ public static class EpicCoverCache
     private const long MaxCacheBytes = 40 * 1024 * 1024;
     private static readonly TimeSpan MaxAge = TimeSpan.FromDays(30);
 
-    private static readonly string Folder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Porta", "EpicCovers");
+    private static readonly string Folder = PortaFolder.File("EpicCovers");
 
     private static readonly HttpClient Http = CreateClient();
     private static readonly ConcurrentDictionary<string, byte> Busy = new();
