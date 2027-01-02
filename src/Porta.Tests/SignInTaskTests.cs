@@ -60,8 +60,8 @@ public class SignInTaskTests
     public void A_start_by_the_task_checks_the_switches_before_it_takes_the_Win_key_and_a_second_start_exits()
     {
         var program = Source("Program.cs");
-        InOrder(program, "SignInTask.CleanupSwitch", "if (early && Services.StartupRegistration.IsTurnedOffInWindows())", "if (atSignIn && Cli.IsRunning()) return 0;", "IntegraCurrentCopy()", "AppInstance.FindOrRegisterForKey",
-            "if (atSignIn) return 0;", "App.Settings.Load();", "if (early && !App.EarlyStartWanted())", "Interop.WinKey.Take(");
+        InOrder(program, "SignInTask.CleanupSwitch", "if (early && Services.StartupRegistration.IsTurnedOffInWindows())", "if (atSignIn && Cli.IsRunning()) return alreadyRunning;", "IntegraCurrentCopy()", "AppInstance.FindOrRegisterForKey",
+            "if (atSignIn) return alreadyRunning;", "App.Settings.Load();", "if (early && !App.EarlyStartWanted())", "Interop.WinKey.Take(");
         // An old version hands over to the current one with the same switches.
         Assert.Contains("early ? $\"{Services.StartupRegistration.StartupSwitch} {Services.SignInTask.EarlySwitch}\"", program);
     }

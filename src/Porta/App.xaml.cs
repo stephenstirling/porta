@@ -357,6 +357,7 @@ public partial class App : Application
         WinKey.Release();
         _startButton.Dispose(); // now, not when the process ends: a closing Porta must not keep clicks it can't answer
         _tray?.Dispose();
+        CrashWatch.Stop(); // Exit means exit
         Exit();
     }
 }

@@ -54,6 +54,9 @@ public static class Program
         // --version, --status and --quit answer and exit before any UI or WinRT start-up.
         if (Cli.TryRun(args) is int exitCode) return exitCode;
 
+        // The second, windowless Porta that starts a crashed one again.
+        if (Services.CrashWatch.TryWatch(args) is int watched) return watched;
+
         // Integra runs this after installing, updating or going back a version. No window, and Porta doesn't start.
         if (args.Any(a => a.Equals(Services.WindowsLinks.RegisterSwitch, StringComparison.OrdinalIgnoreCase)))
             return Services.WindowsLinks.Apply(Services.SettingsStore.Peek()?.SearchExplorerContextMenu) ? 0 : 1;
@@ -77,11 +80,13 @@ public static class Program
         WinRT.ComWrappersSupport.InitializeComWrappers();
 
         // Started at sign-in: an old version Integra has since replaced hands over to the current one.
+        bool restarted = args.Any(a => a.Equals(Services.CrashWatch.RestartedSwitch, StringComparison.OrdinalIgnoreCase)); // after a crash; comes with --startup
+        int alreadyRunning = restarted ? Services.CrashWatch.NotNeeded : 0;
         bool atSignIn = args.Any(a => a.Equals(Services.StartupRegistration.StartupSwitch, StringComparison.OrdinalIgnoreCase));
         // The second of the two sign-in starts. AppInstance below only sees copies of the same exe, and the task and the
         // Run entry could name two versions for a while.
-        if (atSignIn && Cli.IsRunning()) return 0;
-        if (atSignIn && Services.StartupRegistration.IntegraCurrentCopy() is { } current)
+        if (atSignIn && Cli.IsRunning()) return alreadyRunning;
+        if (atSignIn && !restarted && Services.StartupRegistration.IntegraCurrentCopy() is { } current)
         {
             Process.Start(new ProcessStartInfo(current,
                 early ? $"{Services.StartupRegistration.StartupSwitch} {Services.SignInTask.EarlySwitch}" : Services.StartupRegistration.StartupSwitch)
@@ -95,7 +100,7 @@ public static class Program
         var instance = AppInstance.FindOrRegisterForKey("Porta.Main");
         if (!instance.IsCurrent)
         {
-            if (atSignIn) return 0; // already running: a sign-in start must not open the menu
+            if (atSignIn) return alreadyRunning; // already running: a sign-in start must not open the menu
             var activation = AppInstance.GetCurrent().GetActivatedEventArgs();
             // Redirect on a worker thread; waiting on the STA thread can deadlock.
             Task.Run(() => instance.RedirectActivationToAsync(activation).AsTask()).Wait();
@@ -135,6 +140,8 @@ public static class Program
             while (Volatile.Read(ref ui) is null) Thread.Sleep(50);
             ui!.TryEnqueue(App.Quit);
         });
+
+        Services.CrashWatch.Start(args);
 
         XamlCheckProcessRequirements();
         Application.Start(p =>

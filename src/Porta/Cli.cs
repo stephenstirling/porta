@@ -71,6 +71,7 @@ internal static class Cli
     {
         if (!EventWaitHandle.TryOpenExisting(QuitSignalName, out var signal))
         {
+            Services.CrashWatch.StopWaiting();
             Print("Porta is not running.");
             return 0;
         }

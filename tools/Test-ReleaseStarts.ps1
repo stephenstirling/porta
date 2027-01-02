@@ -6,7 +6,8 @@
     - Porta stops within -Seconds of starting (a crash, or it quit because its window couldn't be built);
     - porta.log gets an "unexpected error" line while it runs (since 0.4.0 such errors are logged and Porta keeps
       running, so a startup crash like 0.3.7-0.3.9's would otherwise pass);
-    - "Porta.exe --quit" doesn't close it (Integra closes Porta that way before updating it).
+    - "Porta.exe --quit" doesn't close it (Integra closes Porta that way before updating it), or leaves a process behind;
+    - Porta doesn't start again by itself after a crash.
 
   Pass -ZipPath (the release zip; it is unpacked to a temporary folder) or -ExePath.
   Meant for the release runner: on your own PC, close Porta first, and note that the test copy points Porta's
@@ -73,4 +74,20 @@ if (-not $proc.WaitForExit(10000)) {
     Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
     Fail "'Porta.exe --quit' didn't close it within 10 s (exit code $quitCode)."
 }
+# The second Porta.exe, which starts a crashed one again, must be gone too: it would keep files of an updated version in use.
+Start-Sleep -Milliseconds 500
+if (Get-Process $name -ErrorAction SilentlyContinue) { Fail "a $name process is still running after --quit." }
+
+Write-Host "== Ending it like a crash: it must start again by itself, and --quit must still close it"
+Add-Type -Namespace Smoke -Name Native -MemberDefinition '[DllImport("kernel32.dll", SetLastError = true)] public static extern bool TerminateProcess(IntPtr process, uint exitCode);'
+$first = Start-Process $ExePath -ArgumentList '--startup' -PassThru
+$null = $first.Handle
+Start-Sleep 5
+if (-not [Smoke.Native]::TerminateProcess($first.Handle, 3221225477)) { Fail 'the crash could not be simulated.' }   # 0xC0000005
+Start-Sleep 8
+$status = Start-Process $ExePath -ArgumentList '--status' -Wait -PassThru -NoNewWindow
+if ($status.ExitCode -ne 0) { Fail 'Porta did not start again after a crash.' }
+$null = Start-Process $ExePath -ArgumentList '--quit' -Wait -PassThru -NoNewWindow
+Start-Sleep 3
+if (Get-Process $name -ErrorAction SilentlyContinue) { Fail "a $name process is still running after the crash and --quit." }
 Write-Host "Closed. Smoke test passed."
